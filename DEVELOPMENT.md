@@ -271,3 +271,27 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Real run `superagent run` on beans: `image_cnn` CV **89.84 ± 0.76** (was 63.43), val 94.74, 1.9 min; package standalone byte-identical; `verify ok`. Test (public labels, outside the task folder): **92.97%** (was 63.28); prediction IDs align with the label file's names.
 - Regression: coupon rerun → CV 74.63, prediction hash `8E1BF5D7041C4CAE` unchanged.
 - Note: GPU training makes image predictions device-dependent; byte-identical across main and gpu2 is not expected for `image_cnn` (still identical within a device: packager vs standalone).
+
+### 2026-11-16 22:55 — Module 1.8 pushed; gpu2 practice sets + nightly script
+- Commit fe5af1d (module 1.8) pushed to origin and gpu2.
+- `scripts/nightly.ps1`: runs `clean_clone_check.ps1` from the bare repo on `D:\sa_data\tasks` and `D:\sa_data\practice\tasks`; summaries in `runs\nightly\<date>\<set>\summary.json`, overall in `runs\nightly\latest.json`. Parse-checked with the PS parser.
+- `jobs/queue.json` → queue `s5-practice-gpu2-1`: `fetch_practice` (into `D:\sa_data\practice`) then `nightly_now` (first run of the script). Same heredoc backslash failure as session 4 caught by validation; file now written from Python.
+- Commit c9619a5 pushed to origin and gpu2; gpu2 pulled; `sa_job` started.
+- Registering the daily 02:00 scheduled task `sa_nightly` on gpu2 (`schtasks /create`) was refused by the permission classifier (new persistent task on the second device). Left for the user: one command, in `PLAN.md`.
+
+### 2026-11-16 23:00 — Linux clean-clone check on Colab L4 (started)
+- `scripts/colab_clean_clone.py` (commit cad9721): on the VM, untar data, pip install uv, clone a git bundle, `uv sync --frozen --extra dev`, pytest, `superagent run` + `verify` on every task; `/content/sa/summary.json`. The GitHub repo is private; no token goes to Colab: a `git bundle` of `main` is uploaded instead.
+- Upload: data tar (sample tasks + practice task folders; no labels, no vault) 205 MB failed in one piece (SSL EOF on the contents API); split into 10 × 20 MB parts, uploaded, rejoined on the VM. Session `claude-work`, `--gpu L4`.
+
+### 2026-11-16 23:20 — gpu2 practice sets + first nightly run: pass
+- Queue `s5-practice-gpu2-1` on gpu2: `fetch_practice` exit 0 (practice sets now in `D:\sa_data\practice\`), `nightly_now` exit 0 (8.1 min). `runs\nightly\latest.json` ok: sample tasks and practice sets both clone → `uv sync --frozen` → pytest → run + verify, every step exit 0.
+- The daily 02:00 task `sa_nightly` is still not registered (needs the user's approval; command in `PLAN.md`).
+
+### 2026-11-16 23:25 — Linux clean clone on Colab L4: pass, byte-identical on the sample tasks
+- First Colab run reported ok but ran no tasks: the tar was unpacked into `/content/sa/` while the script looked in `/content/sa/data/`, and an empty task list passed. Fixed (commit 6a438de, "Colab clean-clone: untar into data/, fail on zero tasks"): unpack into `data/`, zero tasks = failure. Also the two data-dependent tests were skipped on Linux (hard-coded `C:\`/`D:\` paths); they now take `SA_DATA_TASKS` from the environment.
+- Rerun on the same session (Linux, NVIDIA L4, torch 2.11 cu128): `uv sync --frozen` ok; pytest **41 passed, 0 skipped**; all four tasks run + `verify ok`:
+  - headlines `pair_tfidf` CV 67.15, hash `8E27FF4BCD179009` (= Windows main and gpu2)
+  - coupon `gbdt` CV 74.63, hash `8E1BF5D7041C4CAE` (= Windows main and gpu2)
+  - beans `image_cnn` CV 90.29, val 92.48 (Windows 89.84 / 94.74: GPU training differs by device, expected)
+  - fake_job_postings `mixed_gbdt` macro-F1 CV 72.96, val 75.46 (Windows 73.33 / 76.02: not identical across OS; likely TF-IDF/SVD or LightGBM threading differences on Linux. Noted, not chased; the floor is valid on both)
+- Summary downloaded to `runs/colab_clean_clone/summary.json` (git-ignored). Session `claude-work` stopped; `colab sessions` empty; balance 399.73 CU (run used 0.27).

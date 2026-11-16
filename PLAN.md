@@ -21,10 +21,11 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
   - Clean clone (`uv sync --frozen`, tests, `run` + `verify` on both tasks) passes on main and gpu2; predictions byte-identical across devices. Re-run on gpu2: `scripts/clean_clone_check.ps1` (queue `gate1-clean-clone-1`).
   - Practice sets for Gate 1 (`scripts/fetch_practice.py`, main: `C:\sa_data\practice\`): `beans_leaf_disease` (image, `image_hist` CV 63.4) and `fake_job_postings` (mixed, macro-F1 `mixed_gbdt` CV 73.3). Valid output, `verify ok`.
 - Image floor (1.8) done in session 5: `image_cnn` from scratch, beans CV 89.84 (was 63.43 with `image_hist`), test 92.97; image predictions keyed by file name. **41 tests pass.** DINOv2-S floor waits on the TA.
+- Session 5 also: practice sets on gpu2 + `scripts/nightly.ps1` (first run all green); **Linux clean clone on Colab L4 passes** (41 tests, 4 tasks `verify ok`, sample-task predictions byte-identical to Windows). Calendar item "clean-clone check on Linux" done.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
 **Next session, in order:**
-1. Fetch practice sets on gpu2 too (`fetch_practice.py --data D:\sa_data\practice`) and queue a nightly floor run there.
+1. Register the gpu2 nightly task once the user approves: `schtasks /create /f /tn sa_nightly /sc daily /st 02:00 /it /tr "powershell -NoProfile -ExecutionPolicy Bypass -File D:\superagent\scripts\nightly.ps1"` (script and first run done, all green).
 2. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
 3. Then Tier 2A (needs the API base URL, model names and quota).
 
