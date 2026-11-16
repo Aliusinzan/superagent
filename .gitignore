@@ -11,3 +11,4 @@ hf_cache/
 model_cache/
 bench/hardware*.json.tmp
 model_cache_status.json
+.pytest_tmp/

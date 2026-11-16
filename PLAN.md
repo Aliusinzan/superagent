@@ -10,13 +10,14 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 | Nov 16 | Tier 0 | Job runner tested | Access, if available | Gate 0 |
 | Nov 17–19 | Tier 1 | Unit tests + both sample tasks nightly | Clean-clone check on Linux once available | Gate 1 → `v0.1-floor` (Nov 19) |
 | Nov 20–21 | Tier 2A (**API key needed by Nov 20 morning**) | Floor regression on practice sets | — | Gate 2A → `v0.2a` (Nov 21) |
-| Nov 22–23 | Tier 2B priority subset | Loop on practice sets | Fine-tune benchmarks (if encoders allowed) | Gate 2 → `v0.2` (Nov 23) |
-| Nov 24–25 | Tier 3 essentials + codegen + random-policy and no-diagnostics modes | Fault suite nightly | Early ablation arms | Gate 3 → candidate freeze `v1.0` (Nov 25 night) |
-| Nov 26–27 | Report tables and figures only | Final released-task runs | Ablations (5 arms), reserved sets once | Gate 5 |
-| Nov 28 | Report, slides, README check on a clean clone | Standby | — | Gate 6 |
+| Nov 22–24 | Tier 2B priority subset | Loop on practice sets | Fine-tune benchmarks (if encoders allowed) | Gate 2 → `v0.2` (Nov 24) |
+| Nov 25–26 | Tier 3 essentials + codegen + random-policy and no-diagnostics modes (+ 4.4 portfolio if time) | Fault suite nightly; early ablation arms from tags | Early ablation arms, practice sets | Gate 3 → `v0.3` (Nov 26) |
+| Nov 27 | Fixes from the fault suite only, then **candidate freeze `v1.0` (Nov 27 noon)**; afternoon: tables/figures scripts | Final released-task runs from `v1.0` | Ablations (5 arms), reserved sets once | Gate 4 |
+| Nov 28 | Report (one day), slides, README check on a clean clone | Standby / finishing evidence | Finishing evidence | Gates 5, 6 |
 | Nov 29 | Submit by 18:00 | | | Submission freeze |
 
-Stop lines: Gate 1 not passed by Nov 20 → Tier 2 becomes menu + planner + gate + ledger only. Gate 2A not passed by Nov 23 → skip 2B, go to Tier 3 essentials. Freeze on Nov 26 regardless.
+Stop lines: Gate 1 not passed by Nov 20 → Tier 2 becomes menu + planner + gate + ledger only. Gate 2A not passed by Nov 23 → skip 2B, go to Tier 3 essentials. Freeze on Nov 27 noon regardless.
+Evidence runs must start from tags before the freeze (gpu2 + rented GPU from Nov 25) so only the final released-task runs and the ablation rerun depend on `v1.0`.
 
 ## Tier 0 — setup
 - [x] Data folder with label-free test features (`C:\sa_data\tasks`)
@@ -31,8 +32,8 @@ Stop lines: Gate 1 not passed by Nov 20 → Tier 2 becomes menu + planner + gate
 
 ## Tier 1 — runnable baseline (essential) → Gate 1
 - [ ] 1.1 `bench/day1_benchmark.py` → `hardware.json` on both devices
-- [ ] 1.2 `task.py` TaskSpec + readers (CSV/TSV/Parquet/JSONL/npy/npz/image folders/zip), README rule parser
-- [ ] 1.3 Metric registry, matches scikit-learn
+- [x] 1.2 `task.py` TaskSpec + readers (CSV/TSV/Parquet/JSONL/npy/npz/image folders/zip), README rule parser
+- [x] 1.3 Metric registry, matches scikit-learn
 - [ ] 1.4 `seal.py` simple: sealed test features + `manifest.json` hashes
 - [ ] 1.5 `profile.py`
 - [ ] 1.6 `structure.py`, first five detectors

@@ -96,3 +96,18 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 - `get_metric()` resolves aliases ("macro-F1", "ROC AUC", "kappa", …) and raises `UnknownMetricError` at minute 0 for anything unknown (fault case 12).
 - `find_metric_in_text()` reads metric phrases out of a README, longest phrase first, so "macro f1" is not double-counted as "f1".
 - Tests `tests/test_metrics.py`: 9 passed (matches scikit-learn for binary and 4-class; 1-D binary proba; single-class fold; multiclass AUC with a missing class; direction; unknown metric; README phrase extraction on both sample READMEs' wording).
+
+### 2026-11-16 21:10 — Module 1.2: task contract (`superagent/task.py`)
+- `load_task(task_dir, work_dir) -> LoadedTask(spec, train, val, test)`; frames carry features plus `__target__` (class index); `TaskSpec` serialises to JSON.
+- Split files found by generic name tokens (train/val/valid/dev/test) in file or folder names; label files by tokens (y/label/target). Readers: CSV/TXT (delimiter from the header line; a full sniffer misread text with commas), TSV, Parquet, JSON/JSONL, NPY/NPZ, image class folders, zip (with path-traversal guard).
+- `.npy`/`.npz` loaded with `allow_pickle=True` **only in an isolated subprocess** (`python -I`), converted to parquet; object columns become numeric when fully numeric, else strings.
+- Test-label safety: a test label file (`y_test.*`) is never opened (recorded as `test_label_file_ignored`); a target column inside a test table is excluded with `usecols` before any row is read; the "column missing from test" rule reads the test header only (`_columns_of`, `nrows=0`).
+- README rules: target = the single backticked column in a sentence mentioning target/label/predict/class; inputs restricted when a sentence says "as input"; column names for header-less arrays = a run of backticked names whose count equals the width (file-name globs like `C_*.npy` filtered out, which was the first bug found on the coupon task); metric from `task.json`/`task.yaml` keys first, then README phrases.
+- Modality: text columns = avg tokens > 8, or ≥ 3 with uniqueness > 0.5; image = path column ending in image extensions; else tabular; text + other = mixed.
+- `validate_contract()`: non-empty, no target in test, no NaN labels, ≥ 2 classes, features present, unique test IDs. A label set larger than max(50, n/5) is rejected as regression.
+- Results on the sample tasks: headlines → text, target `label_pairwise`, inputs `headline_A`/`headline_B` from the README, accuracy, rows 8301/940/3232, balance 4175/4126. Coupon → tabular, 21 README column names recovered, accuracy, rows 8117/2030/2537, missing values in 5 columns (Bar, CoffeeHouse, CarryAway, RestaurantLessThan20, Restaurant20To50).
+- Tests `tests/test_task.py` (10): labelled test CSV never yields the target; target inferred from the column absent in test; npy with separate labels and a decoy `y_test.npy` containing an unseen class (proves it is not read); input restriction; image folders; zip; unknown metric fails at minute 0; missing test file; JSON round-trip; sample-task row counts.
+- Fix: pytest's default temp folder is blocked by the sandbox → `addopts = --basetemp=.pytest_tmp` in `pyproject.toml` (git-ignored). Full suite: **19 passed**.
+
+### 2026-11-16 21:15 — Schedule change from the user
+- Candidate freeze moved from Nov 25 to **Nov 27 (noon)**; the report gets about one day (Nov 28). Gate 2 moves to Nov 24, Tier 3 to Nov 25–26. Evidence runs start from pre-freeze tags on gpu2 and the rented GPU from Nov 25, so only the final released-task runs and the ablation rerun depend on `v1.0`. `PLAN.md` updated.
