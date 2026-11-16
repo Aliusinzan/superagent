@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -23,11 +24,13 @@ LOGS = BASE / "logs"
 RUNS = BASE / "runs"
 
 
-def step(name: str, cmd: list[str], cwd: Path, steps: list, extra: dict | None = None) -> bool:
+def step(name: str, cmd: list[str], cwd: Path, steps: list, extra: dict | None = None,
+         env: dict | None = None) -> bool:
     t0 = time.time()
     log = LOGS / f"{name}.log"
     with open(log, "w", encoding="utf-8") as f:
-        proc = subprocess.run(cmd, cwd=str(cwd), stdout=f, stderr=subprocess.STDOUT, text=True)
+        proc = subprocess.run(cmd, cwd=str(cwd), stdout=f, stderr=subprocess.STDOUT, text=True,
+                              env={**os.environ, **(env or {})})
     tail = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1:] or [""]
     rec = {"step": name, "exit": proc.returncode, "minutes": round((time.time() - t0) / 60, 2), "last_line": tail[0][-300:]}
     rec.update(extra or {})
@@ -41,15 +44,20 @@ def main() -> int:
         shutil.rmtree(d, ignore_errors=True)
     LOGS.mkdir(parents=True)
     steps: list = []
-    ok = step("untar", ["tar", "-xf", str(BASE / "data.tar"), "-C", str(BASE)], BASE, steps)
+    (BASE / "data").mkdir()
+    ok = step("untar", ["tar", "-xf", str(BASE / "data.tar"), "-C", str(BASE / "data")], BASE, steps)
     ok &= step("pip_uv", [sys.executable, "-m", "pip", "install", "-q", "uv"], BASE, steps)
     ok &= step("clone", ["git", "clone", "-q", "-b", "main", str(BASE / "superagent.bundle"), str(CLONE)], BASE, steps)
     ok &= step("uv_sync", [sys.executable, "-m", "uv", "sync", "--frozen", "--extra", "dev"], CLONE, steps)
     py = str(CLONE / ".venv" / "bin" / "python")
     step("cuda", [py, "-c", "import torch;print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"], CLONE, steps)
-    ok &= step("pytest", [py, "-m", "pytest", "-q"], CLONE, steps)
+    ok &= step("pytest", [py, "-m", "pytest", "-q", "-rs"], CLONE, steps,
+               env={"SA_DATA_TASKS": str(BASE / "data" / "tasks")})
     sa = str(CLONE / ".venv" / "bin" / "superagent")
     tasks = sorted(p for root in ("data/tasks", "data/practice/tasks") for p in (BASE / root).glob("*") if p.is_dir())
+    if not tasks:  # an empty task list must not pass
+        steps.append({"step": "find_tasks", "exit": 1, "last_line": "no task folders under data/"})
+        ok = False
     for t in tasks:
         out = RUNS / t.name
         good = step(f"run_{t.name}", [sa, "run", str(t), "--out", str(out)], CLONE, steps)

@@ -1,4 +1,5 @@
 import json
+import os
 import zipfile
 from pathlib import Path
 
@@ -9,7 +10,8 @@ import pytest
 from superagent.metrics import UnknownMetricError
 from superagent.task import TARGET_COL, TaskContractError, TaskSpec, load_task
 
-SA_DATA = Path(r"C:\sa_data\tasks") if Path(r"C:\sa_data\tasks").exists() else Path(r"D:\sa_data\tasks")
+SA_DATA = Path(os.environ["SA_DATA_TASKS"]) if os.environ.get("SA_DATA_TASKS") else (
+    Path(r"C:\sa_data\tasks") if Path(r"C:\sa_data\tasks").exists() else Path(r"D:\sa_data\tasks"))
 RNG = np.random.default_rng(0)
 
 

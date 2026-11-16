@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +9,8 @@ from superagent.folds import HOLDOUT, check_contract, make_folds
 from superagent.structure import detect_structure
 from superagent.task import load_task
 
-SA_DATA = Path(r"C:\sa_data\tasks") if Path(r"C:\sa_data\tasks").exists() else Path(r"D:\sa_data\tasks")
+SA_DATA = Path(os.environ["SA_DATA_TASKS"]) if os.environ.get("SA_DATA_TASKS") else (
+    Path(r"C:\sa_data\tasks") if Path(r"C:\sa_data\tasks").exists() else Path(r"D:\sa_data\tasks"))
 RNG = np.random.default_rng(1)
 
 
