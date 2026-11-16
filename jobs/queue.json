@@ -1,9 +1,13 @@
 {
-  "queue_id": "s5-nightly-manual-2",
+  "queue_id": "s6-bench-gpu2-1",
   "jobs": [
     {
+      "name": "bench_gpu2",
+      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2"
+    },
+    {
       "name": "nightly_now",
-      "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\nightly.ps1"
+      "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\nightly.ps1"
     }
   ]
 }

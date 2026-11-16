@@ -318,3 +318,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Runner honesty fixes in `pipelines`: `GBDT` used to ignore `backend` silently; now raises for anything but lightgbm until S8. `TfidfLinear` accepts `class_weight: balanced` (was only `weights`).
 - Tests `tests/test_menu.py` (27): 18 invalid configs across schema / switched_off / data / not_built, each rejected with no `fit` called (fit patched to fail) and logged; over-limit image_cnn refused and logged, passes with a larger measured limit; GPU family refused without CUDA; pretrained estimates (7B full fine-tune > 100 GB, 22M < 2 GB); RAM guard; every `route_floor` config passes the menu; schema lists every family; benchmark `--quick` writes a valid file. **Full suite: 68 passed** (1.7 min).
 - CatBoost wrote `catboost_info/` into the repo root during the benchmark: `allow_writing_files=False` added, folder removed, `catboost_info/` git-ignored.
+
+### 2026-11-16 23:30 — S6 pushed; gpu2 queue s6-bench-gpu2-1
+- Commit bb2470a (S6) pushed. gpu2 queue: `bench_gpu2` (day-1 benchmark, `--machine gpu2`) then `nightly_now` (clean clone + 68 tests + four tasks).
