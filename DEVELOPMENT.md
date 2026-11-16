@@ -383,3 +383,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S9 pushed; session 9 ends at the S9 boundary
 - Commit 1d5b283 pushed to origin and gpu2. No gpu2 nightly (not a gate). Next session: S10.
+
+### 2026-11-17 — Open question added: governor threshold basis
+- User request: PLAN.md "Open questions" gains the governor threshold question (max of task and attempt fraction, as built in S9, vs task fraction only as `config.yaml` describes). Carried forward until the user decides.
