@@ -96,12 +96,12 @@ def route_floor(spec, structure: dict) -> dict:
         return {"family": "pair_tfidf", "a": pairs[0]["a"], "b": pairs[0]["b"], "name": "floor_pair_tfidf"}
     if spec.modality == "text":
         return {"family": "tfidf_linear", "name": "floor_tfidf_linear"}
-    if spec.modality == "image":
-        return {"family": "image_hist", "name": "floor_image_hist"}
+    if spec.modality == "image":  # small CNN from scratch: beans val 94.7 vs 59.4 for image_hist (session 5 log)
+        return {"family": "image_cnn", "name": "floor_image_cnn"}
     if spec.modality == "mixed" and spec.image_col is None:
         return {"family": "mixed_gbdt", "name": "floor_mixed_gbdt"}
     if spec.modality == "mixed":
-        return {"family": "image_hist", "name": "floor_image_hist"}  # TODO Tier 2: image + tabular fusion
+        return {"family": "image_cnn", "name": "floor_image_cnn"}  # TODO Tier 2: image + tabular fusion
     # one-hot + mild subsampling beat native categoricals and CatBoost on the coupon practice task (session 2 log)
     return {"family": "gbdt", "name": "floor_gbdt", "encoding": "onehot", "n_estimators": 400, "learning_rate": 0.03,
             "colsample_bytree": 0.5, "subsample": 0.8, "min_child_samples": 10}

@@ -14,21 +14,21 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
 - **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q5 (human restart), Q6 rest (quota), Q8 (course GPU), Q9 (exact deadline):** unanswered. Q2 answered (pricing; see `prices.yaml`).
 
-**As of 2026-11-16, end of session 4:**
+**As of 2026-11-16, session 5:**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list), the TA questions (user), and the 8 practice + 4 reserved datasets (user's choice; reserved archive needs the user's password).
 - Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`. **40 tests pass.**
   - Kill/resume through the CLI works (fixed: the executor worker used to survive a killed CLI as an orphan).
   - Clean clone (`uv sync --frozen`, tests, `run` + `verify` on both tasks) passes on main and gpu2; predictions byte-identical across devices. Re-run on gpu2: `scripts/clean_clone_check.ps1` (queue `gate1-clean-clone-1`).
   - Practice sets for Gate 1 (`scripts/fetch_practice.py`, main: `C:\sa_data\practice\`): `beans_leaf_disease` (image, `image_hist` CV 63.4) and `fake_job_postings` (mixed, macro-F1 `mixed_gbdt` CV 73.3). Valid output, `verify ok`.
+- Image floor (1.8) done in session 5: `image_cnn` from scratch, beans CV 89.84 (was 63.43 with `image_hist`), test 92.97; image predictions keyed by file name. **41 tests pass.** DINOv2-S floor waits on the TA.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
 **Next session, in order:**
-1. Finish the 1.8 image floor **without pretrained weights** (spec line 274: DINOv2 only if the TA allows pretrained encoders; still unanswered, families off in `config.yaml`): add the small CNN trained from scratch next to `image_hist`, check on beans (CV 63.4 now). Also: image predictions should carry the file name as ID. A DINOv2-S floor waits for the TA's answer.
-2. Fetch practice sets on gpu2 too (`fetch_practice.py --data D:\sa_data\practice`) and queue a nightly floor run there.
-3. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
-4. Then Tier 2A (needs the API base URL, model names and quota).
+1. Fetch practice sets on gpu2 too (`fetch_practice.py --data D:\sa_data\practice`) and queue a nightly floor run there.
+2. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
+3. Then Tier 2A (needs the API base URL, model names and quota).
 
-**Rented GPU = Google Colab Pro (added 2026-11-16):** `colab` CLI 0.8.0 in WSL, 400 compute units, T4/L4/A100/H100. Use in the "Rented GPU" column of the calendar: Linux clean-clone check, later fine-tune benchmarks and ablation arms. Usage rules in `CLAUDE.md`. Colab is an external service: never send the vault or the API key there.
+**Rented GPU = Google Colab Pro (added 2026-11-16):** `colab` CLI 0.8.0 in WSL, 400 compute units, **L4 only** (user rule). Use in the "Rented GPU" column of the calendar: Linux clean-clone check, later fine-tune benchmarks and ablation arms. Usage rules in `CLAUDE.md`. Colab is an external service: never send the vault or the API key there.
 
 **Waiting on the user:** API base URL, model names and quota (needed by Nov 20 for Tier 2A); TA answers; the user's Claude plan tier and weekly reset day; the 8 practice + 4 reserved dataset choice (or approval of the two picked for Gate 1).
 

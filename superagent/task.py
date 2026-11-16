@@ -347,9 +347,11 @@ def _image_folder_frames(root: Path) -> dict[str, pd.DataFrame] | None:
             if img.is_file() and img.suffix.lower() in IMAGE_EXT:
                 rel = img.relative_to(split_dir)
                 label = rel.parts[0] if len(rel.parts) > 1 and split != "test" else None
-                rows.append({"__path__": str(img.resolve()), "__label__": label})
+                # `id` = file path relative to the split folder (the image's name), used as the prediction ID
+                rows.append({"id": rel.as_posix() if label is None else Path(*rel.parts[1:]).as_posix(),
+                             "__path__": str(img.resolve()), "__label__": label})
         if rows:
-            frames[split] = pd.DataFrame(rows)
+            frames[split] = pd.DataFrame(rows).sort_values("__path__", kind="stable").reset_index(drop=True)
     return frames or None
 
 
@@ -460,7 +462,7 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
     test = frames["test"]
 
     all_cols = [c for c in train.columns if c != TARGET_COL]
-    id_col = _find_id_col(test) if "__path__" not in all_cols else None
+    id_col = _find_id_col(test)
     if feature_cols is None:
         feature_cols = [c for c in all_cols if c != id_col]
         sources["inputs"] = "all columns"

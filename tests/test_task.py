@@ -84,6 +84,9 @@ def test_image_folders(tmp_path):
     lt = load_task(tmp_path, tmp_path / "_w")
     assert lt.spec.modality == "image" and lt.spec.classes == ["cat", "dog"]
     assert lt.spec.n_rows["train"] == 6 and lt.spec.n_rows["test"] == 3
+    # predictions are keyed by the test image's file name, not by row position
+    assert lt.spec.id_col == "id" and lt.test["id"].tolist() == ["0.png", "1.png", "2.png"]
+    assert lt.spec.feature_cols == ["__path__"]
 
 
 def test_zip(tmp_path):

@@ -110,6 +110,32 @@ def test_image_hist_handles_unreadable(tmp_path):
     _check_proba(m.predict_proba(X), 40, 2)
 
 
+def test_image_cnn_learns_and_pickles(tmp_path):
+    """Bright vs dark squares (one unreadable file): the CNN learns it on CPU, survives pickling without its
+    torch module, and the reloaded model predicts the same probabilities."""
+    import pickle
+    from PIL import Image
+    rng = np.random.default_rng(0)
+    paths, y = [], []
+    for i in range(64):
+        c = i % 2
+        p = tmp_path / f"{i}.png"
+        base = 190 if c else 60
+        Image.fromarray(np.clip(base + rng.normal(0, 20, (24, 24, 3)), 0, 255).astype(np.uint8)).save(p)
+        paths.append(str(p)); y.append(c)
+    paths[0] = str(tmp_path / "missing.png")
+    X = pd.DataFrame({"img": paths})
+    spec = _spec("image", ["img"], image_col="img")
+    m = P.build({"family": "image_cnn", "size": 16, "width": 8, "epochs": 15, "batch_size": 16, "device": "cpu"},
+                spec).fit(X, np.array(y))
+    pr = m.predict_proba(X)
+    _check_proba(pr, 64, 2)
+    assert (pr[1:].argmax(1) == np.array(y[1:])).mean() >= 0.9
+    m2 = pickle.loads(pickle.dumps(m))
+    assert m2._net is None
+    assert np.allclose(m2.predict_proba(X), pr, atol=1e-6)
+
+
 class _Spy:
     """Records the row index labels it is fitted on and predicts for."""
     log: list = []
@@ -166,4 +192,4 @@ def test_route_floor_structure_then_modality():
     assert route_floor(s, {})["family"] == "tfidf_linear"
     assert route_floor(_spec("tabular", ["a"]), {})["family"] == "gbdt"
     assert route_floor(_spec("mixed", ["t", "n"], text=["t"]), {})["family"] == "mixed_gbdt"
-    assert route_floor(_spec("image", ["i"], image_col="i"), {})["family"] == "image_hist"
+    assert route_floor(_spec("image", ["i"], image_col="i"), {})["family"] == "image_cnn"

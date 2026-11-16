@@ -297,3 +297,127 @@ class ImageHistLinear:
 
     def predict_proba(self, X):
         return _proba_full(self.model.classes_, self.model.predict_proba(self._feats(X)), self.spec.n_classes)
+
+
+def _load_uint8(paths, size: int) -> np.ndarray:
+    """(n, size, size, 3) uint8; unreadable images become black."""
+    out = np.zeros((len(paths), size, size, 3), np.uint8)
+    for i, p in enumerate(paths):
+        im, _ = _load_rgb(str(p), size)
+        out[i] = np.round(im * 255).astype(np.uint8)
+    return out
+
+
+def _small_cnn(k: int, width: int, dropout: float):
+    import torch.nn as nn
+
+    def block(cin, cout):
+        return nn.Sequential(nn.Conv2d(cin, cout, 3, padding=1, bias=False), nn.BatchNorm2d(cout), nn.ReLU(inplace=True),
+                             nn.Conv2d(cout, cout, 3, padding=1, bias=False), nn.BatchNorm2d(cout), nn.ReLU(inplace=True),
+                             nn.MaxPool2d(2))
+    w = width
+    return nn.Sequential(block(3, w), block(w, 2 * w), block(2 * w, 4 * w), block(4 * w, 8 * w),
+                         nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(dropout), nn.Linear(8 * w, k))
+
+
+@register("image_cnn")
+class ImageCNN:
+    """Small VGG-style CNN trained from scratch (no pretrained weights): 4 conv blocks, global average pool,
+    AdamW + one-cycle schedule, flips and pad-crop augmentation, label smoothing, flip test-time averaging.
+    Epochs shrink on large sets so total optimizer steps stay under `max_steps`. Weights are pickled as
+    CPU numpy arrays, so a packaged model loads with or without a GPU."""
+
+    def __init__(self, spec, size: int = 96, width: int = 32, epochs: int = 30, max_steps: int = 6000,
+                 batch_size: int = 64, grad_accum: int = 1, lr: float = 2e-3, weight_decay: float = 5e-4,
+                 dropout: float = 0.3, label_smoothing: float = 0.1, device: str = "auto", seed: int = 42):
+        self.spec, self.size, self.width, self.epochs, self.max_steps = spec, size, width, epochs, max_steps
+        self.batch_size, self.grad_accum, self.lr, self.wd = batch_size, grad_accum, lr, weight_decay
+        self.dropout, self.ls, self.device, self.seed = dropout, label_smoothing, device, seed
+        self._net = None
+
+    def _dev(self):
+        import torch
+        if self.device == "auto":
+            return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        return torch.device(self.device)
+
+    @staticmethod
+    def _to_tensor(a, dev):
+        import torch
+        t = torch.from_numpy(a).to(dev).permute(0, 3, 1, 2).float().div_(255.0)
+        return (t - 0.5) / 0.25
+
+    def fit(self, X, y):
+        import torch
+        import torch.nn.functional as F
+        torch.manual_seed(self.seed)
+        torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = True, False
+        dev = self._dev()
+        imgs = _load_uint8(X[self.spec.image_col].astype(str).tolist(), self.size)
+        y = np.asarray(y, dtype=np.int64)
+        n, k = len(y), self.spec.n_classes
+        net = _small_cnn(k, self.width, self.dropout).to(dev)
+        bs = max(1, min(self.batch_size, n))
+        per_epoch = max(1, n // bs) // self.grad_accum or 1
+        epochs = max(3, min(self.epochs, self.max_steps // per_epoch))
+        opt = torch.optim.AdamW(net.parameters(), lr=self.lr, weight_decay=self.wd)
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=self.lr, total_steps=epochs * per_epoch, pct_start=0.2)
+        rng = np.random.default_rng(self.seed)
+        pad = self.size // 8
+        net.train()
+        for _ in range(epochs):
+            order = rng.permutation(n)
+            steps = 0
+            for bi, s in enumerate(range(0, per_epoch * self.grad_accum * bs, bs)):
+                idx = order[s:s + bs]
+                if len(idx) == 0:
+                    break
+                xb = self._to_tensor(imgs[idx], dev)
+                # augmentation, per batch from the numpy RNG (reproducible): flips, pad-and-crop shift
+                if rng.random() < 0.5:
+                    xb = xb.flip(3)
+                if rng.random() < 0.5:
+                    xb = xb.flip(2)
+                dx, dy = rng.integers(0, 2 * pad + 1, size=2)
+                xb = F.pad(xb, (pad, pad, pad, pad), mode="reflect")[:, :, dy:dy + self.size, dx:dx + self.size]
+                yb = torch.from_numpy(y[idx]).to(dev)
+                loss = F.cross_entropy(net(xb), yb, label_smoothing=self.ls) / self.grad_accum
+                loss.backward()
+                if (bi + 1) % self.grad_accum == 0:
+                    opt.step(); opt.zero_grad(set_to_none=True)
+                    if steps < per_epoch:
+                        sched.step()
+                    steps += 1
+        net.eval()
+        self._net = net
+        self.state = {k_: v.detach().cpu().numpy() for k_, v in net.state_dict().items()}
+        self.classes_ = np.arange(k)
+        return self
+
+    def _net_for_predict(self):
+        import torch
+        if self._net is None:
+            dev = self._dev()
+            net = _small_cnn(self.spec.n_classes, self.width, self.dropout)
+            net.load_state_dict({k_: torch.from_numpy(v) for k_, v in self.state.items()})
+            self._net = net.to(dev).eval()
+        return self._net
+
+    def predict_proba(self, X):
+        import torch
+        torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = True, False
+        net = self._net_for_predict()
+        dev = next(net.parameters()).device
+        imgs = _load_uint8(X[self.spec.image_col].astype(str).tolist(), self.size)
+        out = []
+        with torch.no_grad():
+            for s in range(0, len(imgs), 256):
+                xb = self._to_tensor(imgs[s:s + 256], dev)
+                p = torch.softmax(net(xb), 1) + torch.softmax(net(xb.flip(3)), 1)
+                out.append((p / 2).double().cpu().numpy())
+        return np.concatenate(out) if out else np.zeros((0, self.spec.n_classes))
+
+    def __getstate__(self):
+        d = self.__dict__.copy()
+        d["_net"] = None
+        return d

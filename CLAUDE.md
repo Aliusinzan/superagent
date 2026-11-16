@@ -57,9 +57,11 @@ You have access to a Google Colab Pro GPU via the `colab` CLI (v0.8.0) running i
 Check the balance with `wsl bash -lc "colab usage"` (400 compute units on 2026-11-16) and running sessions with `colab sessions`.
 Never upload `C:\sa_vault\` or the API key. Task features and practice sets are fine.
 
+**Use the L4 GPU only (`--gpu L4`), never T4, G4, A100, H100 or TPU (user rule, 2026-11-16).**
+
 Workflow:
-1. **One-Off Jobs (Preferred)**: Run `wsl bash -lc "colab run --gpu T4 /mnt/c/superagent/<file.py> [args]"` (the script is a positional argument; there is no `-f`; also `--gpu L4|A100|H100`). This automatically provisions a VM, runs the script, downloads the output, and destroys the VM.
-2. **Persistent Sessions**: If you need multiple steps or package installs, start a session: `wsl bash -lc "colab new -s claude-work --gpu T4"`.
+1. **One-Off Jobs (Preferred)**: Run `wsl bash -lc "colab run --gpu L4 /mnt/c/superagent/<file.py> [args]"` (the script is a positional argument; there is no `-f`). This automatically provisions a VM, runs the script, downloads the output, and destroys the VM.
+2. **Persistent Sessions**: If you need multiple steps or package installs, start a session: `wsl bash -lc "colab new -s claude-work --gpu L4"`.
 3. **CRITICAL - Cleanup**: If you start a persistent session, you MUST run `wsl bash -lc "colab stop -s claude-work"` as soon as you are done to save compute units.
 4. **CRITICAL - Prevent Data Loss**: Before stopping a persistent session, ALWAYS download necessary outputs/models to the local machine using `wsl bash -lc "colab download -s claude-work <remote_path> <local_path>"`.
 5. **File Transfer**: Use `wsl bash -lc "colab upload -s claude-work <local_path> <remote_path>"` to send files to a persistent session.

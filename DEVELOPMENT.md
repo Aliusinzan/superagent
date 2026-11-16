@@ -257,3 +257,17 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - `CLAUDE.md`: commands corrected (login shell, no `-f`, WSL paths); section moved below the gpu2 command block it had split; added: never upload the vault or the API key.
 - `PLAN.md`: Colab Pro recorded as the rented GPU (Linux clean-clone check, fine-tune benchmarks, ablation arms); "rented GPU details" removed from the waiting list.
 - Not run yet: no Colab VM started (no job needs one yet).
+
+### 2026-11-16 22:30 — Colab: L4 only (user rule)
+- The user ruled: Colab with the L4 GPU only, no other card. `CLAUDE.md` commands now use `--gpu L4` and state the rule; `PLAN.md` updated.
+
+### 2026-11-16 22:50 — Module 1.8 image floor: small CNN from scratch; file-name IDs
+- `pipelines.image_cnn`: VGG-style CNN from scratch (4 conv blocks of 2×conv-BN-ReLU + max-pool, widths 32-64-128-256, GAP, dropout 0.3), 96 px, AdamW lr 2e-3 + one-cycle, 30 epochs (capped so total steps ≤ 6000 on large sets), batch 64 (`batch_size`/`grad_accum` honoured, so the executor's OOM halving applies), flips + reflect-pad crop, label smoothing 0.1, hflip TTA. Seeded, cuDNN deterministic. Weights pickled as CPU numpy arrays (the torch module is dropped on pickle and rebuilt on first predict), so a packaged model loads with or without a GPU. No pretrained weights.
+- Beans, train → val (one fit each): default 94.74 (23 s); 128 px 93.98; 60 epochs 97.74. Kept defaults (val has 133 rows; tuning is Tier 2).
+- Failure on the way: my first timing command hung 10 min; cause was a stray `cat >` with no heredoc waiting on stdin, not the model (profiled: 3 epochs on 1,034 images < 2 s of GPU time; one step 0.03 s on the 3070).
+- `route_floor`: image (and image-in-mixed, until Tier 2 fusion) → `image_cnn`; `image_hist` stays as a family.
+- `task.py`: image-folder layout now adds an `id` column = file path relative to the split folder (class folder stripped), rows sorted by path; `_find_id_col` runs on every layout, so image predictions carry the file name (`000000.jpg,0`) instead of the row position. `id` is not a feature.
+- Tests: `test_image_cnn_learns_and_pickles` (CPU, 16 px, ≥ 90% on bright/dark squares with one unreadable file; pickle round trip drops the module and predicts the same); `test_image_folders` checks `id_col == "id"` and file-name values; route test → `image_cnn`. Full suite: **41 passed**.
+- Real run `superagent run` on beans: `image_cnn` CV **89.84 ± 0.76** (was 63.43), val 94.74, 1.9 min; package standalone byte-identical; `verify ok`. Test (public labels, outside the task folder): **92.97%** (was 63.28); prediction IDs align with the label file's names.
+- Regression: coupon rerun → CV 74.63, prediction hash `8E1BF5D7041C4CAE` unchanged.
+- Note: GPU training makes image predictions device-dependent; byte-identical across main and gpu2 is not expected for `image_cnn` (still identical within a device: packager vs standalone).
