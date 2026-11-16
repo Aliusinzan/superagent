@@ -599,7 +599,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         for k in ("name", "hypothesis"):
             if getattr(cfg, k):
                 runner[k] = getattr(cfg, k)
-        _not_built_unless(cfg.threshold == "auto", "threshold 'off' (work queue S7)")
+        if cfg.threshold == "off":
+            runner["threshold"] = "off"
         _not_built_unless(not cfg.feature_ops, "feature_ops (work queue S11)")
         from .pipelines import build
         try:

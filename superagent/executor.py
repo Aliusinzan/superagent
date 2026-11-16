@@ -175,7 +175,7 @@ def worker(exp_dir: Path) -> int:
     import pandas as pd
 
     from . import folds as F
-    from .evaluate import apply_decision, cross_validate
+    from .evaluate import apply_decision, cross_validate, final_fit_rows
     from .metrics import get_metric
     from .pipelines import build
     from .seal import load_sealed_test
@@ -202,7 +202,7 @@ def worker(exp_dir: Path) -> int:
         if "val_proba" in res:
             np.save(exp_dir / "val_proba.npy", res.pop("val_proba"))
         # final model: train incl. holdout; val only when pooling is allowed (data-split contract, folds.py)
-        full = pd.concat([train, val], ignore_index=True) if (val is not None and plan.pool_val) else train
+        full = final_fit_rows(train, val, plan)
         model = build(cfg, spec).fit(full[spec.feature_cols], full[TARGET_COL].to_numpy())
         test = load_sealed_test(run_dir)
         proba = model.predict_proba(test[spec.feature_cols])

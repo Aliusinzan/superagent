@@ -27,7 +27,7 @@ def build(config: dict, spec) -> Any:
     fam = config["family"]
     if fam not in FAMILIES:
         raise ValueError(f"unknown family {fam!r}; known: {sorted(FAMILIES)}")
-    params = {k: v for k, v in config.items() if k not in {"family", "name", "hypothesis"}}
+    params = {k: v for k, v in config.items() if k not in {"family", "name", "hypothesis", "threshold"}}
     try:
         return FAMILIES[fam](spec=spec, **params)
     except TypeError as e:  # unknown or misspelled config key: fail loudly, never ignore it
