@@ -49,3 +49,40 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 
 ### 2026-11-16 19:50 — Started this log
 - The user asked for `DEVELOPMENT.md` to be updated on every change, with every step logged. The rule is also written into `CLAUDE.md`.
+
+### 2026-11-16 19:55 — Rule and plan files
+- `CLAUDE.md`: project rules (log every step here, one module per commit, three-failure rule → `BLOCKED.md`, never open `C:\sa_vault`, no task-name logic, all API calls via `llm.py`, API key from env `SA_LLM_API_KEY`), plus the gpu2 job commands.
+- `PLAN.md`: schedule compressed for a **Nov 29** submission (Gate 1 Nov 19, Gate 2A Nov 21, Gate 2 Nov 23, candidate freeze Nov 25 night, evidence Nov 26–27, report Nov 28, submit Nov 29 18:00). Tier 4 reduced to 4.1 random policy and 4.2 no-diagnostics planner; 4.3–4.7 marked "not built unless time remains". Ablation reduced to arms 0, 1, 3, 6, 8.
+- `BLOCKED.md` (empty), `config.yaml` (budget ¥12/attempt, ¥17/task, 240 min; pretrained families off until the TA answers), `prices.yaml` (template; needs the platform's model list), `.gitignore`.
+
+### 2026-11-16 20:00 — Job runner for gpu2
+- `jobs/run_job.ps1` (PowerShell 5.1): reads `jobs/queue.json`, runs jobs in order with per-job stdout/stderr logs in `runs/logs/`, rewrites `runs/status.json` after each job and every 60 s while a job runs (heartbeat), `runs/running.lock` holding the runner PID (a lock whose PID is dead is treated as stale), finished jobs recorded per `queue_id` in `runs/queue_done.json` so restarts skip them.
+- `jobs/queue.json`: Gate 0 dummy queue (print Python + CUDA device; sleep 75 s to exercise the heartbeat).
+
+### 2026-11-16 20:05 — Git transport without GitHub
+- `gh` is not installed and no remote exists. Set up a bare repo on gpu2 at `D:\sa_git\superagent.git`; the main device pushes to it (`git push gpu2 main`, remote uses `git receive-pack` / `git upload-pack` because those helpers are not on the Windows OpenSSH PATH), and gpu2 clones/pulls it into `D:\superagent`.
+- Repo-local git identity set (name "Lucky"). First commit `031ec66`.
+- Added `.gitattributes` (LF everywhere, CRLF for `.ps1`, binary for npy/npz/pkl) because the packager's byte-identical check must not depend on line-ending conversion. Commit `906609a`, pushed and cloned on gpu2.
+- Open item: an off-machine backup remote (private GitHub or similar) is still needed; both copies currently sit on the two local machines.
+
+### 2026-11-16 20:08 — gpu2 environment
+- Data copied to `D:\sa_data\tasks` (11 files).
+- User env vars on gpu2: `UV_CACHE_DIR=D:\uv_cache`, `HF_HOME=D:\hf_home` (keeps large caches off the 30 GB C: drive).
+- Scheduled task `sa_job` created (runs `D:\superagent\jobs\run_job.ps1`, interactive session, triggered by `schtasks /run`).
+- `uv sync --extra dev` started on gpu2.
+
+### 2026-11-16 20:12 — Weight caching script
+- `scripts/setup_weights.py`: downloads 12 models (bge-small, bge-m3, e5-base-v2, deberta-v3-small/base, Qwen3-Embedding-0.6B, dinov2-small/base, clip-vit-b16, convnext-tiny, resnet50, efficientnet-b2) via `snapshot_download`, falling back to `hf-mirror.com` when huggingface.co is unreachable; `--verify` loads each with `HF_HUB_OFFLINE=1`. Results to `model_cache_status.json` (git-ignored, per host).
+- TabPFN not included yet (optional family, package not installed).
+
+### 2026-11-16 20:25 — Main venv verified
+- `uv sync` finished on main. Python 3.14.10, torch **2.11.0+cu128** (the cu128 index's newest build for this platform; PyPI's CPU-only 2.15 is not used), CUDA available on the RTX 3070.
+- `torch.cuda.mem_get_info()`: 16.01 GB free of 17.18 GB. The 16 GB card is real as far as the driver reports; the day-1 benchmark will confirm with a real allocation test.
+- Coupon arrays load: train (8117, 21), val (2030, 21), test (2537, 21), matching `info.json`.
+
+### 2026-11-16 20:27 — requirements.txt
+- Exported from `uv.lock` (`uv export --extra dev --no-hashes --no-emit-project`), 317 lines, exact pins.
+- Prepended `--extra-index-url https://download.pytorch.org/whl/cu128` so plain `pip install -r requirements.txt` can find the `+cu128` torch wheels. Re-export must keep this line (to be scripted with the README in Tier 6).
+
+### 2026-11-16 20:27 — Weight caching started on main
+- `scripts/setup_weights.py` running in the background on main.
