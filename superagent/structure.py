@@ -10,8 +10,10 @@ Output is a JSON-able dict written to run/structure.json.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -104,6 +106,21 @@ def _row_keys(df: pd.DataFrame) -> pd.Series:
     return pd.util.hash_pandas_object(df.astype(object).where(df.notna(), "<NA>").astype(str), index=False)
 
 
+def _file_digest(path) -> str:
+    try:
+        return hashlib.blake2b(Path(path).read_bytes(), digest_size=16).hexdigest()
+    except OSError:
+        return f"<unreadable:{path}>"  # unreadable files never collide with each other
+
+
+def _dedup_frame(df: pd.DataFrame, spec) -> pd.DataFrame:
+    """Columns that define 'the same row': features, with an image path replaced by its file-content hash."""
+    out = df[[c for c in spec.feature_cols if c != spec.image_col]].copy()
+    if spec.image_col:
+        out["__image_digest__"] = [_file_digest(p) for p in df[spec.image_col]]
+    return out
+
+
 def detect_entities(lt: LoadedTask, pairs: list[dict]) -> dict:
     """Recurring entities and how much val shares with train."""
     tr, va = lt.train, lt.val
@@ -149,12 +166,11 @@ def detect_entities(lt: LoadedTask, pairs: list[dict]) -> dict:
                     overlap = float(va[c].isin(set(s.dropna())).mean())
                 res["candidates"].append({"kind": "column", "columns": [c], "n_groups": int(nun),
                                           "val_row_overlap": None if overlap is None else round(overlap, 4)})
-    # full-row duplicates (entities shared when the same profile reappears)
-    feats = [c for c in lt.spec.feature_cols if c != lt.spec.image_col]
-    key = _row_keys(tr[feats])
+    # full-row duplicates (entities shared when the same profile reappears); an image counts by its file content
+    key = _row_keys(_dedup_frame(tr, lt.spec))
     res["duplicate_feature_rows"] = int(key.duplicated().sum())
     if va is not None:
-        vkey = _row_keys(va[feats])
+        vkey = _row_keys(_dedup_frame(va, lt.spec))
         res["val_rows_seen_in_train"] = round(float(vkey.isin(set(key)).mean()), 4)
         # conflicting duplicates: same features, different labels (a noise-floor estimate)
     g = pd.DataFrame({"k": key, "y": tr[TARGET_COL]}).groupby("k")["y"].nunique()

@@ -83,3 +83,29 @@ def test_sample_tasks_structure_and_folds():
     assert ["direction_same", "direction_opp"] in sb["constants"]["complementary"]
     assert sb["entities"]["conflicting_groups"] == 43
     assert len(sb["missing"]) == 5
+
+
+def test_image_duplicates_by_content(tmp_path):
+    """Image-only task: rows are compared by file content, not by an empty feature set."""
+    import shutil
+
+    from PIL import Image
+
+    from superagent.structure import detect_entities
+    rng = np.random.default_rng(0)
+    for split in ("train", "val"):
+        for cls in ("a", "b"):
+            d = tmp_path / split / cls
+            d.mkdir(parents=True)
+            for i in range(6):
+                Image.fromarray(rng.integers(0, 255, (8, 8, 3), dtype=np.uint8)).save(d / f"{split}{i}.png")
+    (tmp_path / "test").mkdir()
+    Image.new("RGB", (8, 8)).save(tmp_path / "test" / "t0.png")
+    res = detect_entities(load_task(tmp_path, tmp_path / "_w"), [])
+    assert res["duplicate_feature_rows"] == 0 and res["val_rows_seen_in_train"] == 0.0
+    assert res["conflicting_groups"] == 0
+    # one val image is a byte copy of a train image under another name -> 1 of 12 val rows seen
+    shutil.copy(tmp_path / "train" / "a" / "train0.png", tmp_path / "val" / "b" / "copy.png")
+    (tmp_path / "val" / "b" / "val0.png").unlink()
+    res = detect_entities(load_task(tmp_path, tmp_path / "_w2"), [])
+    assert res["val_rows_seen_in_train"] == round(1 / 12, 4)

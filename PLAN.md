@@ -8,18 +8,21 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 **Open targets (carry forward every session; mention to the user at session start and end):**
 - **Coupon floor 75.8% ± 1 (Gate 1): currently 74.63% CV. Come back to this.** Gap is training-data size, not the model (pooled train + val = 75.41%). Waiting on the TA's pooling answer; see `BLOCKED.md` for both unblock paths.
 
-**As of 2026-11-16, end of session 3:**
-- Tier 0 done except: `prices.yaml` (needs the API platform's model list) and the TA questions (user).
-- Tier 1 done: 1.2–1.7, 1.9 executor, 1.10 evaluator, 1.11, 1.12 packager, **1.13 CLI**. 1.8 floors done except the coupon gap. **38 tests pass.**
-- `superagent run <task_dir> --out <run_dir>` (resumable stages: load → structure → profile → seal → folds → floor → package) and `superagent verify <run_dir>` work on both sample tasks: coupon CV 74.63 (17 s), headlines CV 67.15 (62 s), verify ok on both.
-- Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, 1.2 points short; not a model problem (pooled train + val = 75.41). Waiting on TA → `BLOCKED.md`.
+**As of 2026-11-16, end of session 4:**
+- Tier 0 done except: `prices.yaml` (needs the API platform's model list), the TA questions (user), and the 8 practice + 4 reserved datasets (user's choice; reserved archive needs the user's password).
+- Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`. **40 tests pass.**
+  - Kill/resume through the CLI works (fixed: the executor worker used to survive a killed CLI as an orphan).
+  - Clean clone (`uv sync --frozen`, tests, `run` + `verify` on both tasks) passes on main and gpu2; predictions byte-identical across devices. Re-run on gpu2: `scripts/clean_clone_check.ps1` (queue `gate1-clean-clone-1`).
+  - Practice sets for Gate 1 (`scripts/fetch_practice.py`, main: `C:\sa_data\practice\`): `beans_leaf_disease` (image, `image_hist` CV 63.4) and `fake_job_postings` (mixed, macro-F1 `mixed_gbdt` CV 73.3). Valid output, `verify ok`.
+- Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
 **Next session, in order:**
-1. Gate 1: real kill/resume test through the CLI (kill the process during `floor`, re-run, same result); clean clone on main + gpu2 (queue a job that runs `superagent run` + `verify` on both sample tasks); image + mixed practice set; tag `v0.1-floor`.
-2. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
-3. Then Tier 2A (needs the API base URL, model names and quota).
+1. Finish 1.8 image floor per spec: frozen DINOv2-S features + logistic regression (weights already cached), replacing `image_hist` as the image route; standalone `predict.py` must load the weights offline. Check on beans (expect a large gain over 63.4). Also: image predictions should carry the file name as ID.
+2. Fetch practice sets on gpu2 too (`fetch_practice.py --data D:\sa_data\practice`) and queue a nightly floor run there.
+3. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
+4. Then Tier 2A (needs the API base URL, model names and quota).
 
-**Waiting on the user:** API base URL, model names and quota (needed by Nov 20 for Tier 2A); TA answers; rented GPU details; the user's Claude plan tier and weekly reset day.
+**Waiting on the user:** API base URL, model names and quota (needed by Nov 20 for Tier 2A); TA answers; rented GPU details; the user's Claude plan tier and weekly reset day; the 8 practice + 4 reserved dataset choice (or approval of the two picked for Gate 1).
 
 ## Calendar
 
