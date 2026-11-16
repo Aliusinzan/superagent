@@ -14,7 +14,9 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
 - **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q5 (human restart), Q6 rest (quota), Q8 (course GPU), Q9 (exact deadline):** unanswered. Q2 answered (pricing; see `prices.yaml`).
 
-**As of 2026-11-16, session 5:**
+**As of 2026-11-16, session 6:** S6 done (commit bb2470a). `bench/hardware_main.json` (RTX 3070 16 GB, guard 13.42 GB) and `bench/hardware_gpu2.json` (RTX 3060, guard 9.48 GB); `superagent/menu.py` `admit()` gates every config (schema, switches, data fit, built, hardware guard; refusals in `<run_dir>/menu_refusals.jsonl`). **68 tests pass.** Write `jobs/queue.json` with the Write tool, never a Git Bash heredoc (it eats backslashes).
+
+**Session 5 (kept for reference):**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list), the TA questions (user), and the 8 practice + 4 reserved datasets (user's choice; reserved archive needs the user's password).
 - Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`.
   - Kill/resume through the CLI works (fixed: the executor worker used to survive a killed CLI as an orphan).
@@ -24,7 +26,7 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - Session 5 also: practice sets on gpu2 + `scripts/nightly.ps1` (first run all green); **Linux clean clone on Colab L4 passes** (41 tests, 4 tasks `verify ok`, sample-task predictions byte-identical to Windows). Calendar item "clean-clone check on Linux" done.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
-**Next session:** start at **S6** in the work queue below. Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1) and the user's OK for the gpu2 nightly task (item P2).
+**Next session:** start at **S7** (2.11 full `evaluate.py`) in the work queue below. Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1) and the user's OK for the gpu2 nightly task (item P2).
 
 **Verified runs (latest per platform; a row is replaced only by a newer verified run):**
 
@@ -66,7 +68,7 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 
 ### Track A — no API needed (target Nov 17–19)
 
-- [ ] **S6. 1.1 hardware benchmark + 2.4 `menu.py`.** `bench/day1_benchmark.py` writes `bench/hardware.json` (usable VRAM, RAM, CPU threads, one timed fit per family) on main and on gpu2 (queue job). `menu.py`: Pydantic-typed configs for every family on the menu, shared knobs (class weights, imbalance, threshold tuning, feature ops, seed), `pairwise` wrapper modes, hardware guard = benchmark VRAM minus 1.5 GB. Accept: an invalid config is rejected before any compute; an over-limit config is refused and the refusal logged.
+- [x] **S6. 1.1 hardware benchmark + 2.4 `menu.py`.** (session 6: done) `bench/day1_benchmark.py` writes `bench/hardware.json` (usable VRAM, RAM, CPU threads, one timed fit per family) on main and on gpu2 (queue job). `menu.py`: Pydantic-typed configs for every family on the menu, shared knobs (class weights, imbalance, threshold tuning, feature ops, seed), `pairwise` wrapper modes, hardware guard = benchmark VRAM minus 1.5 GB. Accept: an invalid config is rejected before any compute; an over-limit config is refused and the refusal logged.
 - [ ] **S7. 2.11 `evaluate.py`, full.** Paired-fold acceptance gate (mean paired difference in the metric's better direction, 80% one-sided t-interval excludes zero), simplest-within-1-SE final pick (linear → gbdt → embed → finetune → stack), holdout check with fallback to the floor if it drops by more than 2 SE, refit on all allowed labelled data. Accept: synthetic leaderboard tests for every branch, including the overfit guard and log loss (lower is better).
 - [ ] **S8. 2.5 Tier 2A runners.** `linear` family; `gbdt` backends XGBoost (GPU) and CatBoost next to LightGBM; `pairwise` wrapper (difference, siamese, cross modes as configs over existing families). All meet the runner contract. Accept: each completes five folds on one practice set within its benchmark estimate.
 - [ ] **S9. 2.1 `llm.py` + 2.2 `ledger.py` and governor, offline.** The only API client (OpenAI-compatible, base URL and key from the environment), retries with back-off, response cache keyed by hash(role, model, messages) with provenance (replays are logged as replays), JSON-only output validated by Pydantic with one repair retry then `skip`. Ledger: `llm_calls.jsonl`, `experiments.jsonl`, cost = tokens × price from `prices.yaml`, reserve-before-call (prompt + `max_tokens`), ¥17 task cap / ¥12 attempt cap, Pro→Flash at 75%, planner stop at 90%. Tests use a local stub server and a test price file. Accept: repo grep finds no API call outside `llm.py`; replay makes zero requests; cost exact to nine decimals; a call that would cross the cap raises before sending.

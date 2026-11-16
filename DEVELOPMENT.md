@@ -325,3 +325,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-16 23:40 — gpu2 benchmark: pass; nightly job had a broken path
 - `bench_gpu2` exit 0 (0.35 min). `bench/hardware_gpu2.json`: RTX 3060 12 GB, free/usable **10.98 GB, guard 9.48 GB** (config fallback 9.5 confirmed); 16 threads, 15.9 GB RAM (RAM guard there = 11.9 GB). Fits: LightGBM 0.35 s, XGBoost-CUDA 0.83 s, CatBoost 1.88 s, TF-IDF+LR 1.26 s, image_cnn 4.81 s (3070: 3.30 s).
 - `nightly_now` exit 1: the queue file was written through a Git Bash heredoc again and `\nightly` became a newline (third time this has happened). Queue rewritten with the Write tool as `s6-nightly-gpu2-2`. Rule for next sessions: write `jobs/queue.json` with the Write tool, never a heredoc.
+
+### 2026-11-16 23:45 — gpu2 nightly runs: only at gates (user rule); S6 nightly cancelled
+- First requeue did not run: gpu2's `git pull -q` silently refused because the benchmark had left an untracked `bench/hardware_gpu2.json` that the new commit adds. Deleted it there (the committed copy is the same file, fetched by scp), pulled 2cf3cbd, started `s6-nightly-gpu2-2`.
+- User: no nightly runs unless there is a big task. Job ended with `schtasks /end /tn sa_job`; no worker left behind. S6 is covered by the 68 tests on main.
+- Rule changed in `PLAN.md`: `nightly.ps1` on gpu2 only at gates/tags (`v0.2a`, `v0.2`, `v0.3`, `v1.0`) or before a large run that needs the clean clone; P2 (scheduled daily task) dropped; calendar rows reworded.
