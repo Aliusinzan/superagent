@@ -1,0 +1,67 @@
+{
+  "machine": "gpu2",
+  "hostname": "DESKTOP-DN1DGNJ",
+  "date": "2026-11-16 23:30:32",
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.8",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+  "cpu_threads": 16,
+  "ram_total_gb": 15.92,
+  "ram_available_gb": 5.89,
+  "margin_gb": 1.5,
+  "cuda": true,
+  "gpu_name": "NVIDIA GeForce RTX 3060",
+  "vram_total_gb": 12.0,
+  "vram_free_gb": 10.98,
+  "vram_probed_gb": 12.0,
+  "vram_usable_gb": 10.98,
+  "vram_guard_gb": 9.48,
+  "torch": "2.11.0+cu128",
+  "cuda_version": "12.8",
+  "families": {
+    "gbdt_lightgbm": {
+      "seconds": 0.347,
+      "units": 160000000,
+      "sec_per_unit": 2.1669112499694165e-09,
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200
+    },
+    "gbdt_xgboost": {
+      "seconds": 0.829,
+      "units": 160000000,
+      "sec_per_unit": 5.179361249975045e-09,
+      "device": "cuda"
+    },
+    "gbdt_catboost": {
+      "seconds": 1.881,
+      "units": 160000000,
+      "sec_per_unit": 1.1753917500027455e-08,
+      "device": "cpu"
+    },
+    "linear": {
+      "seconds": 0.012,
+      "units": 800000,
+      "sec_per_unit": 1.454075001674937e-08
+    },
+    "tfidf_linear": {
+      "seconds": 1.26,
+      "units": 806667,
+      "sec_per_unit": 1.5622761312988692e-06,
+      "docs": 10000
+    },
+    "image_cnn": {
+      "seconds": 4.81,
+      "units": 6144,
+      "sec_per_unit": 0.0007828300292966143,
+      "images_per_s": 1277.4,
+      "peak_vram_gb": 0.667,
+      "ref": {
+        "size": 96,
+        "width": 32,
+        "batch_size": 64
+      }
+    }
+  },
+  "bench_minutes": 0.35
+}

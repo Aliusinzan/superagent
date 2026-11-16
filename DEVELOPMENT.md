@@ -321,3 +321,7 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 23:30 — S6 pushed; gpu2 queue s6-bench-gpu2-1
 - Commit bb2470a (S6) pushed. gpu2 queue: `bench_gpu2` (day-1 benchmark, `--machine gpu2`) then `nightly_now` (clean clone + 68 tests + four tasks).
+
+### 2026-11-16 23:40 — gpu2 benchmark: pass; nightly job had a broken path
+- `bench_gpu2` exit 0 (0.35 min). `bench/hardware_gpu2.json`: RTX 3060 12 GB, free/usable **10.98 GB, guard 9.48 GB** (config fallback 9.5 confirmed); 16 threads, 15.9 GB RAM (RAM guard there = 11.9 GB). Fits: LightGBM 0.35 s, XGBoost-CUDA 0.83 s, CatBoost 1.88 s, TF-IDF+LR 1.26 s, image_cnn 4.81 s (3070: 3.30 s).
+- `nightly_now` exit 1: the queue file was written through a Git Bash heredoc again and `\nightly` became a newline (third time this has happened). Queue rewritten with the Write tool as `s6-nightly-gpu2-2`. Rule for next sessions: write `jobs/queue.json` with the Write tool, never a heredoc.
