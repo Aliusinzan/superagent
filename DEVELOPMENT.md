@@ -170,3 +170,9 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Fixed the known gap: removed `**_` from all pipeline constructors; `build()` turns a TypeError into `ValueError("bad config …")`; `mixed_gbdt` validates its GBDT keys at build time.
 - Fixed a pandas deprecation (will raise in pandas 4): unseen categories are now mapped to missing before `pd.Categorical`.
 - Full suite: **34 passed**.
+
+### 2026-11-16 20:29 — Module 1.9 executor (basic)
+- `executor.py`: `run_experiment(run_dir, exp_id, config, timeout_s)` writes `exps/<id>/config.json` and runs `python -m superagent.executor <exp_dir>` in a fresh process (stdout+stderr → `log.txt`). Worker reads `run/spec.json`, `data/*.parquet`, folds, runs `cross_validate`, refits on all labelled rows (train incl. holdout + val), predicts the sealed test, writes `oof.npy`, `val_proba.npy`, `test_pred.npy`, `test_label_idx.npy`, `model.pkl`, and `cv.json` last (its presence = success). Failures → `error.json` (kind oom/error, traceback tail).
+- OOM (`OutOfMemoryError` or "out of memory" in the message → exit code 3): retried once with batch halved and `grad_accum` doubled when the config has `batch_size`; second OOM → `failed:oom`. Timeout → process tree killed (`taskkill /T /F`) → `failed:timeout`.
+- Config key `plugin` (path to a .py or a module name) is imported by the worker to register extra families; stripped before `build`. Used by tests now, by generated code in Tier 3.
+- `tests/test_executor.py`: contract files present; OOM retried then ok (batch 4→2, accum 1→2); OOM twice → failed:oom; 600 s hang killed at a 15 s timeout; bad config key → failed:error, not retried. **Passes** (39 s).

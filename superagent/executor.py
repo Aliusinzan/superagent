@@ -1,0 +1,163 @@
+"""Experiment executor, basic (module 1.9).
+
+Each experiment runs in a fresh subprocess (`python -m superagent.executor <exp_dir>`) with a timeout.
+
+Run directory layout the worker reads:
+    run/spec.json, run/data/train.parquet, run/data/val.parquet (optional), run/folds.json + folds.npy,
+    run/sealed/test_X.parquet (read only to write test predictions)
+Runner contract (every family): exps/<id>/ holds
+    config.json, oof.npy, test_pred.npy, cv.json, log.txt, model.pkl   (or error.json on failure)
+and the parent writes exps/<id>/result.json with status ok | failed:oom | failed:timeout | failed:error.
+
+A CUDA out-of-memory error is retried once with the batch halved and gradient accumulation doubled
+(only when the config has `batch_size`); a second OOM is `failed:oom`. A job past its timeout is killed
+together with its child processes.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pickle
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+
+EXIT_OOM = 3
+_META_KEYS = {"plugin"}  # executor-only keys, removed before the config reaches pipelines.build
+
+
+def _is_oom(exc: BaseException) -> bool:
+    return type(exc).__name__ == "OutOfMemoryError" or "out of memory" in str(exc).lower()
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        proc.kill()
+    try:
+        proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 3600,
+                   oom_retries: int = 1) -> dict:
+    """Run one experiment in a subprocess; return (and write) its result.json."""
+    exp_dir = Path(run_dir) / "exps" / exp_id
+    exp_dir.mkdir(parents=True, exist_ok=True)
+    from .state import atomic_write_json
+    config = dict(config)
+    attempts = []
+    t0 = time.time()
+    for attempt in range(oom_retries + 1):
+        for f in ("error.json", "cv.json"):
+            (exp_dir / f).unlink(missing_ok=True)
+        atomic_write_json(exp_dir / "config.json", config)
+        status = _spawn(exp_dir, timeout_s)
+        attempts.append({"attempt": attempt, "status": status, "config": config})
+        if status != "failed:oom" or "batch_size" not in config or attempt == oom_retries:
+            break
+        config["batch_size"] = max(1, int(config["batch_size"]) // 2)
+        config["grad_accum"] = int(config.get("grad_accum", 1)) * 2
+    result = {"exp_id": exp_id, "status": status, "minutes": round((time.time() - t0) / 60, 3),
+              "attempts": attempts, "config": config}
+    if status == "ok":
+        result["cv"] = json.loads((exp_dir / "cv.json").read_text(encoding="utf-8"))
+    elif (exp_dir / "error.json").exists():
+        result["error"] = json.loads((exp_dir / "error.json").read_text(encoding="utf-8"))
+    atomic_write_json(exp_dir / "result.json", result)
+    return result
+
+
+def _spawn(exp_dir: Path, timeout_s: float) -> str:
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    with open(exp_dir / "log.txt", "a", encoding="utf-8") as log:
+        log.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        log.flush()
+        proc = subprocess.Popen([sys.executable, "-m", "superagent.executor", str(exp_dir)], stdout=log,
+                                stderr=subprocess.STDOUT, env=env, cwd=str(Path(__file__).resolve().parents[1]))
+        try:
+            code = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            log.write(f"--- killed at timeout {timeout_s}s\n")
+            return "failed:timeout"
+    if code == 0 and (exp_dir / "cv.json").exists():
+        return "ok"
+    return "failed:oom" if code == EXIT_OOM else "failed:error"
+
+
+# ----------------------------------------------------------------------------- worker side
+
+def _load_plugin(ref: str) -> None:
+    """Import a module that registers extra families (tests now, generated code in Tier 3)."""
+    import importlib
+    import importlib.util
+    p = Path(ref)
+    if p.suffix == ".py" and p.exists():
+        spec = importlib.util.spec_from_file_location(f"sa_plugin_{p.stem}", p)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+    else:
+        importlib.import_module(ref)
+
+
+def worker(exp_dir: Path) -> int:
+    import pandas as pd
+
+    from . import folds as F
+    from .evaluate import apply_decision, cross_validate
+    from .metrics import get_metric
+    from .pipelines import build
+    from .seal import load_sealed_test
+    from .state import atomic_write_json
+    from .task import TARGET_COL, TaskSpec
+
+    exp_dir = Path(exp_dir)
+    run_dir = exp_dir.parent.parent
+    config = json.loads((exp_dir / "config.json").read_text(encoding="utf-8"))
+    try:
+        if config.get("plugin"):
+            _load_plugin(config["plugin"])
+        cfg = {k: v for k, v in config.items() if k not in _META_KEYS}
+        spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+        train = pd.read_parquet(run_dir / "data" / "train.parquet")
+        vp = run_dir / "data" / "val.parquet"
+        val = pd.read_parquet(vp) if vp.exists() else None
+        plan = F.load(run_dir)
+        metric = get_metric(spec.metric)
+        print(f"[worker] {cfg.get('name', cfg['family'])}: train {len(train)}, val {0 if val is None else len(val)}",
+              flush=True)
+        res = cross_validate(cfg, spec, train, val, plan, metric)
+        np.save(exp_dir / "oof.npy", res.pop("oof"))
+        if "val_proba" in res:
+            np.save(exp_dir / "val_proba.npy", res.pop("val_proba"))
+        # final model: every labelled row (train incl. holdout, plus val)
+        full = train if val is None else pd.concat([train, val], ignore_index=True)
+        model = build(cfg, spec).fit(full[spec.feature_cols], full[TARGET_COL].to_numpy())
+        test = load_sealed_test(run_dir)
+        proba = model.predict_proba(test[spec.feature_cols])
+        np.save(exp_dir / "test_pred.npy", proba)
+        np.save(exp_dir / "test_label_idx.npy", apply_decision(proba, res.get("decision")))
+        with open(exp_dir / "model.pkl", "wb") as f:
+            pickle.dump({"config": config, "model": model, "decision": res.get("decision")}, f)
+        res["metric"] = metric.name
+        atomic_write_json(exp_dir / "cv.json", res)  # written last: its presence means success
+        print(f"[worker] CV {res['mean']:.4f} ± {res['se']:.4f}, val {res.get('val_score')}", flush=True)
+        return 0
+    except BaseException as e:  # noqa: BLE001 - every failure must be recorded
+        oom = _is_oom(e)
+        atomic_write_json(exp_dir / "error.json", {"kind": "oom" if oom else "error", "type": type(e).__name__,
+                                                   "message": str(e)[:2000], "traceback": traceback.format_exc()[-4000:]})
+        traceback.print_exc()
+        return EXIT_OOM if oom else 1
+
+
+if __name__ == "__main__":
+    sys.exit(worker(Path(sys.argv[1])))
