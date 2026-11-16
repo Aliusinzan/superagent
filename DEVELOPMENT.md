@@ -342,3 +342,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
   - `threshold: off` built: `cross_validate` skips OOF decision tuning; menu passes `threshold` to the runner config; `pipelines.build` strips it. Menu test that expected it refused (S7) removed.
 - Not wired into a run loop yet: one candidate (the floor) per run today; the planner (S12) calls gate / pick / holdout check.
 - Tests `tests/test_evaluate.py` (26): gate accept / noisy reject / paired-vs-unpaired / worse and equal / constant gain / log loss direction / NaN pairs / confidence level; pick best-alone / simpler within SE / full order linear -> gbdt -> embed -> finetune -> stack / outside band / log loss / pairwise + unknown rank / NaN + ties; holdout within guard / overfit fallback / hard-for-everyone kept / pick is floor / log loss / 2-SE boundary; threshold off; menu admits threshold off; holdout scores + refit rows; bootstrap reproducible. First run green. **Full suite: 93 passed** (1.6 min).
+
+### 2026-11-16 23:50 — S7 pushed
+- Commit 50a9c11 pushed to origin and gpu2. No gpu2 nightly (not a gate). Session 7 ends at a module boundary; next: S8.
