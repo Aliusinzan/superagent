@@ -28,7 +28,10 @@ def build(config: dict, spec) -> Any:
     if fam not in FAMILIES:
         raise ValueError(f"unknown family {fam!r}; known: {sorted(FAMILIES)}")
     params = {k: v for k, v in config.items() if k not in {"family", "name", "hypothesis"}}
-    return FAMILIES[fam](spec=spec, **params)
+    try:
+        return FAMILIES[fam](spec=spec, **params)
+    except TypeError as e:  # unknown or misspelled config key: fail loudly, never ignore it
+        raise ValueError(f"bad config for family {fam!r}: {e}") from e
 
 
 def _proba_full(model_classes, proba: np.ndarray, k: int) -> np.ndarray:
@@ -67,8 +70,10 @@ class _TabularEncoder:
         out = {}
         for c in self.cols:
             if c in self.cats:
-                cat = pd.Categorical(X[c].astype(object).where(X[c].notna(), None).map(
-                    lambda v: None if v is None else str(v)), categories=self.cats[c])
+                known = set(self.cats[c])  # unseen or missing values -> NaN (code -1)
+                vals = X[c].astype(object).where(X[c].notna(), None).map(
+                    lambda v: str(v) if v is not None and str(v) in known else None)
+                cat = pd.Categorical(vals, categories=self.cats[c])
                 if self.encoding == "native":
                     out[c] = cat
                 elif self.encoding == "ordinal":
@@ -89,7 +94,7 @@ class GBDT:
     def __init__(self, spec, backend: str = "lightgbm", n_estimators: int = 100, learning_rate: float = 0.1,
                  num_leaves: int = 31, min_child_samples: int = 20, subsample: float = 1.0,
                  colsample_bytree: float = 1.0, reg_lambda: float = 0.0, class_weight: str | None = None,
-                 drop_cols: list[str] | None = None, encoding: str = "native", seed: int = 42, **_):
+                 drop_cols: list[str] | None = None, encoding: str = "native", seed: int = 42):
         self.spec, self.backend, self.encoding = spec, backend, encoding
         self.params = dict(n_estimators=n_estimators, learning_rate=learning_rate, num_leaves=num_leaves,
                            min_child_samples=min_child_samples, subsample=subsample, subsample_freq=1 if subsample < 1 else 0,
@@ -133,7 +138,7 @@ class TfidfLinear:
     """Word (1-2) + char_wb (3-5) TF-IDF with logistic regression over all text columns joined."""
 
     def __init__(self, spec, C: float = 4.0, word_ngrams=(1, 2), char_ngrams=(3, 5), max_features: int = 200_000,
-                 class_weight: str | None = None, seed: int = 42, **_):
+                 class_weight: str | None = None, seed: int = 42):
         self.spec, self.C, self.cw, self.seed = spec, C, class_weight, seed
         self.vec_args = dict(word_ngrams=word_ngrams, char_ngrams=char_ngrams, max_features=max_features)
 
@@ -157,7 +162,7 @@ class PairTfidf:
     and predictions averaged over both orders: p = (p(A,B) + 1 - p(B,A)) / 2."""
 
     def __init__(self, spec, a: str, b: str, C: float = 1.0, word_ngrams=(1, 2), char_ngrams=(3, 5),
-                 max_features: int = 200_000, seed: int = 42, **_):
+                 max_features: int = 200_000, seed: int = 42):
         self.spec, self.a, self.b, self.C, self.seed = spec, a, b, C, seed
         self.vec_args = dict(word_ngrams=word_ngrams, char_ngrams=char_ngrams, max_features=max_features)
 
@@ -193,6 +198,7 @@ class MixedGBDT:
 
     def __init__(self, spec, svd_dims: int = 64, seed: int = 42, **gbdt_kw):
         self.spec, self.svd_dims, self.seed, self.gbdt_kw = spec, svd_dims, seed, gbdt_kw
+        GBDT(spec, seed=seed, **gbdt_kw)  # validate keys now: unknown keys raise at build time
 
     def _text_feats(self, X, fit=False):
         from sklearn.decomposition import TruncatedSVD
@@ -264,7 +270,7 @@ class ImageHistLinear:
     """Colour histograms + a coarse grayscale thumbnail + gradient-orientation histogram, then logistic
     regression. Used until pretrained encoders are confirmed allowed. Unreadable images get zero features."""
 
-    def __init__(self, spec, size: int = 64, C: float = 1.0, seed: int = 42, **_):
+    def __init__(self, spec, size: int = 64, C: float = 1.0, seed: int = 42):
         self.spec, self.size, self.C, self.seed = spec, size, C, seed
 
     def _feats(self, X):

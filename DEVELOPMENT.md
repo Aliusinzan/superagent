@@ -164,3 +164,9 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 20:14 — Rule: stop at module boundaries
 - `CLAUDE.md`: sessions end only at module boundaries (finish and commit the current module first; never start a module that can't be finished in the same session). Requested by the user.
+
+### 2026-11-16 20:27 — Session 2: pipeline tests, fold-leakage test, unknown config keys
+- `tests/test_pipelines.py` (10 tests): GBDT native/ordinal/one-hot with unseen categories + pickle round-trip; unknown config key and unknown family rejected; tfidf_linear with a class missing in fit (K=3 columns); pair_tfidf exactly antisymmetric (p(A,B) = 1 − p(B,A) to 1e-12); mixed_gbdt pickle; image_hist with an unreadable file; **fold-leakage spy**: a spy pipeline logs fitted/predicted row labels under grouped folds → no row or group on both sides, holdout never fitted or predicted, OOF NaN exactly on the holdout; route_floor (structure first, then modality).
+- Fixed the known gap: removed `**_` from all pipeline constructors; `build()` turns a TypeError into `ValueError("bad config …")`; `mixed_gbdt` validates its GBDT keys at build time.
+- Fixed a pandas deprecation (will raise in pandas 4): unseen categories are now mapped to missing before `pd.Categorical`.
+- Full suite: **34 passed**.
