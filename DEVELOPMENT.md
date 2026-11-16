@@ -144,3 +144,16 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Bug fixed: NaN in categorical columns broke the mutual-information call (pandas string dtype keeps NaN through `astype(str)`); missing values now map to a `<NA>` token.
 - Weight cache on main: CLIP re-downloaded with `.bin` weights; **offline verify (HF_HUB_OFFLINE=1): all 12 models load**.
 - gpu2 dummy queue `gate0-dummy-2`: job 1 (Python + CUDA check) exit 0 → `3.14.8`, `cuda True NVIDIA GeForce RTX 3060`. Note: uv picked Python 3.14.8 on gpu2 vs 3.14.10 on main (same minor; locked packages identical).
+
+### 2026-11-16 20:08 — Floor pipelines + evaluator (modules 1.8 / 1.10, in progress)
+- `pipelines/__init__.py`: picklable fit/predict_proba families with all preprocessing fitted in-fold: `gbdt` (LightGBM; categorical encoding native | ordinal | onehot), `tfidf_linear` (word 1–2 + char_wb 3–5 TF-IDF, LR), `pair_tfidf` (shared vectorizer, v(A)−v(B), no intercept, trained on both orders, predictions averaged over both orders → exactly antisymmetric), `mixed_gbdt` (LightGBM + per-text-column TF-IDF→SVD), `image_hist` (colour histograms + thumbnail + gradient histogram, LR; no pretrained weights).
+- `evaluate.py`: `cross_validate` (OOF probabilities, fold scores, mean, SE, train→val score, optional fit log for the leakage test), OOF decision tuning for label metrics (binary threshold; multiclass class weights), `route_floor` (structure first: antisymmetric text pair → `pair_tfidf`; then modality).
+- Results (5-fold, seed 42):
+  - Headlines: `pair_tfidf`, grouped folds: **CV 67.15% ± 0.19**, val 69.57%, 0.55 min. Gate 1 target 67.8% ± 1 → **passes**.
+  - Coupon: `gbdt` defaults, native categoricals: CV 73.91% ± 0.63, val 73.35% → **fails** the 75.8% ± 1 target.
+  - Coupon probes: ordinal 74.10 (val 73.84); **one-hot 74.54 ± 0.70** (val 73.79); one-hot + 500 trees/lr 0.03/63 leaves 74.48 (val 76.45); native + 500 trees 74.59 (val 75.02). Still ~1.3 points below 75.8%.
+  - Bug found: an unknown config key (`encoding`) was silently swallowed by `**_` before it was implemented. To fix in 2.4: the menu schema must reject unknown keys.
+- Open: where the playbook's 75.8% came from (it may be a train→val number or a different encoding). Next session: decide the coupon floor (one-hot default), then 1.9 executor, 1.12 package, 1.13 CLI, tests for pipelines and the fold-leakage check.
+
+### 2026-11-16 20:08 — Usage limits
+- The user asked whether the schedule accounts for the 5-hour and weekly Claude limits. It does not: Claude cannot see the usage meter. Estimate: rest of Tier 1 ≈ 1 session, 2A ≈ 2–3, 2B ≈ 2–3, Tier 3 ≈ 2. Main risk: the weekly cap around Nov 21–24. Decision: one fresh session per module from now on; this long session ends after this commit.
