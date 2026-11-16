@@ -1,6 +1,6 @@
 {
   "queue_id": "gate1-clean-clone-1",
   "jobs": [
-    { "name": "clean_clone", "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\clean_clone_check.ps1 -Repo D:\sa_git\superagent.git -Data D:\sa_data\tasks -Work D:\sa_cc -Out D:\superagent\runs\clean_clone" }
+    { "name": "clean_clone", "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\clean_clone_check.ps1 -Repo D:\\sa_git\\superagent.git -Data D:\\sa_data\\tasks -Work D:\\sa_cc -Out D:\\superagent\\runs\\clean_clone" }
   ]
 }
