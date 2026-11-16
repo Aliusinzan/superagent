@@ -191,3 +191,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - `tests/test_package.py`: string class labels come back (not indices), ID column, required files, report line, standalone file cleaned up, failed experiment refused. Passes.
 - End to end on both sample tasks (scratch driver: load → structure → seal → folds → executor → package): coupon floor (tuned one-hot GBDT) CV **74.63 ± 0.63**, val 74.43, 2,537 rows, 13 s; headlines `pair_tfidf` CV **67.15 ± 0.19**, val 69.57, 3,232 rows, 54 s. Standalone output byte-identical on both.
 - Full suite: **36 passed**.
+
+### 2026-11-16 20:35 — Session 2 hand-off
+- `PLAN.md` "Current status" updated: next is 1.13 CLI, then Gate 1 checks; coupon gap waits on the TA pooling answer.
