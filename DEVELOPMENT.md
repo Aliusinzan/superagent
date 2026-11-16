@@ -298,3 +298,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 23:30 — Session 5 push and hand-off
 - Commits da87bf2..42fc8f5 pushed to origin (GitHub) and gpu2. Session 5 ends at a module boundary. Next: Tier 2A once the API details and the Pro/Flash model choice arrive; `pool_val` if the TA allows pooling; register `sa_nightly` on approval.
+
+### 2026-11-16 23:40 — Manual nightly run on gpu2 (user request)
+- Queue `s5-nightly-manual-2`: one job running `scripts/nightly.ps1` now (no scheduled task registered). Tests main at the latest push.

@@ -1,10 +1,6 @@
 {
-  "queue_id": "s5-practice-gpu2-1",
+  "queue_id": "s5-nightly-manual-2",
   "jobs": [
-    {
-      "name": "fetch_practice",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\fetch_practice.py --data D:\\sa_data\\practice"
-    },
     {
       "name": "nightly_now",
       "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\nightly.ps1"
