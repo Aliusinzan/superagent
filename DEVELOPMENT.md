@@ -194,3 +194,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 20:35 — Session 2 hand-off
 - `PLAN.md` "Current status" updated: next is 1.13 CLI, then Gate 1 checks; coupon gap waits on the TA pooling answer.
+
+### 2026-11-16 20:45 — New rules from the user
+- `CLAUDE.md`: push to `origin` and `gpu2` after every module; `PLAN.md` status keeps an "Open targets" block at the top, mentioned to the user at the start and end of every session.
+- `PLAN.md`: added the open target (coupon 75.8%, currently 74.63%, waiting on the TA pooling answer).
+- Pushed `main` to origin and gpu2 (covers modules 1.9 and 1.12 from session 2).

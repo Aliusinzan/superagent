@@ -5,6 +5,9 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 
 ## Current status (update at the end of every session)
 
+**Open targets (carry forward every session; mention to the user at session start and end):**
+- **Coupon floor 75.8% ± 1 (Gate 1): currently 74.63% CV. Come back to this.** Gap is training-data size, not the model (pooled train + val = 75.41%). Waiting on the TA's pooling answer; see `BLOCKED.md` for both unblock paths.
+
 **As of 2026-11-16, end of session 2 (commit after `f82f6fa`):**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list) and the TA questions (user).
 - Tier 1 done: 1.2–1.7, 1.9 executor, 1.10 evaluator, 1.11, 1.12 packager. 1.8 floors done except the coupon gap (below). **36 tests pass** (incl. pipeline tests and the fold-leakage spy test).

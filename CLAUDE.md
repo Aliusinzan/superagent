@@ -11,6 +11,8 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 ## Always
 - **Log every step in `DEVELOPMENT.md`** (append a timestamped entry after every change, however small: code, config, machine setup, test results, failures, decisions). Do this before moving on.
 - One module per commit, with its tests passing. A red test suite blocks the next module.
+- **Push after every module.** Once a module's commit is in (tests green, dev log updated), run `git push origin main` and `git push gpu2 main`. Log the push in `DEVELOPMENT.md`.
+- **Open targets stay at the top.** `PLAN.md` "Current status" starts with an "Open targets" block (e.g. the coupon 75.8% gap). Every session mentions these to the user at the start and at the end, and carries the block forward unchanged until the target is met or formally restated.
 - If a module's acceptance test fails three times, write a note in `BLOCKED.md` and move to the next module.
 - Use `pathlib` and `encoding="utf-8"` everywhere. Guard every script that may spawn workers with `if __name__ == "__main__":`.
 - Code must run on Python >= 3.11 (the venv is 3.14). No 3.12+ only syntax.
