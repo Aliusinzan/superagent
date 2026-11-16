@@ -199,3 +199,12 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - `CLAUDE.md`: push to `origin` and `gpu2` after every module; `PLAN.md` status keeps an "Open targets" block at the top, mentioned to the user at the start and end of every session.
 - `PLAN.md`: added the open target (coupon 75.8%, currently 74.63%, waiting on the TA pooling answer).
 - Pushed `main` to origin and gpu2 (covers modules 1.9 and 1.12 from session 2).
+
+### 2026-11-16 20:58 — Session 3: module 1.13 CLI
+- `cli.py`: `superagent run <task_dir> --out <run_dir> [--timeout-min M]` runs the stages load → structure → profile → seal → folds → floor → package through `state.py` (a re-run resumes; a stage left "running" is redone). Large outputs go to files (`spec.json`, `structure.json` (entity groups can be train-length), `profile.json`, `folds.json`); `state.json` holds only small summaries. The raw task is reloaded lazily, only when a stage still needs it. Zip extraction goes to `run/work/`. A run folder already used by another task dir is refused. The fold plan is checked with `check_contract` at runtime. Exit 0/1 with one error line on stderr; a failed stage is recorded as a `stage_failed` event.
+- `superagent verify <run_dir>`: manifest re-hash (inputs + sealed test), row count against the manifest and sealed test, columns, ID order, labels within the classes, standalone `predict.py` re-run byte-identical. The full version (ledger sum etc.) is 3.7.
+- Console script was already wired in `pyproject.toml` (`superagent = "superagent.cli:main"`); `.venv/Scripts/superagent.exe` works.
+- `tests/test_cli.py` (2 tests): end-to-end run + verify on a synthetic task; simulated interruption in `package` → re-run skips 6 stages and redoes only that one; tampered predictions → verify fails ("differs"); different task into the same run folder → refused; changed input file → verify fails ("changed: test.csv").
+- Real tasks via the console script: coupon gbdt CV **74.63 ± 0.63**, val 74.43, 17 s; headlines pair_tfidf CV **67.15 ± 0.19**, val 69.57, 62 s. `verify ok` on both. Same numbers as session 2.
+- Small fix: "±" printed garbled on the Windows console (cp1252); the summary line now uses "+/-".
+- Full suite: **38 passed**.

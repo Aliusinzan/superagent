@@ -8,18 +8,16 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 **Open targets (carry forward every session; mention to the user at session start and end):**
 - **Coupon floor 75.8% ± 1 (Gate 1): currently 74.63% CV. Come back to this.** Gap is training-data size, not the model (pooled train + val = 75.41%). Waiting on the TA's pooling answer; see `BLOCKED.md` for both unblock paths.
 
-**As of 2026-11-16, end of session 2 (commit after `f82f6fa`):**
+**As of 2026-11-16, end of session 3:**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list) and the TA questions (user).
-- Tier 1 done: 1.2–1.7, 1.9 executor, 1.10 evaluator, 1.11, 1.12 packager. 1.8 floors done except the coupon gap (below). **36 tests pass** (incl. pipeline tests and the fold-leakage spy test).
-- Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tabular floor = tuned one-hot LightGBM (now the default in `route_floor`), CV 74.63%: 1.2 points below 75.8. **Not a model problem**: every learner (CatBoost included) plateaus at ~74.5; pooling train + val gives 75.41. Pooling needs the TA's answer → `BLOCKED.md`.
-- Unknown config keys now raise (`build()` → `ValueError("bad config …")`).
-- Executor final refit uses train incl. holdout; val only when `plan.pool_val` (data-split contract).
-- A scratch driver ran both sample tasks end to end (load → structure → seal → folds → executor → package): standalone `predict.py` byte-identical on both.
+- Tier 1 done: 1.2–1.7, 1.9 executor, 1.10 evaluator, 1.11, 1.12 packager, **1.13 CLI**. 1.8 floors done except the coupon gap. **38 tests pass.**
+- `superagent run <task_dir> --out <run_dir>` (resumable stages: load → structure → profile → seal → folds → floor → package) and `superagent verify <run_dir>` work on both sample tasks: coupon CV 74.63 (17 s), headlines CV 67.15 (62 s), verify ok on both.
+- Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, 1.2 points short; not a model problem (pooled train + val = 75.41). Waiting on TA → `BLOCKED.md`.
 
 **Next session, in order:**
-1. 1.13 `cli.py`: `superagent run <task_dir> --out <run_dir>` (stages via `state.py`: load/spec.json → structure → seal → folds → floor via executor → package) and `superagent verify <run_dir>` (manifest check, rerun predict.py, row count). Wire the console script in `pyproject.toml`.
-2. Gate 1: kill/resume test through the CLI, clean clone on main + gpu2 (queue a job), image + mixed practice set, tag `v0.1-floor`.
-3. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
+1. Gate 1: real kill/resume test through the CLI (kill the process during `floor`, re-run, same result); clean clone on main + gpu2 (queue a job that runs `superagent run` + `verify` on both sample tasks); image + mixed practice set; tag `v0.1-floor`.
+2. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
+3. Then Tier 2A (needs the API base URL, model names and quota).
 
 **Waiting on the user:** API base URL, model names and quota (needed by Nov 20 for Tier 2A); TA answers; rented GPU details; the user's Claude plan tier and weekly reset day.
 
