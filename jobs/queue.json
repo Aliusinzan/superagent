@@ -1,0 +1,7 @@
+{
+  "queue_id": "gate0-dummy-1",
+  "jobs": [
+    { "name": "dummy_env", "cmd": "& .\\.venv\\Scripts\\python.exe -c \"import sys, torch; print(sys.version); print('cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0))\"" },
+    { "name": "dummy_sleep", "cmd": "Start-Sleep -Seconds 75; Write-Output 'slept 75s'" }
+  ]
+}

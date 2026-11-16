@@ -1,0 +1,43 @@
+# CLAUDE.md — project rules for Claude Code
+
+Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tiered Build Strategy.md`. Work queue: `PLAN.md`.
+
+## Always
+- **Log every step in `DEVELOPMENT.md`** (append a timestamped entry after every change, however small: code, config, machine setup, test results, failures, decisions). Do this before moving on.
+- One module per commit, with its tests passing. A red test suite blocks the next module.
+- If a module's acceptance test fails three times, write a note in `BLOCKED.md` and move to the next module.
+- Use `pathlib` and `encoding="utf-8"` everywhere. Guard every script that may spawn workers with `if __name__ == "__main__":`.
+- Code must run on Python >= 3.11 (the venv is 3.14). No 3.12+ only syntax.
+- Any LLM API call goes through `superagent/llm.py`. Nothing else may import `openai` or post HTTP requests.
+
+## Never
+- **Never open, list or read `C:\sa_vault\`.** It holds test labels. Only the scorer reads it, after the model lock.
+- Never use task names, dataset names or file names to choose behaviour. Routing comes from data structure and the profile only.
+- Never read a whole training log. Read `runs/status.json` and `runs/<run>/summary.json`; on failure read the last 30 lines of the job log.
+- Never commit secrets. The API key is read from the environment variable `SA_LLM_API_KEY`.
+
+## Data
+- Task data (label-free test features): `C:\sa_data\tasks\<task>\` on the main device, `D:\sa_data\tasks\<task>\` on gpu2.
+
+## Second device (`gpu2`, RTX 3060, PowerShell 5.1: use `;` not `&&`)
+Repo at `D:\superagent`; it pulls from the bare repo `D:\sa_git\superagent.git` on the same machine, which the main device pushes to (`git push gpu2 main`).
+
+```
+# queue and start (edit jobs/queue.json, commit, then)
+git push gpu2 main
+ssh gpu2 "Set-Location D:\superagent; git pull -q; schtasks /run /tn sa_job"
+
+# check (one short read)
+ssh gpu2 "Get-Content D:\superagent\runs\status.json"
+
+# fetch a small result file
+scp gpu2:D:/superagent/runs/<run>/summary.json .
+
+# stop everything
+ssh gpu2 "schtasks /end /tn sa_job"
+```
+
+Job logs: `D:\superagent\runs\logs\<job>.out.log` / `.err.log`. Read only the tail on failure.
+
+## Polling
+Poll `status.json` every 30–60 minutes at most, and only when the result changes what to build next. A heartbeat older than 5 minutes means the runner is dead.

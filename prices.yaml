@@ -1,0 +1,14 @@
+# Official standard list prices as of 2026-10-21, CNY per million tokens.
+# Course rule: no cache discounts, promotions or free credits. Use the highest (peak) tier where several exist.
+# STATUS: NOT YET FILLED. Needs the exact model identifiers the HKUST(GZ) platform exposes,
+# then each price is copied from the vendor's official pricing page with its URL.
+as_of: 2026-10-21
+currency: CNY
+models: {}
+#  <model-id>:
+#    vendor: deepseek | qwen
+#    release_date: YYYY-MM-DD        # must be on or before 2026-10-21
+#    input_per_m: 0.0
+#    output_per_m: 0.0
+#    source_url: https://...
+#    checked_on: YYYY-MM-DD

@@ -1,0 +1,52 @@
+[project]
+name = "superagent"
+version = "0.0.1"
+description = "General Algorithm SuperAgent for classification tasks (AIAA 3102 final project)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "xgboost>=2.1",
+    "catboost>=1.2.7",
+    "pyarrow>=17",
+    "pydantic>=2.8",
+    "pyyaml>=6",
+    "openai>=1.40",
+    "psutil>=6",
+    "pillow>=10",
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "transformers>=4.45",
+    "timm>=1.0",
+    "sentence-transformers>=3.0",
+    "huggingface_hub>=0.25",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+superagent = "superagent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["superagent*"]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

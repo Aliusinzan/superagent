@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+runs/
+run/
+*.egg-info/
+.env
+*.key
+hf_cache/
+model_cache/
+bench/hardware*.json.tmp
