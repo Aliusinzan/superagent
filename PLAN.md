@@ -17,7 +17,7 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
 **Next session, in order:**
-1. Finish 1.8 image floor per spec: frozen DINOv2-S features + logistic regression (weights already cached), replacing `image_hist` as the image route; standalone `predict.py` must load the weights offline. Check on beans (expect a large gain over 63.4). Also: image predictions should carry the file name as ID.
+1. Finish the 1.8 image floor **without pretrained weights** (spec line 274: DINOv2 only if the TA allows pretrained encoders; still unanswered, families off in `config.yaml`): add the small CNN trained from scratch next to `image_hist`, check on beans (CV 63.4 now). Also: image predictions should carry the file name as ID. A DINOv2-S floor waits for the TA's answer.
 2. Fetch practice sets on gpu2 too (`fetch_practice.py --data D:\sa_data\practice`) and queue a nightly floor run there.
 3. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
 4. Then Tier 2A (needs the API base URL, model names and quota).

@@ -236,3 +236,7 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 21:44 — Session 4 push and hand-off
 - Commit 739f7cc pushed to origin and gpu2; tag `v0.1-floor` pushed to both. `PLAN.md` status updated (next: DINOv2-S image floor, practice sets on gpu2, coupon pooling if allowed, then Tier 2A). Session 4 ends at this boundary.
+
+### 2026-11-16 21:50 — Correction: next image-floor step must not use pretrained weights
+- The user asked whether pretrained models are in use before the TA's answer. Checked: no. All floors in `v0.1-floor` (gbdt, tfidf_linear, pair_tfidf, mixed_gbdt, image_hist) train from scratch; pretrained families stay off in `config.yaml`.
+- My session-4 hand-off wrongly listed a DINOv2-S image floor as the next step because the weights are cached. Spec line 274: DINOv2 only if the TA allows pretrained encoders; until then the fallback (histogram/HOG + LR, plus a small CNN from scratch). `PLAN.md` next step corrected accordingly.
