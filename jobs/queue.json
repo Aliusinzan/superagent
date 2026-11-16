@@ -1,6 +1,13 @@
 {
-  "queue_id": "gate1-clean-clone-1",
+  "queue_id": "s5-practice-gpu2-1",
   "jobs": [
-    { "name": "clean_clone", "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\clean_clone_check.ps1 -Repo D:\\sa_git\\superagent.git -Data D:\\sa_data\\tasks -Work D:\\sa_cc -Out D:\\superagent\\runs\\clean_clone" }
+    {
+      "name": "fetch_practice",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\fetch_practice.py --data D:\\sa_data\\practice"
+    },
+    {
+      "name": "nightly_now",
+      "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\nightly.ps1"
+    }
   ]
 }
