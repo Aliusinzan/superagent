@@ -95,6 +95,8 @@ class GBDT:
                  num_leaves: int = 31, min_child_samples: int = 20, subsample: float = 1.0,
                  colsample_bytree: float = 1.0, reg_lambda: float = 0.0, class_weight: str | None = None,
                  drop_cols: list[str] | None = None, encoding: str = "native", seed: int = 42):
+        if backend != "lightgbm":  # XGBoost and CatBoost arrive in 2.5 (work queue S8); never ignore the key
+            raise ValueError(f"gbdt backend {backend!r} not built yet")
         self.spec, self.backend, self.encoding = spec, backend, encoding
         self.params = dict(n_estimators=n_estimators, learning_rate=learning_rate, num_leaves=num_leaves,
                            min_child_samples=min_child_samples, subsample=subsample, subsample_freq=1 if subsample < 1 else 0,
@@ -146,7 +148,7 @@ class TfidfLinear:
         from sklearn.linear_model import LogisticRegression
         self.vec = _tfidf_union(**self.vec_args)
         Z = self.vec.fit_transform(_join_text(X, self.spec.text_cols))
-        self.model = LogisticRegression(C=self.C, max_iter=2000, class_weight="balanced" if self.cw == "weights" else None,
+        self.model = LogisticRegression(C=self.C, max_iter=2000, class_weight="balanced" if self.cw in ("weights", "balanced") else None,
                                         random_state=self.seed)
         self.model.fit(Z, y)
         return self

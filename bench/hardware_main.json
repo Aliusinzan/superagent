@@ -1,0 +1,67 @@
+{
+  "machine": "main",
+  "hostname": "Secondary",
+  "date": "2026-11-16 23:24:37",
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.10",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "cpu_threads": 12,
+  "ram_total_gb": 31.89,
+  "ram_available_gb": 19.86,
+  "margin_gb": 1.5,
+  "cuda": true,
+  "gpu_name": "NVIDIA GeForce RTX 3070",
+  "vram_total_gb": 16.0,
+  "vram_free_gb": 14.92,
+  "vram_probed_gb": 16.0,
+  "vram_usable_gb": 14.92,
+  "vram_guard_gb": 13.42,
+  "torch": "2.11.0+cu128",
+  "cuda_version": "12.8",
+  "families": {
+    "gbdt_lightgbm": {
+      "seconds": 0.292,
+      "units": 160000000,
+      "sec_per_unit": 1.8261549999976978e-09,
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200
+    },
+    "gbdt_xgboost": {
+      "seconds": 0.822,
+      "units": 160000000,
+      "sec_per_unit": 5.138425000001234e-09,
+      "device": "cuda"
+    },
+    "gbdt_catboost": {
+      "seconds": 1.793,
+      "units": 160000000,
+      "sec_per_unit": 1.1207003749996148e-08,
+      "device": "cpu"
+    },
+    "linear": {
+      "seconds": 0.01,
+      "units": 800000,
+      "sec_per_unit": 1.2170624999043867e-08
+    },
+    "tfidf_linear": {
+      "seconds": 1.31,
+      "units": 806667,
+      "sec_per_unit": 1.6237487091948775e-06,
+      "docs": 10000
+    },
+    "image_cnn": {
+      "seconds": 3.301,
+      "units": 6144,
+      "sec_per_unit": 0.0005372260253905617,
+      "images_per_s": 1861.4,
+      "peak_vram_gb": 0.667,
+      "ref": {
+        "size": 96,
+        "width": 32,
+        "batch_size": 64
+      }
+    }
+  },
+  "bench_minutes": 0.23
+}

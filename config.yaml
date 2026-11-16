@@ -16,7 +16,7 @@ holdout_frac_small: 0.15
 # VRAM guard = measured usable memory minus 1.5 GB margin; filled from bench/hardware.json.
 # These are fallbacks only, used if hardware.json is missing.
 vram_guard_gb_fallback:
-  main: 10.0
+  main: 13.0                 # measured 2026-11-16: RTX 3070 16 GB, usable 14.92, guard 13.42
   gpu2: 9.5
 
 # Families switched off until the TA confirms pretrained (non-LLM) encoders are allowed.
