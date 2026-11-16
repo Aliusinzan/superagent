@@ -157,3 +157,7 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 20:08 — Usage limits
 - The user asked whether the schedule accounts for the 5-hour and weekly Claude limits. It does not: Claude cannot see the usage meter. Estimate: rest of Tier 1 ≈ 1 session, 2A ≈ 2–3, 2B ≈ 2–3, Tier 3 ≈ 2. Main risk: the weekly cap around Nov 21–24. Decision: one fresh session per module from now on; this long session ends after this commit.
+
+### 2026-11-16 20:11 — Session hand-off notes
+- Added a "Current status" section at the top of `PLAN.md` (state at the end of session 1, ordered next steps, items waiting on the user).
+- Added a "Starting a session" section to `CLAUDE.md`: read the status section and only the tail of this log, only the files the module touches, one or two modules per session, update the status before ending.

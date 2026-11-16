@@ -2,6 +2,11 @@
 
 Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tiered Build Strategy.md`. Work queue: `PLAN.md`.
 
+## Starting a session (conserve usage)
+- Read the "Current status" section at the top of `PLAN.md`, and only the **last ~60 lines** of `DEVELOPMENT.md` (`tail -60`). Never read the whole log.
+- Read only the code files the next module touches. The full spec in `docs/` is for looking up one module's row, not for reading end to end.
+- One or two modules per session. When they are committed, update "Current status" in `PLAN.md`, commit, and tell the user to start a fresh session.
+
 ## Always
 - **Log every step in `DEVELOPMENT.md`** (append a timestamped entry after every change, however small: code, config, machine setup, test results, failures, decisions). Do this before moving on.
 - One module per commit, with its tests passing. A red test suite blocks the next module.
