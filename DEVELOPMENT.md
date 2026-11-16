@@ -86,3 +86,13 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 
 ### 2026-11-16 20:27 — Weight caching started on main
 - `scripts/setup_weights.py` running in the background on main.
+
+## Tier 1: runnable baseline
+
+### 2026-11-16 20:40 — Module 1.3: metric registry (`superagent/metrics.py`)
+- 11 metrics: accuracy, balanced_accuracy, f1 (binary positive class; macro when multiclass), f1_macro, f1_micro, f1_weighted, roc_auc (binary; one-vs-rest macro; renormalised when a fold lacks a class), log_loss, mcc, cohen_kappa, quadratic_kappa.
+- Each carries `needs_proba`, `greater_is_better`, `sign`, and `better(a, b)`, so every later comparison reads the metric's direction (log loss ranks the right way round).
+- Interface: class indices plus an (n, K) probability matrix; binary 1-D probabilities accepted; explicit predictions can be passed (for tuned thresholds).
+- `get_metric()` resolves aliases ("macro-F1", "ROC AUC", "kappa", …) and raises `UnknownMetricError` at minute 0 for anything unknown (fault case 12).
+- `find_metric_in_text()` reads metric phrases out of a README, longest phrase first, so "macro f1" is not double-counted as "f1".
+- Tests `tests/test_metrics.py`: 9 passed (matches scikit-learn for binary and 4-class; 1-D binary proba; single-class fold; multiclass AUC with a missing class; direction; unknown metric; README phrase extraction on both sample READMEs' wording).
