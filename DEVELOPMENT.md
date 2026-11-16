@@ -183,3 +183,11 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Decision: tabular floor default (`route_floor`) = the tuned one-hot LightGBM above (frozen default, not per task).
 - **Contract bug fixed in the executor** (from the previous entry): the final refit included val. Now val is added only when `plan.pool_val` is true; default is train incl. holdout.
 - Full suite: **35 passed**.
+
+### 2026-11-16 20:35 — Module 1.12 packager
+- `predict_core.py`: `predict_file(solution_dir, test_path, out_csv)`: loads `solution/model/model.pkl` + `meta.json`, applies the OOF-tuned decision rule, writes `<id_col or "id">,<target>` with original class labels (LF line endings, UTF-8). Used by both the packager and the standalone script, so outputs can be compared byte for byte.
+- `package.py`: `package(run_dir, exp_id)` → `final/predictions.csv`, `final/solution/` (`predict.py`, `model/model.pkl`, `meta.json`, vendored `superagent/` code), `final/run_report.md` (task, validation design, experiment table, selected config, standalone check). Last step runs `python -I solution/predict.py` from inside `solution/` in a fresh process; output must be byte-identical or `PackageError`. Row count checked against the manifest. A failed experiment cannot be packaged.
+- Open (Tier 3 codegen): a plugin family's pickled module name must be registered when the standalone predictor loads it; the plugin file is copied but not yet wired.
+- `tests/test_package.py`: string class labels come back (not indices), ID column, required files, report line, standalone file cleaned up, failed experiment refused. Passes.
+- End to end on both sample tasks (scratch driver: load → structure → seal → folds → executor → package): coupon floor (tuned one-hot GBDT) CV **74.63 ± 0.63**, val 74.43, 2,537 rows, 13 s; headlines `pair_tfidf` CV **67.15 ± 0.19**, val 69.57, 3,232 rows, 54 s. Standalone output byte-identical on both.
+- Full suite: **36 passed**.
