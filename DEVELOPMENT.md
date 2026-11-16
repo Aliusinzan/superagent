@@ -366,3 +366,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - `bench_gpu2` exit 0. `bench/hardware_gpu2.json` now has all five GBDT keys. RTX 3060: XGBoost GPU 10.5 ms/tree fixed cost and per-row rate at the 1e-12 floor (the 20k x 40 fit was no slower than the small one: overhead-bound at these sizes); CatBoost CPU categoricals 5.4e-7 s per row-column-tree. File fetched by scp; gpu2 copy reset to HEAD so the next pull is not blocked.
 - PLAN.md "Current status" updated for session 8; next session starts at S9.
 - Pushed ece8548 to origin and gpu2; gpu2 pulled.
+
+### 2026-11-17 — Session 8 ends at the S8 boundary
+- S9 was started (draft `superagent/ledger.py`) and stopped on user request before any test; the draft was deleted, nothing committed. Next session starts S9 from scratch.
