@@ -295,3 +295,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
   - beans `image_cnn` CV 90.29, val 92.48 (Windows 89.84 / 94.74: GPU training differs by device, expected)
   - fake_job_postings `mixed_gbdt` macro-F1 CV 72.96, val 75.46 (Windows 73.33 / 76.02: not identical across OS; likely TF-IDF/SVD or LightGBM threading differences on Linux. Noted, not chased; the floor is valid on both)
 - Summary downloaded to `runs/colab_clean_clone/summary.json` (git-ignored). Session `claude-work` stopped; `colab sessions` empty; balance 399.73 CU (run used 0.27).
+
+### 2026-11-16 23:30 — Session 5 push and hand-off
+- Commits da87bf2..42fc8f5 pushed to origin (GitHub) and gpu2. Session 5 ends at a module boundary. Next: Tier 2A once the API details and the Pro/Flash model choice arrive; `pool_val` if the TA allows pooling; register `sa_nightly` on approval.
