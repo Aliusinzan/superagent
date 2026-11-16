@@ -216,7 +216,7 @@ def _ngrams(v):
 class TfidfLinearConfig(Knobs):
     family: Literal["tfidf_linear"]
     C: float = Field(4.0, gt=0, le=1e4)
-    word_ngrams: tuple[int, int] = (1, 2)
+    word_ngrams: tuple[int, int] | None = (1, 2)
     char_ngrams: tuple[int, int] | None = (3, 5)
     max_features: int = Field(200_000, ge=1000, le=2_000_000)
 
@@ -224,13 +224,15 @@ class TfidfLinearConfig(Knobs):
     def _ranges(self):
         _ngrams(self.word_ngrams)
         _ngrams(self.char_ngrams)
+        if self.word_ngrams is None and self.char_ngrams is None:
+            raise ValueError("tfidf_linear needs word_ngrams or char_ngrams (both are null)")
         return self
 
     def text_needed(self):
         return True
 
     def to_runner(self) -> dict:
-        r = {"family": "tfidf_linear", "C": self.C, "word_ngrams": list(self.word_ngrams),
+        r = {"family": "tfidf_linear", "C": self.C, "word_ngrams": list(self.word_ngrams) if self.word_ngrams else None,
              "char_ngrams": list(self.char_ngrams) if self.char_ngrams else None,
              "max_features": self.max_features, "seed": self.seed}
         if self.class_weight == "balanced":
@@ -359,13 +361,27 @@ class TabPFNConfig(Knobs):
 
 
 class StackConfig(Knobs):
+    """Logistic regression on finished experiments' out-of-fold logits (stack.py). members / incumbent are
+    experiment ids of this run; the stack is kept only if it passes the paired gate against the incumbent
+    (default: its best member)."""
     family: Literal["stack"]
     members: list[str] = Field(min_length=2, max_length=20)
     C: float = Field(1.0, gt=0, le=1e4)
     drop_corr_above: float = Field(0.98, gt=0, le=1.0)
+    incumbent: str | None = None
+
+    @model_validator(mode="after")
+    def _unique(self):
+        if len(set(self.members)) != len(self.members):
+            raise ValueError("stack members must be distinct experiment ids")
+        return self
 
     def to_runner(self) -> dict:
-        _not_built("family 'stack' (work queue S10)")
+        _not_built_unless(self.class_weight == "none", "class_weight for stack")
+        r = {"family": "stack", "members": list(self.members), "C": self.C, "drop_corr_above": self.drop_corr_above}
+        if self.incumbent:
+            r["incumbent"] = self.incumbent
+        return r
 
 
 PairBase = Annotated[Union[TfidfLinearConfig, LinearConfig, GBDTConfig, FinetuneTextConfig],
@@ -375,21 +391,25 @@ PairBase = Annotated[Union[TfidfLinearConfig, LinearConfig, GBDTConfig, Finetune
 class PairwiseConfig(Knobs):
     """Wrapper over a base family for two parallel inputs a, b. difference: one encoder shared by both sides,
     features f(a) - f(b), both orders averaged (antisymmetric). siamese: shared encoder, [f(a), f(b), |f(a)-f(b)|].
-    cross: both sides joined into one input."""
+    cross: both sides joined into one input. text_repr "stats": text sides through a linear or gbdt base as
+    surface statistics (lengths, word shapes, digits, punctuation counts) instead of TF-IDF."""
     family: Literal["pairwise"]
     mode: Literal["difference", "siamese", "cross"] = "difference"
     a: str
     b: str
     base: PairBase
+    text_repr: Literal["tfidf", "stats"] = "tfidf"
 
     @model_validator(mode="after")
     def _sides(self):
         if self.a == self.b:
             raise ValueError("pairwise needs two different columns a and b")
+        if self.text_repr == "stats" and self.base.family not in ("linear", "gbdt"):
+            raise ValueError("text_repr stats needs base linear or gbdt")
         return self
 
     def text_needed(self):
-        return self.base.family in {"tfidf_linear", "finetune_text"}
+        return self.base.family in {"tfidf_linear", "finetune_text"} or self.text_repr == "stats"
 
     def gpu(self):
         return self.base.gpu()
@@ -404,6 +424,8 @@ class PairwiseConfig(Knobs):
             return {"family": "pair_tfidf", "a": self.a, "b": self.b, "C": b["C"], "word_ngrams": b["word_ngrams"],
                     "char_ngrams": b["char_ngrams"], "max_features": b["max_features"], "seed": self.seed}
         r = {"family": "pairwise", "mode": self.mode, "a": self.a, "b": self.b, "base": b, "seed": self.seed}
+        if self.text_repr == "stats":
+            r["text_repr"] = "stats"
         if self.class_weight == "balanced":
             r["class_weight"] = "balanced"
         return r
@@ -470,7 +492,8 @@ def _check_data(cfg, spec) -> None:
     if cfg.family == "pairwise":
         need(cfg.a in feats and cfg.b in feats, f"pairwise columns {cfg.a!r}, {cfg.b!r} must both be feature columns")
         if cfg.text_needed():
-            need(cfg.a in text and cfg.b in text, f"pairwise over {cfg.base.family} needs two text columns")
+            need(cfg.a in text and cfg.b in text, f"pairwise over {cfg.base.family}"
+                 + (" with text_repr stats" if cfg.text_repr == "stats" else "") + " needs two text columns")
         else:
             need(cfg.a not in text and cfg.b not in text and cfg.a not in image and cfg.b not in image,
                  f"pairwise over {cfg.base.family} needs two tabular columns (text sides need base tfidf_linear)")
@@ -555,8 +578,13 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
     pair_factor = 2 if pairwise else 1  # difference trains on both orders; siamese/cross see both sides
     sides = [cfg.a, cfg.b] if pairwise else None
     f = c.family
+    stats_sides = pairwise and cfg.text_repr == "stats"
+    if stats_sides:
+        from .pipelines import TEXT_STATS
     if f in ("gbdt", "mixed_gbdt"):
         n_num, n_cat = _tab_shape(spec, profile, "onehot" if pairwise else c.encoding, sides)
+        if stats_sides:
+            n_num, n_cat = len(TEXT_STATS), 0
         if pairwise and cfg.mode == "siamese":
             n_num = int(n_num * 1.5)
         if f == "mixed_gbdt":
@@ -574,6 +602,8 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
                 seconds += fits * fam["tfidf_linear"]["sec_per_unit"] * rows * _text_chars(spec, profile)
     elif f == "linear":
         n_num, _ = _tab_shape(spec, profile, c.encoding if not pairwise else "onehot", sides)
+        if stats_sides:
+            n_num = len(TEXT_STATS)
         ram = rows * pair_factor * max(1, n_num) * 8 * 3 / 2**30 + 0.5
         units, unit_key = rows * pair_factor * max(1, n_num), "linear"
     elif f == "tfidf_linear":
@@ -657,6 +687,17 @@ def _check_switches(cfg, switches: dict) -> None:
             raise MenuRejected("switched_off", f"family {f!r} is switched off in config.yaml")
 
 
+def _check_stack_members(cfg, run_dir: Path | None) -> None:
+    """With a run directory, every member (and the incumbent) must be a finished experiment of that run."""
+    if run_dir is None:
+        return
+    ids = list(cfg.members) + ([cfg.incumbent] if cfg.incumbent else [])
+    missing = [m for m in ids if not (Path(run_dir) / "exps" / m / "cv.json").exists()
+               or not (Path(run_dir) / "exps" / m / "oof.npy").exists()]
+    if missing:
+        raise MenuRejected("data", f"stack members without a finished experiment in this run: {missing}")
+
+
 def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
           switches: dict | None = None, profile: dict | None = None) -> Admitted:
     """Validate a proposed config end to end; raise MenuRejected / HardwareRefused (logged) or return it."""
@@ -671,11 +712,14 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         if cfg.threshold == "off":
             runner["threshold"] = "off"
         _not_built_unless(not cfg.feature_ops, "feature_ops (work queue S11)")
-        from .pipelines import build
-        try:
-            build(runner, spec)
-        except ValueError as e:
-            raise MenuRejected("not_built", f"runner refused the config: {e}") from None
+        if cfg.family == "stack":
+            _check_stack_members(cfg, run_dir)
+        else:
+            from .pipelines import build
+            try:
+                build(runner, spec)
+            except ValueError as e:
+                raise MenuRejected("not_built", f"runner refused the config: {e}") from None
         hw = load_hardware() if hw is None else hw
         est = estimate(cfg, spec, hw, profile)
         limit = _guard(cfg, est, hw)

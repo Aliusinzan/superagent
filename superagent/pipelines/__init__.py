@@ -315,8 +315,12 @@ def _join_text(X: pd.DataFrame, cols: list[str]) -> pd.Series:
 def _tfidf_union(word_ngrams=(1, 2), char_ngrams=(3, 5), max_features=200_000, min_df=2):
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.pipeline import FeatureUnion
-    parts = [("word", TfidfVectorizer(ngram_range=tuple(word_ngrams), min_df=min_df, sublinear_tf=True,
-                                      max_features=max_features, lowercase=True))]
+    if not word_ngrams and not char_ngrams:
+        raise ValueError("TF-IDF needs word_ngrams or char_ngrams")
+    parts = []
+    if word_ngrams:
+        parts.append(("word", TfidfVectorizer(ngram_range=tuple(word_ngrams), min_df=min_df, sublinear_tf=True,
+                                              max_features=max_features, lowercase=True)))
     if char_ngrams:
         parts.append(("char", TfidfVectorizer(analyzer="char_wb", ngram_range=tuple(char_ngrams), min_df=min_df,
                                               sublinear_tf=True, max_features=max_features, lowercase=True)))
@@ -380,10 +384,49 @@ class PairTfidf:
         return np.column_stack([1 - p, p])
 
 
+TEXT_STATS = ["chars", "words", "mean_word_len", "max_word_len", "unique_word_share", "upper_share",
+              "title_word_share", "caps_words", "digits", "number_tokens", "starts_with_digit", "non_ascii_share",
+              "q_marks", "excl_marks", "colons", "quotes", "commas", "periods", "dashes", "parens"]
+
+
+def text_stats(s: pd.Series) -> np.ndarray:
+    """Language-agnostic surface statistics of a text column (one row per cell, columns TEXT_STATS)."""
+    t = s.fillna("").astype(str)
+    words = t.str.split()
+    n_words = words.str.len().astype(float)
+    wl = words.apply(lambda w: [len(x) for x in w])
+    letters = t.str.count(r"[A-Za-z]").astype(float)
+    safe = lambda a, b: np.where(b > 0, a / np.maximum(b, 1), 0.0)  # noqa: E731
+    cols = [
+        t.str.len().astype(float),
+        n_words,
+        wl.apply(lambda v: float(np.mean(v)) if v else 0.0),
+        wl.apply(lambda v: float(max(v)) if v else 0.0),
+        safe(words.apply(lambda w: len(set(x.lower() for x in w))).astype(float), n_words),
+        safe(t.str.count(r"[A-Z]").astype(float), letters),
+        safe(words.apply(lambda w: sum(1 for x in w if x[:1].isupper())).astype(float), n_words),
+        words.apply(lambda w: sum(1 for x in w if len(x) > 1 and x.isupper())).astype(float),
+        t.str.count(r"\d").astype(float),
+        t.str.count(r"\b\d[\d,.]*\b").astype(float),
+        t.str.match(r"^\s*\d").astype(float),
+        safe(t.str.count(r"[^\x00-\x7f]").astype(float), t.str.len().astype(float)),
+        t.str.count(r"\?").astype(float),
+        t.str.count(r"!").astype(float),
+        t.str.count(r":").astype(float),
+        t.str.count(r"[\"“”']").astype(float),
+        t.str.count(r",").astype(float),
+        t.str.count(r"\.").astype(float),
+        t.str.count(r"[-–—]").astype(float),
+        t.str.count(r"[()\[\]]").astype(float),
+    ]
+    return np.column_stack([np.asarray(c, dtype=np.float64) for c in cols])
+
+
 class _SideEncoder:
-    """Encodes one side column into a sparse matrix. kind: text (TF-IDF union), cat (one-hot over the
-    categories seen at fit, or one ordinal-code column), num (median-imputed value, scaled, plus a missing
-    flag). For difference/siamese one encoder is fitted on both sides stacked, so f(a) and f(b) share it."""
+    """Encodes one side column into a sparse matrix. kind: text (TF-IDF union), stats (TEXT_STATS of a text
+    column, scaled like a numeric), cat (one-hot over the categories seen at fit, or one ordinal-code column),
+    num (median-imputed value, scaled, plus a missing flag). For difference/siamese one encoder is fitted on both
+    sides stacked, so f(a) and f(b) share it."""
 
     def __init__(self, kind: str, tfidf_args: dict | None = None, onehot: bool = True, scaling: str = "standard"):
         self.kind, self.tfidf_args, self.onehot, self.scaling = kind, tfidf_args or {}, onehot, scaling
@@ -391,6 +434,10 @@ class _SideEncoder:
     def fit(self, s: pd.Series):
         if self.kind == "text":
             self.vec = _tfidf_union(**self.tfidf_args).fit(s.fillna("").astype(str))
+        elif self.kind == "stats":
+            self.sc = _scaler(self.scaling, len(s))
+            if self.sc is not None:
+                self.sc.fit(text_stats(s))
         elif self.kind == "cat":
             self.cats = sorted(s.dropna().astype(str).unique().tolist())
             self.index = {v: i for i, v in enumerate(self.cats)}
@@ -406,6 +453,9 @@ class _SideEncoder:
         from scipy import sparse
         if self.kind == "text":
             return self.vec.transform(s.fillna("").astype(str)).tocsr()
+        if self.kind == "stats":
+            x = text_stats(s)
+            return sparse.csr_matrix(self.sc.transform(x) if self.sc is not None else x)
         if self.kind == "cat":
             codes = np.array([-1 if pd.isna(v) else self.index.get(str(v), -1) for v in s.astype(object)],
                              dtype=np.int64)
@@ -430,12 +480,15 @@ class Pairwise:
       siamese:    shared encoder f, features [f(a), f(b), |f(a) - f(b)|].
       cross:      one input: text sides joined as 'a [SEP] b' through one vectorizer; tabular sides each get
                   their own encoder, side by side.
-    Text sides need base tfidf_linear; linear/gbdt bases take tabular sides (categorical or numeric)."""
+    Text sides need base tfidf_linear; linear/gbdt bases take tabular sides (categorical or numeric), or text
+    sides when text_repr="stats" (each side encoded as TEXT_STATS surface statistics: the hand-feature model)."""
 
     MODES = ("difference", "siamese", "cross")
 
     def __init__(self, spec, a: str, b: str, base: dict, mode: str = "difference", class_weight: str | None = None,
-                 seed: int = 42):
+                 seed: int = 42, text_repr: str = "tfidf"):
+        if text_repr not in ("tfidf", "stats"):
+            raise ValueError(f"text_repr must be tfidf or stats, got {text_repr!r}")
         if mode not in self.MODES:
             raise ValueError(f"pairwise mode must be one of {self.MODES}, got {mode!r}")
         if a == b:
@@ -448,13 +501,20 @@ class Pairwise:
         if fam not in ("tfidf_linear", "linear", "gbdt"):
             raise ValueError(f"pairwise base must be tfidf_linear, linear or gbdt, got {fam!r}")
         text = set(spec.text_cols)
-        if fam == "tfidf_linear" and not (a in text and b in text):
+        if text_repr == "stats":
+            if fam == "tfidf_linear":
+                raise ValueError("text_repr stats needs base linear or gbdt")
+            if not (a in text and b in text):
+                raise ValueError("text_repr stats needs two text columns")
+        elif fam == "tfidf_linear" and not (a in text and b in text):
             raise ValueError("pairwise over tfidf_linear needs two text columns")
-        if fam != "tfidf_linear" and (a in text or b in text):
-            raise ValueError(f"pairwise over {fam} needs tabular columns (text sides need base tfidf_linear)")
+        elif fam != "tfidf_linear" and (a in text or b in text):
+            raise ValueError(f"pairwise over {fam} needs tabular columns (text sides need base tfidf_linear "
+                             "or text_repr stats)")
         if mode == "difference" and spec.n_classes != 2:
             raise ValueError("pairwise difference mode needs a binary target (swapping sides flips the label)")
         self.spec, self.a, self.b, self.mode, self.fam, self.seed = spec, a, b, mode, fam, seed
+        self.text_repr = text_repr
         self.cw = class_weight if class_weight not in (None, "none") else cw
         if fam == "tfidf_linear":
             self.C = base.pop("C", 4.0)
@@ -486,7 +546,7 @@ class Pairwise:
 
     def _kind(self, X, col) -> str:
         if col in self.spec.text_cols:
-            return "text"
+            return "stats" if getattr(self, "text_repr", "tfidf") == "stats" else "text"
         return "num" if pd.api.types.is_numeric_dtype(X[col]) else "cat"
 
     def _new_enc(self, kind):

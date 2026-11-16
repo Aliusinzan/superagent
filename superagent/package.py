@@ -49,7 +49,8 @@ class PackageError(RuntimeError):
 def _vendor(dst: Path, plugin: str | None) -> None:
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(PKG_DIR, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    # the LLM client never ships: the solution predicts with no LLM and no network
+    shutil.copytree(PKG_DIR, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "llm.py"))
     if plugin and Path(plugin).suffix == ".py" and Path(plugin).exists():
         # TODO Tier 3 (codegen): register the plugin's module name on load so its pickled families resolve
         shutil.copy2(plugin, dst.parent / Path(plugin).name)

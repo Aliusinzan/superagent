@@ -65,7 +65,10 @@ def test_valid_gbdt_maps_to_runner(no_compute):
     ({"family": "linear", "penalty": "elasticnet"}, "schema", "penalty"),
     ({"family": "pairwise", "a": "num", "b": "cat", "base": {"family": "finetune_text", "model": "m",
                                                            "params_m": 22}}, "switched_off", "finetune_text"),
-    ({"family": "stack", "members": ["e1", "e2"]}, "not_built", "stack"),
+    ({"family": "stack", "members": ["e1", "e1"]}, "schema", "distinct"),
+    ({"family": "pairwise", "a": "t1", "b": "t2", "text_repr": "stats", "base": {"family": "tfidf_linear"}},
+     "schema", "text_repr stats"),
+    ({"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": None}, "schema", "both are null"),
     ({"family": "gbdt", "feature_ops": [{"op": "cross", "cols": ["num", "cat"]}]}, "not_built", "feature_ops"),
 ])
 def test_invalid_rejected_before_compute(raw, stage, text, tmp_path, no_compute):

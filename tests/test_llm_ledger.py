@@ -109,7 +109,7 @@ def test_no_api_call_outside_llm_py():
     offenders = []
     for p in REPO.rglob("*.py"):
         rel = p.relative_to(REPO).as_posix()
-        if rel.startswith((".venv/", ".pytest_tmp/", "build/")) or "/." in "/" + rel:
+        if rel.startswith((".venv/", ".pytest_tmp/", "build/", "runs/")) or "/." in "/" + rel:
             continue
         if rel == "superagent/llm.py":
             continue

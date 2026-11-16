@@ -104,7 +104,11 @@ def _watch_owner() -> None:
 
 def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 3600,
                    oom_retries: int = 1) -> dict:
-    """Run one experiment in a subprocess; return (and write) its result.json."""
+    """Run one experiment in a subprocess; return (and write) its result.json. A stack (a logistic regression
+    over finished members' saved predictions) runs in-process."""
+    if config.get("family") == "stack":
+        from .stack import run_stack_experiment
+        return run_stack_experiment(Path(run_dir), exp_id, config)
     exp_dir = Path(run_dir) / "exps" / exp_id
     exp_dir.mkdir(parents=True, exist_ok=True)
     from .state import atomic_write_json

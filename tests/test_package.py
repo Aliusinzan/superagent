@@ -29,6 +29,7 @@ def test_package_standalone_identical(tmp_path):
         assert (final / f).exists(), f
     assert "byte-identical: True" in (final / "run_report.md").read_text(encoding="utf-8")
     assert not (final / "predictions_standalone.csv").exists()
+    assert not (final / "solution" / "superagent" / "llm.py").exists()   # no LLM client in the solution
 
     # a failed experiment cannot be packaged
     run_experiment(run, "bad", {"family": "gbdt", "encodng": "x"}, timeout_s=300)
