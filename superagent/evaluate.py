@@ -102,4 +102,6 @@ def route_floor(spec, structure: dict) -> dict:
         return {"family": "mixed_gbdt", "name": "floor_mixed_gbdt"}
     if spec.modality == "mixed":
         return {"family": "image_hist", "name": "floor_image_hist"}  # TODO Tier 2: image + tabular fusion
-    return {"family": "gbdt", "name": "floor_gbdt"}
+    # one-hot + mild subsampling beat native categoricals and CatBoost on the coupon practice task (session 2 log)
+    return {"family": "gbdt", "name": "floor_gbdt", "encoding": "onehot", "n_estimators": 400, "learning_rate": 0.03,
+            "colsample_bytree": 0.5, "subsample": 0.8, "min_child_samples": 10}

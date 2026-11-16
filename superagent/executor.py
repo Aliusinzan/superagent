@@ -138,8 +138,8 @@ def worker(exp_dir: Path) -> int:
         np.save(exp_dir / "oof.npy", res.pop("oof"))
         if "val_proba" in res:
             np.save(exp_dir / "val_proba.npy", res.pop("val_proba"))
-        # final model: every labelled row (train incl. holdout, plus val)
-        full = train if val is None else pd.concat([train, val], ignore_index=True)
+        # final model: train incl. holdout; val only when pooling is allowed (data-split contract, folds.py)
+        full = pd.concat([train, val], ignore_index=True) if (val is not None and plan.pool_val) else train
         model = build(cfg, spec).fit(full[spec.feature_cols], full[TARGET_COL].to_numpy())
         test = load_sealed_test(run_dir)
         proba = model.predict_proba(test[spec.feature_cols])

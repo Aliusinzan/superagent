@@ -176,3 +176,10 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - OOM (`OutOfMemoryError` or "out of memory" in the message → exit code 3): retried once with batch halved and `grad_accum` doubled when the config has `batch_size`; second OOM → `failed:oom`. Timeout → process tree killed (`taskkill /T /F`) → `failed:timeout`.
 - Config key `plugin` (path to a .py or a module name) is imported by the worker to register extra families; stripped before `build`. Used by tests now, by generated code in Tier 3.
 - `tests/test_executor.py`: contract files present; OOM retried then ok (batch 4→2, accum 1→2); OOM twice → failed:oom; 600 s hang killed at a 15 s timeout; bad config key → failed:error, not retried. **Passes** (39 s).
+
+### 2026-11-16 20:31 — Coupon floor decision; executor contract fix
+- Probe (same folds as session 1): CatBoost default 74.07 ± 0.53 (val 74.53, 5 min), CatBoost depth 8 74.50 ± 0.54 (8.5 min), LightGBM one-hot + 400 trees / lr 0.03 / colsample 0.5 / subsample 0.8 / min_child 10 **74.63 ± 0.63** (val 74.43, 3 s), same with native categoricals 73.51. Every learner plateaus near 74.5 → not a model problem.
+- Data-size check (one-hot tuned, 5-fold × 3 seeds, no holdout): train only 74.88 ± 0.21; train + val pooled **75.41 ± 0.25**. The 75.8% target assumes the val rows; the data-split contract forbids fitting on val until the TA allows pooling. Recorded in `BLOCKED.md` with both unblock paths.
+- Decision: tabular floor default (`route_floor`) = the tuned one-hot LightGBM above (frozen default, not per task).
+- **Contract bug fixed in the executor** (from the previous entry): the final refit included val. Now val is added only when `plan.pool_val` is true; default is train incl. holdout.
+- Full suite: **35 passed**.
