@@ -301,3 +301,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-16 23:40 — Manual nightly run on gpu2 (user request)
 - Queue `s5-nightly-manual-2`: one job running `scripts/nightly.ps1` now (no scheduled task registered). Tests main at the latest push.
+- Result: all green (ended 23:18). Both sets: clone, `uv sync --frozen`, pytest (1.6 min), run + verify on all four tasks, every step exit 0.
