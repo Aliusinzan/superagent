@@ -240,3 +240,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-16 21:50 — Correction: next image-floor step must not use pretrained weights
 - The user asked whether pretrained models are in use before the TA's answer. Checked: no. All floors in `v0.1-floor` (gbdt, tfidf_linear, pair_tfidf, mixed_gbdt, image_hist) train from scratch; pretrained families stay off in `config.yaml`.
 - My session-4 hand-off wrongly listed a DINOv2-S image floor as the next step because the weights are cached. Spec line 274: DINOv2 only if the TA allows pretrained encoders; until then the fallback (histogram/HOG + LR, plus a small CNN from scratch). `PLAN.md` next step corrected accordingly.
+
+### 2026-11-16 22:00 — TA answer on API pricing (TA Q2 answered, Q6 partly)
+- TA (Chengwei): use the official Qwen/DeepSeek API prices as of 2026-10-21, not platform prices; quantized models priced as their original model; DeepSeek off-peak prices may be used regardless of call time; cache discounts, promotions and free credits not considered; usage will be spot-checked.
+- Q2 (peak vs off-peak) answered. Q6 partly: local/quantized model tokens priced at the original model's official price; platform model identifiers and quota still open.
+- Changes: `prices.yaml` header (rule text; DeepSeek rows take the off-peak uncached tier); spec section 13 checkboxes annotated; spec 2.2 ledger row "uncached peak prices" → "uncached official prices as of Oct 21, 2026 (DeepSeek off-peak)". No code affected yet (ledger is module 2.2).

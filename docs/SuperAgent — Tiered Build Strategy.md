@@ -322,7 +322,7 @@ Tier 2 turns the floor into the `hybrid+` agent: an LLM that reads the data's st
 | # | Module | What it does | Design choices | Acceptance test |
 | --- | --- | --- | --- | --- |
 | 2.1 | `llm.py` | The only place an API is called: retries with back-off, response cache keyed by a hash of role, model and messages, ledger hook | JSON-only output validated with Pydantic; one cheap retry carrying the validation error, then `skip` | A test greps the repo for any API call outside this file; re-running a finished run makes zero requests |
-| 2.2 | `ledger.py` and governor | `llm_calls.jsonl` with tokens as reported by the API, uncached peak prices and running cost; `experiments.jsonl`; a pre-flight check before every call | One persistent ledger per task, capped at ¥17 across every attempt, restart and repetition, with a ¥12 attempt cap inside it; switch Pro to Flash at 75%; stop planner calls at 90%; failed calls logged; local Qwen embedding tokens logged at the API price | Cost equals tokens times price to nine decimals; a call that would cross the cap raises before the request is sent |
+| 2.2 | `ledger.py` and governor | `llm_calls.jsonl` with tokens as reported by the API, uncached official prices as of Oct 21, 2026 (DeepSeek off-peak, per the TA) and running cost; `experiments.jsonl`; a pre-flight check before every call | One persistent ledger per task, capped at ¥17 across every attempt, restart and repetition, with a ¥12 attempt cap inside it; switch Pro to Flash at 75%; stop planner calls at 90%; failed calls logged; local Qwen embedding tokens logged at the API price | Cost equals tokens times price to nine decimals; a call that would cross the cap raises before the request is sent |
 | 2.3 | Task parser check | An LLM extracts metric, target and column names from the README into JSON; the Tier 1 rule parser checks it | On disagreement the rule result wins and a warning is logged; names are accepted only if their count matches the array width | Task B's 21 column names are recovered; a deliberately contradictory README logs the warning |
 | 2.4 | `menu.py` | The typed list of what the planner may request | Families: `gbdt` (LightGBM, XGBoost-GPU, CatBoost), `linear`, `tfidf_linear`, `embed_linear`, `finetune_text`, `embed_image`, `finetune_image`, `tabpfn`, `stack`; shared knobs for class weights, imbalance handling, threshold tuning, feature ops and seed; a `pairwise` wrapper with difference, siamese and cross-encoder modes; a hardware guard reading `hardware.json` | An invalid config is rejected before any compute; a config over the device's measured limit (its benchmark figure minus a 1.5 GB margin) is refused and the refusal logged |
 | 2.5 | `pipelines/` | One runner per family, all meeting the runner contract | Text fine-tuning defaults: lr 2e-5 to 3e-5, 3 to 5 epochs, warm-up 6%, mixed precision, max length from the profile; image defaults: ConvNeXt-Tiny, 10 to 20 epochs, light, standard or strong augmentation; early stopping on an inner split | Each family completes five folds on one practice set within its estimated time |
@@ -740,11 +740,11 @@ Risks the course GPU adds: the instance may be unavailable when you need it, its
 ### For the TA
 
 - [ ] Do pretrained non-LLM models (DeBERTa, DINOv2, CLIP, TabPFN) count as allowed inside the classifier, or is the Qwen and DeepSeek restriction total?
-- [ ] Which price is "official standard" where peak and off-peak rates exist?
+- [x] Which price is "official standard" where peak and off-peak rates exist? **Answered 2026-11-16:** official Qwen/DeepSeek API prices as of Oct 21, 2026 (not platform prices); DeepSeek off-peak allowed regardless of call time; no cache discounts, promotions or free credits; usage is spot-checked.
 - [ ] May train and val be pooled for cross-validation and the final refit?
 - [ ] Does LLM annotation of test inputs, after the model is locked, count as using the test set?
 - [ ] Does a human restart after a power or network failure count as intervention?
-- [ ] Which model identifiers does the campus platform expose, how large is the usage quota, and how are tokens for locally run Qwen embedding models priced?
+- [ ] Which model identifiers does the campus platform expose, how large is the usage quota, and how are tokens for locally run Qwen embedding models priced? **Partly answered 2026-11-16:** quantized/local models are priced at their original model's official price. Identifiers and quota still open.
 
 Added in this revision:
 
