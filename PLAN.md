@@ -26,7 +26,7 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - Session 5 also: practice sets on gpu2 + `scripts/nightly.ps1` (first run all green); **Linux clean clone on Colab L4 passes** (41 tests, 4 tasks `verify ok`, sample-task predictions byte-identical to Windows). Calendar item "clean-clone check on Linux" done.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
-**Next session:** start at **S7** (2.11 full `evaluate.py`) in the work queue below. Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1) and the user's OK for the gpu2 nightly task (item P2).
+**Next session:** start at **S7** (2.11 full `evaluate.py`) in the work queue below. Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1).
 
 **Verified runs (latest per platform; a row is replaced only by a newer verified run):**
 
@@ -47,10 +47,10 @@ Colab notes: GPU-trained `image_cnn` and `mixed_gbdt` differ slightly across OS 
 | Dates | Main device builds | gpu2 (RTX 3060) | Rented GPU | Gate / tag |
 |---|---|---|---|---|
 | Nov 16 | Tier 0 | Job runner tested | Access, if available | Gate 0 |
-| Nov 17–19 | Tier 1 | Unit tests + both sample tasks nightly | Clean-clone check on Linux once available | Gate 1 → `v0.1-floor` (Nov 19) |
+| Nov 17–19 | Tier 1 | Clean-clone check at Gate 1 only | Clean-clone check on Linux once available | Gate 1 → `v0.1-floor` (Nov 19) |
 | Nov 20–21 | Tier 2A (**API key needed by Nov 20 morning**) | Floor regression on practice sets | — | Gate 2A → `v0.2a` (Nov 21) |
 | Nov 22–24 | Tier 2B priority subset | Loop on practice sets | Fine-tune benchmarks (if encoders allowed) | Gate 2 → `v0.2` (Nov 24) |
-| Nov 25–26 | Tier 3 essentials + codegen + random-policy and no-diagnostics modes (+ 4.4 portfolio if time) | Fault suite nightly; early ablation arms from tags | Early ablation arms, practice sets | Gate 3 → `v0.3` (Nov 26) |
+| Nov 25–26 | Tier 3 essentials + codegen + random-policy and no-diagnostics modes (+ 4.4 portfolio if time) | Fault suite; early ablation arms from tags | Early ablation arms, practice sets | Gate 3 → `v0.3` (Nov 26) |
 | Nov 27 | Fixes from the fault suite only, then **candidate freeze `v1.0` (Nov 27 noon)**; afternoon: tables/figures scripts | Final released-task runs from `v1.0` | Ablations (5 arms), reserved sets once | Gate 4 |
 | Nov 28 | Report (one day), slides, README check on a clean clone | Standby / finishing evidence | Finishing evidence | Gates 5, 6 |
 | Nov 29 | Submit by 18:00 | | | Submission freeze |
@@ -100,12 +100,12 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 ### Parallel items (do when unblocked, in whichever session is running)
 
 - [ ] **P1 [TA pooling].** `pool_val` in `make_folds` (val joins the fold pool and the final refit); rerun coupon (expect ~75.4) and close the open target. If the TA says no: restate the Gate 1 coupon target as "within 1 point of 75.8 trained on train only" (74.88 passes), per `BLOCKED.md`.
-- [ ] **P2 [user OK].** Register the gpu2 nightly task: `schtasks /create /f /tn sa_nightly /sc daily /st 02:00 /it /tr "powershell -NoProfile -ExecutionPolicy Bypass -File D:\superagent\scripts\nightly.ps1"`. Until then, queue `nightly.ps1` by hand after each module.
+- [x] **P2 dropped (user, 2026-11-16).** No scheduled nightly task and no `nightly.ps1` after every module. Run it on gpu2 only at a gate or tag (`v0.2a`, `v0.2`, `v0.3`, `v1.0`) or before a large run that depends on the clean clone.
 - [ ] **P3 [user].** Choose the 8 practice + 4 reserved datasets (Gate 3 needs all 8); add them to `scripts/fetch_practice.py`.
 - [ ] **P4 [TA Q1].** If pretrained encoders are allowed: DINOv2-S image floor, `embed_*` and `finetune_*` families on (config flags), fine-tune benchmarks on gpu2 / Colab L4.
 
 ### Machines
 
 - **Main (RTX 3070):** builds and tests every module.
-- **gpu2 (RTX 3060):** `scripts/nightly.ps1` after every module (or nightly once P2 is done); `hybrid+` runs from S14; fault suite from S18.
+- **gpu2 (RTX 3060):** `scripts/nightly.ps1` only at gates/tags (user rule, 2026-11-16), not after every module; `hybrid+` runs from S14; fault suite from S18.
 - **Colab (L4 only):** Linux clean clone at each tag (`v0.2a`, `v0.2`, `v0.3`, `v1.0`); LLM-free evidence arms and fine-tune benchmarks. Never the vault, never the API key. Always `colab stop` after downloading results.

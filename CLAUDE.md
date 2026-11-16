@@ -47,6 +47,10 @@ ssh gpu2 "schtasks /end /tn sa_job"
 
 Job logs: `D:\superagent\runs\logs\<job>.out.log` / `.err.log`. Read only the tail on failure.
 
+- **Run `scripts/nightly.ps1` on gpu2 only at a gate or tag, or before a large run** (user rule, 2026-11-16). Not after every module; the test suite on main covers small modules.
+- Write `jobs/queue.json` with the Write tool, never through a Git Bash heredoc (it eats backslashes: `\nightly` became a newline).
+- If `git pull` on gpu2 seems to do nothing, check `git status` there: an untracked file that the new commit adds blocks the pull silently under `-q`.
+
 ## Polling
 Poll `status.json` every 30–60 minutes at most, and only when the result changes what to build next. A heartbeat older than 5 minutes means the runner is dead.
 
