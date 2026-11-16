@@ -161,3 +161,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-16 20:11 — Session hand-off notes
 - Added a "Current status" section at the top of `PLAN.md` (state at the end of session 1, ordered next steps, items waiting on the user).
 - Added a "Starting a session" section to `CLAUDE.md`: read the status section and only the tail of this log, only the files the module touches, one or two modules per session, update the status before ending.
+
+### 2026-11-16 20:14 — Rule: stop at module boundaries
+- `CLAUDE.md`: sessions end only at module boundaries (finish and commit the current module first; never start a module that can't be finished in the same session). Requested by the user.
