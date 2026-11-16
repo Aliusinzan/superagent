@@ -302,3 +302,9 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-16 23:40 — Manual nightly run on gpu2 (user request)
 - Queue `s5-nightly-manual-2`: one job running `scripts/nightly.ps1` now (no scheduled task registered). Tests main at the latest push.
 - Result: all green (ended 23:18). Both sets: clone, `uv sync --frozen`, pytest (1.6 min), run + verify on all four tasks, every step exit 0.
+
+### 2026-11-16 23:50 — PLAN.md rewritten as a session work queue; Colab verified run recorded
+- User asked to rebuild the rest of the plan around the LLM as the planner, so the next sessions can push ahead. Old per-tier checklists (Tier 0–6, partly stale: 1.8–1.13 still unticked) replaced by a work queue S6–S21: Track A (no API: 1.1 benchmark + 2.4 menu, 2.11 full evaluate, 2.5 Tier 2A runners, 2.1 llm + 2.2 ledger against a stub server, 2.9 diagnostics + 2.12 stacker, 2.6 feature ops + 2.7 detectors, 2.10 planner against a stub LLM), Track B (API: prices.yaml + live smoke, analyst + reporter, Gate 2A), Track C (2.8, 2.14, 2.3, neural runners if TA allows), Track D (Tier 3), Track E (4.1/4.2, freeze Nov 27 noon, evidence, deliverables), plus parallel items P1–P4 (pooling, nightly task, dataset choice, pretrained encoders).
+- Found: module 1.1 (day-1 benchmark, `bench/hardware.json`) was never built; it is now S6 with the menu (the menu hardware guard reads it).
+- "Current status" gains a "Verified runs" table: main, gpu2 (nightly 23:18, cb90527) and **Colab L4 Linux clean clone (6a438de): 41 passed, 0 skipped, four tasks verify ok, sample-task hashes identical to Windows**.
+- Machine roles: Colab L4 only for Linux clean clones at each tag and LLM-free evidence arms (the API key never goes to Colab).

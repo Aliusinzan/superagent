@@ -16,7 +16,7 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 
 **As of 2026-11-16, session 5:**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list), the TA questions (user), and the 8 practice + 4 reserved datasets (user's choice; reserved archive needs the user's password).
-- Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`. **40 tests pass.**
+- Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`.
   - Kill/resume through the CLI works (fixed: the executor worker used to survive a killed CLI as an orphan).
   - Clean clone (`uv sync --frozen`, tests, `run` + `verify` on both tasks) passes on main and gpu2; predictions byte-identical across devices. Re-run on gpu2: `scripts/clean_clone_check.ps1` (queue `gate1-clean-clone-1`).
   - Practice sets for Gate 1 (`scripts/fetch_practice.py`, main: `C:\sa_data\practice\`): `beans_leaf_disease` (image, `image_hist` CV 63.4) and `fake_job_postings` (mixed, macro-F1 `mixed_gbdt` CV 73.3). Valid output, `verify ok`.
@@ -24,10 +24,17 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 - Session 5 also: practice sets on gpu2 + `scripts/nightly.ps1` (first run all green); **Linux clean clone on Colab L4 passes** (41 tests, 4 tasks `verify ok`, sample-task predictions byte-identical to Windows). Calendar item "clean-clone check on Linux" done.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
-**Next session, in order:**
-1. Register the gpu2 nightly task once the user approves: `schtasks /create /f /tn sa_nightly /sc daily /st 02:00 /it /tr "powershell -NoProfile -ExecutionPolicy Bypass -File D:\superagent\scripts\nightly.ps1"` (script and first run done, all green).
-2. If the TA allows pooling: implement `pool_val` in `make_folds` (val joins the fold pool) and rerun coupon (expect ~75.4).
-3. Then Tier 2A (needs the API base URL, model names and quota).
+**Next session:** start at **S6** in the work queue below. Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1) and the user's OK for the gpu2 nightly task (item P2).
+
+**Verified runs (latest per platform; a row is replaced only by a newer verified run):**
+
+| Platform | Date, commit | Environment | Tests | Tasks: run + `verify` | Prediction SHA-256 (first 16) |
+|---|---|---|---|---|---|
+| Main (Windows 11, RTX 3070) | 2026-11-16, fe5af1d | Python 3.14, torch 2.11 cu128 | 41 passed | headlines, coupon, beans, fake_job ok | headlines `8E27FF4BCD179009`, coupon `8E1BF5D7041C4CAE` |
+| gpu2 (Windows, RTX 3060), clean clone via `scripts/nightly.ps1` | 2026-11-16 23:18, cb90527 | `uv sync --frozen` | passed (1.6 min) | all four ok, every step exit 0 | sample tasks identical to main |
+| **Colab L4 (Linux), clean clone via `scripts/colab_clean_clone.py`** | **2026-11-16 23:25, 6a438de** | Linux, NVIDIA L4, torch 2.11 cu128, `uv sync --frozen` | **41 passed, 0 skipped** | headlines CV 67.15, coupon CV 74.63, beans CV 90.29 / val 92.48, fake_job macro-F1 CV 72.96 / val 75.46: all `verify ok` | headlines `8E27FF4BCD179009`, coupon `8E1BF5D7041C4CAE`: **identical to Windows** |
+
+Colab notes: GPU-trained `image_cnn` and `mixed_gbdt` differ slightly across OS (expected for GPU training; `mixed_gbdt` Windows 73.33 vs Linux 72.96, not chased). Run cost 0.27 CU; balance 399.73 CU; session stopped. Summary: `runs/colab_clean_clone/summary.json` (git-ignored).
 
 **Rented GPU = Google Colab Pro (added 2026-11-16):** `colab` CLI 0.8.0 in WSL, 400 compute units, **L4 only** (user rule). Use in the "Rented GPU" column of the calendar: Linux clean-clone check, later fine-tune benchmarks and ablation arms. Usage rules in `CLAUDE.md`. Colab is an external service: never send the vault or the API key there.
 
@@ -49,62 +56,54 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 Stop lines: Gate 1 not passed by Nov 20 → Tier 2 becomes menu + planner + gate + ledger only. Gate 2A not passed by Nov 23 → skip 2B, go to Tier 3 essentials. Freeze on Nov 27 noon regardless.
 Evidence runs must start from tags before the freeze (gpu2 + rented GPU from Nov 25) so only the final released-task runs and the ablation rerun depend on `v1.0`.
 
-## Tier 0 — setup
-- [x] Data folder with label-free test features (`C:\sa_data\tasks`)
-- [x] Test labels in `C:\sa_vault` (done by the user)
-- [ ] Repo, venv (Python 3.14 via uv), lockfile, `requirements.txt`
-- [ ] `CLAUDE.md`, `PLAN.md`, `BLOCKED.md`, `config.yaml`, `prices.yaml`
-- [ ] Job runner (`jobs/run_job.ps1`, `jobs/queue.json`), scheduled task `sa_job` on gpu2
-- [ ] gpu2: repo + venv on D:, data copied, two-job dummy queue finishes (Gate 0)
-- [ ] `scripts/setup_weights.py`: cache model weights through a mirror; load test with network off
-- [ ] `prices.yaml` filled with official prices as of 2026-10-21 + source URL (needs the platform's model list)
-- [ ] TA questions sent (user)
+## Work queue (Claude sessions, from session 6)
 
-## Tier 1 — runnable baseline (essential) → Gate 1
-- [ ] 1.1 `bench/day1_benchmark.py` → `hardware.json` on both devices
-- [x] 1.2 `task.py` TaskSpec + readers (CSV/TSV/Parquet/JSONL/npy/npz/image folders/zip), README rule parser
-- [x] 1.3 Metric registry, matches scikit-learn
-- [x] 1.4 `seal.py` simple: sealed test features + `manifest.json` hashes
-- [x] 1.5 `profile.py`
-- [x] 1.6 `structure.py`, first five detectors
-- [x] 1.7 `folds.py` split-mirroring + holdout + data-split contract test
-- [ ] 1.8 `floor/` tabular, text, pair, image (non-pretrained fallback first), mixed
-- [ ] 1.9 `executor.py` basic: subprocess, timeout, OOM retry
-- [ ] 1.10 `evaluate.py` basic: fold scores, SE, OOF threshold tuning, fold-leakage test
-- [x] 1.11 `state.py` atomic state + resume
-- [ ] 1.12 `package.py` predictions + standalone `solution/predict.py`, byte-identical check
-- [ ] 1.13 `cli.py`: `superagent run`, `superagent verify`
-- Gate 1: both tasks end-to-end from a clean clone; CV within 1 point of 67.8% (A) and 75.8% (B); kill-and-resume works; tests pass on both devices; tag `v0.1-floor`
+How to use this queue: each session takes the next unchecked item (one or two modules), builds it with its acceptance test, logs every step in `DEVELOPMENT.md`, commits, pushes to origin and gpu2, ticks the box here and updates "Current status". An item marked **[API]** needs the API base URL, the Pro/Flash model choice and a filled `prices.yaml`; until those exist, skip to the next item without the mark. An item marked **[TA]** waits on a TA answer. Module specs: `docs/SuperAgent — Tiered Build Strategy.md`, sections 5–10 (read only the module's row).
 
-## Tier 2A — minimum autonomous core (essential) → Gate 2A
-- [ ] 2.1 `llm.py` (only API client, cache, retries)
-- [ ] 2.2 `ledger.py` + governor (¥17 per task, ¥12 per attempt)
-- [ ] 2.4 `menu.py`
-- [ ] 2.5 runners: gbdt, linear, tfidf_linear, pairwise wrapper
-- [ ] 2.10 `planner.py` with leaderboard feedback, `hypotheses.jsonl`
-- [ ] 2.11 `evaluate.py` full: paired-fold gate, 1-SE pick, holdout guard
-- [ ] 2.13 analyst call + `report.py`
-- Gate 2A: both tasks unattended with ≥1 accepted and ≥1 rejected hypothesis; ledger tests pass; tag `v0.2a`
+The plan is built around the LLM as the planner (`hybrid+`): Track A builds everything the LLM will drive, tested offline with a stub LLM, so that once the API details arrive Track B only connects the planner, the analyst and the reporter.
 
-## Tier 2B — priority order (next)
-- [ ] 2.9 diagnostics and slices
-- [ ] 2.6 feature ops
-- [ ] 2.8 schema engineer (K7)
-- [ ] 2.12 stacker
-- [ ] 2.14 prompt hygiene tests
-- [ ] 2.3 LLM task-parser cross-check
-- [ ] 2.7 remaining structure detectors
-- [ ] 2.5 neural runners (only if the TA allows pretrained encoders)
+Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, TA answers) and Tier 1 modules 1.2–1.13, Gate 1 (`v0.1-floor`, coupon exception), Linux clean clone (Colab L4), gpu2 practice sets and regression script.
 
-## Tier 3 — hardening
-Essential: 3.5 watchdog, 3.6 LLM resilience, 3.7 full verify, fault cases 7–10 and 12.
-Next: 3.1 executor limits, 3.2 codegen (only after 3.1 passes), fault cases 1–6, 11, 13, 14, 3.3 loader synthesis.
-Optional: 3.4 hardened seal (separate account).
+### Track A — no API needed (target Nov 17–19)
 
-## Tier 4 — only these two, before the freeze
-- [ ] 4.1 random-policy mode (ablation arm 3)
-- [ ] 4.2 planner without diagnostics (ablation arm 4)
-Not built under the Nov 29 deadline unless time remains: 4.3 whitelist mode, 4.4 portfolio, 4.5 knowledge injection, 4.6 multilabel guard, 4.7 tree search. Reported as "not built" with the reason.
+- [ ] **S6. 1.1 hardware benchmark + 2.4 `menu.py`.** `bench/day1_benchmark.py` writes `bench/hardware.json` (usable VRAM, RAM, CPU threads, one timed fit per family) on main and on gpu2 (queue job). `menu.py`: Pydantic-typed configs for every family on the menu, shared knobs (class weights, imbalance, threshold tuning, feature ops, seed), `pairwise` wrapper modes, hardware guard = benchmark VRAM minus 1.5 GB. Accept: an invalid config is rejected before any compute; an over-limit config is refused and the refusal logged.
+- [ ] **S7. 2.11 `evaluate.py`, full.** Paired-fold acceptance gate (mean paired difference in the metric's better direction, 80% one-sided t-interval excludes zero), simplest-within-1-SE final pick (linear → gbdt → embed → finetune → stack), holdout check with fallback to the floor if it drops by more than 2 SE, refit on all allowed labelled data. Accept: synthetic leaderboard tests for every branch, including the overfit guard and log loss (lower is better).
+- [ ] **S8. 2.5 Tier 2A runners.** `linear` family; `gbdt` backends XGBoost (GPU) and CatBoost next to LightGBM; `pairwise` wrapper (difference, siamese, cross modes as configs over existing families). All meet the runner contract. Accept: each completes five folds on one practice set within its benchmark estimate.
+- [ ] **S9. 2.1 `llm.py` + 2.2 `ledger.py` and governor, offline.** The only API client (OpenAI-compatible, base URL and key from the environment), retries with back-off, response cache keyed by hash(role, model, messages) with provenance (replays are logged as replays), JSON-only output validated by Pydantic with one repair retry then `skip`. Ledger: `llm_calls.jsonl`, `experiments.jsonl`, cost = tokens × price from `prices.yaml`, reserve-before-call (prompt + `max_tokens`), ¥17 task cap / ¥12 attempt cap, Pro→Flash at 75%, planner stop at 90%. Tests use a local stub server and a test price file. Accept: repo grep finds no API call outside `llm.py`; replay makes zero requests; cost exact to nine decimals; a call that would cross the cap raises before sending.
+- [ ] **S10. 2.9 `diagnostics.py` + 2.12 `stack.py`.** Diagnostics: per-class recall/F1, top confusions, train-to-val gap, learning curve (25/50/100%), calibration, slices (categorical value, numeric/length quantile, pair similarity, entity frequency), noise-floor share. Stacker: nested OOF, logistic regression on logits, drop members correlating > 0.98, kept only if it passes the S7 gate. Accept: headlines shows the near-duplicate slice; coupon shows per-coupon-type accuracy; stack of word, char and hand models within 0.5 of 68.7 on headlines.
+- [ ] **S11. 2.6 `features.py` + 2.7 remaining detectors.** Typed ops `cross`, `ordinal_map`, `entity_key`, `entity_rate`, `match_lookup`, all fitted in-fold; entity ops only when val entities are seen in train. Detectors: ordinal categories, nested binaries, conflicting duplicates. Accept: hand-written ops on coupon reproduce ~76.4 (LightGBM) as a test of the ops (never used for routing); coupon shows 8 ordinal-looking columns, the 3 distance binaries merged, 43 conflicting groups.
+- [ ] **S12 (planner skeleton, still offline). 2.10 `planner.py` against the stub LLM.** Round loop: compressed state (profile, structure, top-5 leaderboard, last 3 attempts, failed configs, budget left), two proposals per round with evidence and predicted gain, pick by expected gain per minute, `hypotheses.jsonl` closed as confirmed / refuted / inconclusive by the S7 gate, stop rules (two `stop`s, four rejections in a row, 80% time, 90% cost). Accept with the stub: a scripted run logs one accepted and one rejected hypothesis end to end.
 
-## Tier 5 — evidence (5 ablation arms: 0, 1, 3, 6, 8 if built)
-## Tier 6 — deliverables (report, slides, AI usage statement, README, runbook, mock Q&A)
+### Track B — the LLM in the loop **[API]** (target Nov 20–23)
+
+- [ ] **S13. Connect the API.** Fill `prices.yaml` (model IDs, release dates ≤ 2026-10-21, official Oct 21 prices, DeepSeek off-peak, source URLs). Live smoke test of `llm.py` through the ledger. Wire `superagent run` to the planner (`strategy: hybrid+`); floor stays the fallback. Accept: one live call per role logged with tokens and cost; a cached rerun costs zero.
+- [ ] **S14. 2.13 analyst call + `report.py`; Gate 2A.** One Pro call turns profile + structure into opening hypotheses; one Flash call writes `run_report.md` using only numbers from the logs. Then `hybrid+` on both sample tasks unattended (main + gpu2). Gate 2A: ≥ 1 accepted and ≥ 1 rejected hypothesis per task, ledger tests pass → tag `v0.2a`. **Stop line: Gate 2A not passed by Nov 23 → skip Track C, go to Track D.**
+
+### Track C — Tier 2B (target Nov 22–24)
+
+- [ ] **S15. 2.8 `schema.py` (S7) + 2.14 prompt hygiene tests** **[API]**. Accept: K7 (coupon-to-venue lookup proposed in ≥ 2 of 3 runs); a grep of prompt templates and outgoing messages finds no task or dataset names.
+- [ ] **S16. 2.3 LLM task-parser cross-check** **[API]**; **2.5 neural runners** **[TA]** only if the TA allows pretrained encoders. Gate 2 (spec section 6) → tag `v0.2`.
+
+### Track D — Tier 3 hardening (target Nov 24–26)
+
+- [ ] **S17. 3.6 LLM resilience + 3.7 full verify + 3.5 watchdog.** Invalid key → valid submission via the no-LLM ladder; verify sums the ledger and re-checks hashes; watchdog restarts a dead run at most three times with no duplicate ledger lines.
+- [ ] **S18. Fault suite on gpu2 (cases 7–10, 12 first), then 3.1 executor limits; 3.2 codegen only after 3.1 passes.** Gate 3: fault cases pass, both sample tasks three times unattended, practice sets valid, K2 recorded → tag `v0.3`.
+
+### Track E — Tier 4 minimum, freeze, evidence, deliverables (Nov 25–29)
+
+- [ ] **S19. 4.1 random-policy mode + 4.2 planner-without-diagnostics flag.** Both run both sample tasks to a valid file. Then **freeze `v1.0` on Nov 27 at noon regardless** (4.3–4.7 reported as "not built", with the reason).
+- [ ] **S20. Evidence (Tier 5).** Ablation arms 0, 1, 3, 6, 8 (if built) from tags. LLM-free arms (floor, random policy) and fine-tune benchmarks can run on **Colab L4** (`scripts/colab_clean_clone.py` pattern: git bundle + data in 20 MB parts); LLM arms run only on main/gpu2 because the API key never goes to Colab. Final released-task runs from `v1.0` on gpu2.
+- [ ] **S21. Deliverables (Tier 6).** Report (one day), slides, AI usage statement, README check on a clean clone, unseen-task runbook, mock Q&A. Submit Nov 29 by 18:00.
+
+### Parallel items (do when unblocked, in whichever session is running)
+
+- [ ] **P1 [TA pooling].** `pool_val` in `make_folds` (val joins the fold pool and the final refit); rerun coupon (expect ~75.4) and close the open target. If the TA says no: restate the Gate 1 coupon target as "within 1 point of 75.8 trained on train only" (74.88 passes), per `BLOCKED.md`.
+- [ ] **P2 [user OK].** Register the gpu2 nightly task: `schtasks /create /f /tn sa_nightly /sc daily /st 02:00 /it /tr "powershell -NoProfile -ExecutionPolicy Bypass -File D:\superagent\scripts\nightly.ps1"`. Until then, queue `nightly.ps1` by hand after each module.
+- [ ] **P3 [user].** Choose the 8 practice + 4 reserved datasets (Gate 3 needs all 8); add them to `scripts/fetch_practice.py`.
+- [ ] **P4 [TA Q1].** If pretrained encoders are allowed: DINOv2-S image floor, `embed_*` and `finetune_*` families on (config flags), fine-tune benchmarks on gpu2 / Colab L4.
+
+### Machines
+
+- **Main (RTX 3070):** builds and tests every module.
+- **gpu2 (RTX 3060):** `scripts/nightly.ps1` after every module (or nightly once P2 is done); `hybrid+` runs from S14; fault suite from S18.
+- **Colab (L4 only):** Linux clean clone at each tag (`v0.2a`, `v0.2`, `v0.3`, `v1.0`); LLM-free evidence arms and fine-tune benchmarks. Never the vault, never the API key. Always `colab stop` after downloading results.
