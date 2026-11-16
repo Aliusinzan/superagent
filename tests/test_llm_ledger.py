@@ -1,0 +1,370 @@
+"""S9: llm.py client + ledger/governor, offline against a local stub server."""
+from __future__ import annotations
+
+import json
+import re
+import threading
+from decimal import Decimal
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel
+
+from superagent.ledger import (BudgetExceeded, Caps, fmt, Ledger, PlannerStopped, Price,
+                               UnpricedModel, ledger_total, load_prices)
+from superagent.llm import LLMClient, LLMError, cache_key, extract_json
+from superagent.state import read_jsonl
+
+REPO = Path(__file__).resolve().parents[1]
+MODELS = {"pro": "test-pro", "flash": "test-flash"}
+PRICES_YAML = """
+as_of: 2026-10-21
+currency: CNY
+models:
+  test-pro:   {input_per_m: 4, output_per_m: 16}
+  test-flash: {input_per_m: 0.3, output_per_m: 1.2}
+  test-embed: {input_per_m: 0.5, output_per_m: 0}
+"""
+
+
+# ---------------------------------------------------------------- stub server
+class Stub:
+    """OpenAI-compatible stub. `script` is a list of (status, content|None, usage|None);
+    when it runs out, every request gets `default`."""
+
+    def __init__(self):
+        self.requests: list[dict] = []
+        self.script: list[tuple] = []
+        self.default = (200, '{"ok": true}', {"prompt_tokens": 100, "completion_tokens": 20})
+        stub = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stub.requests.append(body)
+                status, content, usage = stub.script.pop(0) if stub.script else stub.default
+                if status != 200:
+                    out = {"error": {"message": f"stub {status}", "type": "x", "code": status}}
+                else:
+                    out = {"id": f"req-{len(stub.requests)}", "object": "chat.completion",
+                           "created": 0, "model": body["model"],
+                           "choices": [{"index": 0, "finish_reason": "stop",
+                                        "message": {"role": "assistant", "content": content}}]}
+                    if usage is not None:
+                        out["usage"] = {**usage, "total_tokens": sum(usage.values())}
+                data = json.dumps(out).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/v1"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def stub():
+    s = Stub()
+    yield s
+    s.close()
+
+
+@pytest.fixture
+def prices(tmp_path):
+    p = tmp_path / "prices_test.yaml"
+    p.write_text(PRICES_YAML, encoding="utf-8")
+    return load_prices(p)
+
+
+def make(tmp_path, prices, stub=None, attempt="a1", caps=None, **kw):
+    led = Ledger(tmp_path / "task_ledger", attempt, prices, caps or Caps(), run_dir=tmp_path / attempt)
+    cli = LLMClient(led, tmp_path / "task_ledger" / "cache", MODELS,
+                    base_url=stub.url if stub else None, api_key="test-key" if stub else None,
+                    backoff_s=0.0, **kw)
+    return led, cli
+
+
+MSG = [{"role": "system", "content": "Reply in JSON."}, {"role": "user", "content": "hello"}]
+
+
+class Plan(BaseModel):
+    family: str
+    reason: str
+
+
+# ---------------------------------------------------------------- acceptance
+def test_no_api_call_outside_llm_py():
+    """Only superagent/llm.py may import openai or speak to a model API; the package has no
+    other HTTP client. scripts/ may download data and weights with urllib, never call a model."""
+    offenders = []
+    for p in REPO.rglob("*.py"):
+        rel = p.relative_to(REPO).as_posix()
+        if rel.startswith((".venv/", ".pytest_tmp/", "build/")) or "/." in "/" + rel:
+            continue
+        if rel == "superagent/llm.py":
+            continue
+        s = p.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"^\s*(import openai|from openai)", s, re.M):
+            offenders.append((rel, "imports openai"))
+        if re.search(r"chat\.completions|\.responses\.create|SA_LLM_API_KEY", s) and not rel.startswith("tests/"):
+            offenders.append((rel, "model API reference"))
+        if rel.startswith("superagent/") and re.search(
+                r"^\s*(import|from)\s+(requests|httpx|httpx2|http\.client|aiohttp|urllib\.request|urllib3)\b", s, re.M):
+            offenders.append((rel, "HTTP client"))
+        if rel.startswith("tests/") and re.search(r"^\s*(import|from)\s+(requests|httpx|httpx2|aiohttp|urllib\.request)\b", s, re.M):
+            offenders.append((rel, "HTTP client in tests"))
+    assert offenders == []
+
+
+def test_cost_exact_to_nine_decimals(tmp_path, prices, stub):
+    stub.default = (200, '{"ok": 1}', {"prompt_tokens": 1234, "completion_tokens": 567})
+    led, cli = make(tmp_path, prices, stub)
+    cli.chat("pro", MSG)
+    cli.chat("flash", MSG + [{"role": "user", "content": "again"}])
+    ok = [r for r in read_jsonl(led.path) if r["status"] == "ok"]
+    # 1234*4 + 567*16 = 14,008 per M ; 1234*0.3 + 567*1.2 = 1050.6 per M
+    assert [r["cost_cny"] for r in ok] == ["0.014008000", "0.001050600"]
+    assert ok[1]["cum_task_cny"] == "0.015058600"
+    assert ledger_total(led.path) == Decimal("0.015058600")
+    # rounding at the ninth decimal: 1 token at 0.3 per M = 0.0000003 exactly; 1/3 rounds half up
+    assert fmt(Price(Decimal("0.3"), Decimal("1.2")).cost(1, 1)) == "0.000001500"
+    assert fmt(Price(Decimal("1"), Decimal("0")).cost(1, 0)) == "0.000001000"
+    assert fmt(Price(Decimal("0.0015"), Decimal("0")).cost(1, 0)) == "0.000000002"
+
+
+def test_replay_makes_zero_requests(tmp_path, prices, stub, monkeypatch):
+    led, cli = make(tmp_path, prices, stub)
+    a = cli.chat("pro", MSG, purpose="planner")
+    b = cli.chat("flash", [{"role": "user", "content": "x"}])
+    n, total = len(stub.requests), ledger_total(led.path)
+    assert n == 2
+    # a fresh process: new ledger + client, no key, no URL in the environment
+    monkeypatch.delenv("SA_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("SA_LLM_BASE_URL", raising=False)
+    led2 = Ledger(tmp_path / "task_ledger", "a2", prices)
+    cli2 = LLMClient(led2, tmp_path / "task_ledger" / "cache", MODELS, backoff_s=0.0)
+    a2 = cli2.chat("pro", MSG, purpose="planner")
+    b2 = cli2.chat("flash", [{"role": "user", "content": "x"}])
+    assert (a2.text, b2.text) == (a.text, b.text) and a2.replay and b2.replay
+    assert len(stub.requests) == n and cli2.requests_sent == 0 and cli2._client is None
+    assert ledger_total(led2.path) == total
+    rows = read_jsonl(led2.path)
+    rep = [r for r in rows if r["status"] == "replay"]
+    assert len(rep) == 2 and all(r["attempt"] == "a2" and r["cost_cny"] == "0.000000000" for r in rep)
+    first_ok = [r for r in rows if r["status"] == "ok"][0]
+    assert rep[0]["replay_of"] == first_ok["call_id"]
+
+
+def test_call_crossing_task_cap_raises_before_sending(tmp_path, prices, stub):
+    caps = Caps(task=Decimal("0.01"), attempt=Decimal("0.01"))
+    led, cli = make(tmp_path, prices, stub, caps=caps)
+    with pytest.raises(BudgetExceeded, match="cap"):
+        cli.chat("pro", MSG, max_tokens=1000)  # 16 CNY/M x 1000 = 0.016 > 0.01
+    assert stub.requests == [] and read_jsonl(led.path) == []
+    cli.chat("flash", MSG, max_tokens=1000)  # 0.0012 worst case fits
+    assert len(stub.requests) == 1
+
+
+def test_attempt_cap_and_task_cap_span_attempts(tmp_path, prices, stub):
+    stub.default = (200, "{}", {"prompt_tokens": 0, "completion_tokens": 1000})  # 0.016 on pro
+    caps = Caps(task=Decimal("0.05"), attempt=Decimal("0.035"),
+                switch_to_flash_at=Decimal("2"), stop_planner_at=Decimal("2"))  # caps only
+    led, cli = make(tmp_path, prices, stub, caps=caps)
+    for i in range(2):
+        cli.chat("pro", [{"role": "user", "content": str(i)}], max_tokens=1000)
+    with pytest.raises(BudgetExceeded, match="attempt cap"):  # 0.032 + 0.016+ > 0.035
+        cli.chat("pro", [{"role": "user", "content": "2"}], max_tokens=1000)
+    sent = len(stub.requests)
+    # next attempt: attempt spend resets, task spend (0.032) carries over
+    led2, cli2 = make(tmp_path, prices, stub, attempt="a2", caps=caps)
+    assert led2.spent() == (Decimal("0.032"), Decimal("0"))
+    with pytest.raises(BudgetExceeded, match="task cap"):  # 0.032 + 0.016+ > 0.05 ... at 0.048+
+        cli2.chat("pro", [{"role": "user", "content": "3"}], max_tokens=1000)
+        cli2.chat("pro", [{"role": "user", "content": "4"}], max_tokens=1000)
+    assert len(stub.requests) == sent + 1  # the 4th is refused unsent
+
+
+def test_attempt_cap_may_not_exceed_task_cap():
+    with pytest.raises(ValueError):
+        Caps.from_config({"budget": {"cny_cap_task": 10, "cny_cap_attempt": 12}})
+    c = Caps.from_config({"budget": {"cny_cap_task": 17.0, "cny_cap_attempt": 12.0,
+                                     "switch_to_flash_at": 0.75, "stop_planner_at": 0.90}})
+    assert (c.task, c.attempt, c.switch_to_flash_at) == (Decimal("17.0"), Decimal("12.0"), Decimal("0.75"))
+
+
+# ---------------------------------------------------------------- governor
+def _spend(led: Ledger, model: str, completion_tokens: int):
+    r = led.reserve(model, 0, completion_tokens, role="pro", purpose="seed")
+    led.settle(r, ok=True, prompt_tokens=0, completion_tokens=completion_tokens, role="pro", purpose="seed")
+
+
+def test_pro_switches_to_flash_at_75pct(tmp_path, prices, stub):
+    caps = Caps(task=Decimal("1"), attempt=Decimal("1"))
+    led, cli = make(tmp_path, prices, stub, caps=caps)
+    cli.chat("pro", MSG)
+    assert stub.requests[-1]["model"] == "test-pro"
+    _spend(led, "test-pro", 47_000)  # 0.752 CNY -> past 75%
+    assert led.fraction() >= Decimal("0.75")
+    r = cli.chat("pro", [{"role": "user", "content": "new"}])
+    assert stub.requests[-1]["model"] == "test-flash" and r.model == "test-flash"
+    # a replay of the earlier pro call still hits the pro model's cache entry
+    n = len(stub.requests)
+    r2 = cli.chat("pro", MSG)
+    assert r2.replay and r2.model == "test-pro" and len(stub.requests) == n
+
+
+def test_planner_stops_at_90pct(tmp_path, prices, stub):
+    caps = Caps(task=Decimal("1"), attempt=Decimal("1"))
+    led, cli = make(tmp_path, prices, stub, caps=caps)
+    cli.chat("flash", MSG, purpose="planner")  # cached for later
+    _spend(led, "test-pro", 57_000)  # 0.912
+    assert not led.planner_allowed()
+    n = len(stub.requests)
+    with pytest.raises(PlannerStopped):
+        cli.chat("flash", [{"role": "user", "content": "plan more"}], purpose="planner")
+    assert len(stub.requests) == n
+    assert cli.chat("flash", MSG, purpose="planner").replay  # cached planner replies still served
+    cli.chat("flash", [{"role": "user", "content": "schema"}], purpose="schema", max_tokens=100)
+    assert len(stub.requests) == n + 1
+
+
+def test_attempt_fraction_drives_governor(tmp_path, prices):
+    caps = Caps(task=Decimal("10"), attempt=Decimal("1"))
+    led = Ledger(tmp_path / "l", "a1", prices, caps)
+    _spend(led, "test-pro", 50_000)  # 0.8 of attempt cap, 0.08 of task cap
+    assert led.model_for("pro", MODELS) == "test-flash"
+    assert Ledger(tmp_path / "l", "a2", prices, caps).model_for("pro", MODELS) == "test-pro"
+
+
+# ---------------------------------------------------------------- failures, retries, crash
+def test_retries_with_backoff_then_success(tmp_path, prices, stub):
+    stub.script = [(503, None, None), (429, None, None)]
+    led, cli = make(tmp_path, prices, stub)
+    r = cli.chat("flash", MSG)
+    assert r.text == '{"ok": true}' and len(stub.requests) == 3 and len(r.call_ids) == 3
+    st = [x["status"] for x in read_jsonl(led.path) if x["status"] != "pending"]
+    assert st == ["failed", "failed", "ok"]
+    failed = [x for x in read_jsonl(led.path) if x["status"] == "failed"]
+    assert all(x["cost_cny"] == "0.000000000" and "503" in failed[0]["error"] for x in failed)
+
+
+def test_non_retryable_error_and_exhausted_retries(tmp_path, prices, stub):
+    stub.script = [(400, None, None)]
+    led, cli = make(tmp_path, prices, stub)
+    with pytest.raises(LLMError):
+        cli.chat("flash", MSG)
+    assert len(stub.requests) == 1
+    stub.script = [(500, None, None)] * 10
+    with pytest.raises(LLMError):
+        cli.chat("flash", [{"role": "user", "content": "b"}])
+    assert len(stub.requests) == 1 + 4  # 1 + max_retries(3)
+    assert ledger_total(led.path) == 0
+
+
+def test_missing_key_raises_without_ledger_line(tmp_path, prices, monkeypatch):
+    monkeypatch.delenv("SA_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("SA_LLM_BASE_URL", raising=False)
+    led, cli = make(tmp_path, prices, None)
+    with pytest.raises(LLMError, match="SA_LLM_API_KEY"):
+        cli.chat("flash", MSG)
+    assert read_jsonl(led.path) == []
+
+
+def test_unpriced_model_is_refused_before_sending(tmp_path, prices, stub):
+    led = Ledger(tmp_path / "l", "a1", prices)
+    cli = LLMClient(led, tmp_path / "c", {"pro": "nope", "flash": "test-flash"},
+                    base_url=stub.url, api_key="k")
+    with pytest.raises(UnpricedModel):
+        cli.chat("pro", MSG)
+    assert stub.requests == []
+
+
+def test_missing_usage_charged_at_reserve(tmp_path, prices, stub):
+    stub.script = [(200, "{}", None)]
+    led, cli = make(tmp_path, prices, stub)
+    cli.chat("flash", MSG, max_tokens=500)
+    rows = read_jsonl(led.path)
+    pend, ok = rows[0], rows[1]
+    assert ok["usage_missing"] and ok["cost_cny"] == pend["reserved_cny"] != "0.000000000"
+
+
+def test_crash_mid_request_counts_reserved_cost(tmp_path, prices):
+    led = Ledger(tmp_path / "l", "a1", prices)
+    r = led.reserve("test-pro", 1000, 1000, role="pro", purpose="planner")  # then "crash"
+    assert r.reserved == Decimal("0.020000000")
+    led2 = Ledger(tmp_path / "l", "a1", prices)
+    assert led2.spent() == (Decimal("0.020000000"), Decimal("0.020000000"))
+    assert ledger_total(led2.path) == Decimal("0.020000000")
+    led.settle(r, ok=True, prompt_tokens=10, completion_tokens=10, role="pro", purpose="planner")
+    assert ledger_total(led.path) == Decimal("0.000200000")
+
+
+def test_local_embedding_tokens_at_api_price(tmp_path, prices):
+    led = Ledger(tmp_path / "l", "a1", prices)
+    assert fmt(led.log_local("test-embed", 2_000_000, purpose="embed")) == "1.000000000"
+    assert ledger_total(led.path) == Decimal("1")
+
+
+def test_experiments_jsonl(tmp_path, prices):
+    led = Ledger(tmp_path / "l", "a1", prices, run_dir=tmp_path / "run")
+    led.experiment({"exp_id": "e1", "family": "gbdt", "cv_mean": 0.7})
+    rows = read_jsonl(tmp_path / "run" / "experiments.jsonl")
+    assert rows[0]["exp_id"] == "e1" and rows[0]["attempt"] == "a1"
+
+
+# ---------------------------------------------------------------- JSON output
+def test_json_valid_fenced_and_mode(tmp_path, prices, stub):
+    stub.script = [(200, 'Sure:\n```json\n{"family": "gbdt", "reason": "tabular"}\n```', None)]
+    led, cli = make(tmp_path, prices, stub)
+    r = cli.chat("pro", MSG, schema=Plan)
+    assert r.parsed == Plan(family="gbdt", reason="tabular") and not r.skipped
+    assert stub.requests[0]["response_format"] == {"type": "json_object"}
+    assert extract_json('noise {"a": [1, 2]} tail') == {"a": [1, 2]}
+
+
+def test_json_one_repair_on_flash_then_ok(tmp_path, prices, stub):
+    stub.script = [(200, '{"family": "gbdt"}', {"prompt_tokens": 5, "completion_tokens": 5}),
+                   (200, '{"family": "gbdt", "reason": "fixed"}', {"prompt_tokens": 5, "completion_tokens": 5})]
+    led, cli = make(tmp_path, prices, stub)
+    r = cli.chat("pro", MSG, schema=Plan, purpose="planner")
+    assert r.parsed.reason == "fixed" and not r.skipped
+    assert [q["model"] for q in stub.requests] == ["test-pro", "test-flash"]
+    assert "failed validation" in stub.requests[1]["messages"][-1]["content"]
+    assert "reason" in stub.requests[1]["messages"][-1]["content"]  # carries the error
+    assert [x["purpose"] for x in read_jsonl(led.path) if x["status"] == "ok"] == ["planner", "planner:repair"]
+
+
+def test_json_invalid_twice_skips(tmp_path, prices, stub):
+    stub.script = [(200, "not json", None), (200, '{"family": 3}', None)]
+    led, cli = make(tmp_path, prices, stub)
+    r = cli.chat("pro", MSG, schema=Plan)
+    assert r.skipped and r.parsed is None and "validation failed twice" in r.error
+    assert len(stub.requests) == 2  # exactly one repair
+    # the skip replays identically with zero requests
+    led2, cli2 = make(tmp_path, prices, None, attempt="a2")
+    r2 = cli2.chat("pro", MSG, schema=Plan)
+    assert r2.skipped and len(stub.requests) == 2 and cli2.requests_sent == 0
+
+
+def test_cache_key_and_provenance(tmp_path, prices, stub):
+    led, cli = make(tmp_path, prices, stub)
+    cli.chat("flash", MSG, purpose="schema")
+    k = cache_key("flash", "test-flash", MSG)
+    assert k != cache_key("pro", "test-flash", MSG) != cache_key("flash", "test-pro", MSG)
+    rec = json.loads((tmp_path / "task_ledger" / "cache" / f"{k}.json").read_text(encoding="utf-8"))
+    assert rec["attempt"] == "a1" and rec["purpose"] == "schema" and rec["request_id"] == "req-1"
+    assert rec["usage"] == {"prompt_tokens": 100, "completion_tokens": 20}
+
+
+def test_real_prices_file_parses():
+    load_prices(REPO / "prices.yaml")  # empty until the models are chosen; must still load
