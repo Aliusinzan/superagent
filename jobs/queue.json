@@ -1,7 +1,6 @@
 {
-  "queue_id": "gate0-dummy-2",
+  "queue_id": "gate1-clean-clone-1",
   "jobs": [
-    { "name": "dummy_env", "cmd": "& .\\.venv\\Scripts\\python.exe -c \"import sys, torch; print(sys.version); print('cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0))\"" },
-    { "name": "dummy_sleep", "cmd": "Start-Sleep -Seconds 75; Write-Output 'slept 75s'" }
+    { "name": "clean_clone", "cmd": "& powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\clean_clone_check.ps1 -Repo D:\sa_git\superagent.git -Data D:\sa_data\tasks -Work D:\sa_cc -Out D:\superagent\runs\clean_clone" }
   ]
 }

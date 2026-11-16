@@ -216,3 +216,9 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Re-test: worker logged "owner process gone, exiting"; none left running. Re-run resumed at `floor` (5 stages skipped) → CV **67.15 ± 0.19**, val 69.57; `verify ok`; `predictions.csv` byte-identical to the session-3 run. **Gate 1 "kill and resume works": passes.**
 - `tests/test_executor.py::test_orphan_worker_guards`: kills the parent chain above a hanging worker → worker gone within 20 s; a stale worker recorded in `worker.pid` is killed before a new run in that folder. Mutation check: with the watch disabled the test fails ("worker kept running").
 - Full suite: **39 passed**.
+
+### 2026-11-16 21:27 — Clean clone on the main device; clean-clone script; gpu2 job queued
+- Main device, plain `git clone` into scratch + `uv sync --frozen --extra dev` (14 s, torch 2.11 cu128, CUDA ok): **39 passed**; coupon CV 74.63 / headlines CV 67.15, `verify ok` on both, `predictions.csv` byte-identical to the main-repo runs.
+- `scripts/clean_clone_check.ps1` (PS 5.1): clone → `uv sync --frozen` → pytest → `superagent run` + `verify` on every task folder under `-Data` → `<Out>/summary.json` (one line per step, prediction SHA-256 prefix) + per-step logs. Tested locally: all steps exit 0; hashes headlines `8E27FF4BCD179009`, coupon `8E1BF5D7041C4CAE`.
+- `README.md`: setup / run / verify / clean-clone commands (was empty).
+- `jobs/queue.json` → queue `gate1-clean-clone-1`: one job running the script on gpu2 from the bare repo `D:\sa_git\superagent.git` into `D:\sa_cc`, summary in `D:\superagent\runs\clean_clone\summary.json`.
