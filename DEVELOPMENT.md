@@ -250,3 +250,10 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Course text: only Qwen or DeepSeek models released on or before 2026-10-21, any API provider or local deployment, official standard prices; RMB 20 per evaluation task in the final report; local models under the same accounting; all calls, tokens and costs logged and submitted; spot checks, deductions for dishonest reporting.
 - The plan fixes roles (Pro, Flash) and the local Qwen3-Embedding-0.6B, not model IDs. Model choice is now the user's (no longer tied to the platform list).
 - `PLAN.md`: new "Open questions" block under Open targets (Pro/Flash choice by Nov 20; Q1 possibly stricter; Q7 partial; remaining TA questions). Spec section 13: Q1 and Q7 annotated.
+
+### 2026-11-16 22:20 — Session 5 start: new remote GPU (Google Colab Pro CLI)
+- The user added a "Remote GPU" section to `CLAUDE.md`: Google Colab Pro through the `colab` CLI in WSL (Ubuntu, WSL 2).
+- Checked: `colab` 0.8.0 lives in `~/.local/bin`, on PATH only in a login shell. Plain `wsl colab` fails ("command not found"); `wsl bash -lc "colab ..."` works. `colab usage`: 400.00 compute units, no active sessions. `colab run` takes the script as a positional argument (no `-f` flag); GPUs T4, L4, G4, H100, A100.
+- `CLAUDE.md`: commands corrected (login shell, no `-f`, WSL paths); section moved below the gpu2 command block it had split; added: never upload the vault or the API key.
+- `PLAN.md`: Colab Pro recorded as the rented GPU (Linux clean-clone check, fine-tune benchmarks, ablation arms); "rented GPU details" removed from the waiting list.
+- Not run yet: no Colab VM started (no job needs one yet).

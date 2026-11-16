@@ -49,3 +49,17 @@ Job logs: `D:\superagent\runs\logs\<job>.out.log` / `.err.log`. Read only the ta
 
 ## Polling
 Poll `status.json` every 30–60 minutes at most, and only when the result changes what to build next. A heartbeat older than 5 minutes means the runner is dead.
+
+## Remote GPU: Google Colab CLI
+
+You have access to a Google Colab Pro GPU via the `colab` CLI (v0.8.0) running inside WSL.
+`colab` lives in `~/.local/bin`, which is only on PATH in a login shell: plain `wsl colab ...` fails with "command not found". Always call it as `wsl bash -lc "colab ..."`. Local paths must be WSL paths (`/mnt/c/superagent/...`).
+Check the balance with `wsl bash -lc "colab usage"` (400 compute units on 2026-11-16) and running sessions with `colab sessions`.
+Never upload `C:\sa_vault\` or the API key. Task features and practice sets are fine.
+
+Workflow:
+1. **One-Off Jobs (Preferred)**: Run `wsl bash -lc "colab run --gpu T4 /mnt/c/superagent/<file.py> [args]"` (the script is a positional argument; there is no `-f`; also `--gpu L4|A100|H100`). This automatically provisions a VM, runs the script, downloads the output, and destroys the VM.
+2. **Persistent Sessions**: If you need multiple steps or package installs, start a session: `wsl bash -lc "colab new -s claude-work --gpu T4"`.
+3. **CRITICAL - Cleanup**: If you start a persistent session, you MUST run `wsl bash -lc "colab stop -s claude-work"` as soon as you are done to save compute units.
+4. **CRITICAL - Prevent Data Loss**: Before stopping a persistent session, ALWAYS download necessary outputs/models to the local machine using `wsl bash -lc "colab download -s claude-work <remote_path> <local_path>"`.
+5. **File Transfer**: Use `wsl bash -lc "colab upload -s claude-work <local_path> <remote_path>"` to send files to a persistent session.
