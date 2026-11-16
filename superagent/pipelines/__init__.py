@@ -87,33 +87,221 @@ class _TabularEncoder:
         return pd.DataFrame(out, index=X.index)
 
 
+class GBDTCore:
+    """One gradient-boosting backend behind one parameter set (LightGBM names). Fits a DataFrame (pandas
+    categoricals allowed) or a numeric/sparse matrix; returns (n, k) probabilities over all k classes.
+
+    Parameter mapping (documented because the backends do not share semantics):
+      LightGBM: as named (the Tier 1 floor; unchanged so floor predictions stay byte-identical).
+      XGBoost:  hist trees, grow_policy=lossguide with max_leaves=num_leaves (max_depth unlimited);
+                no row-count leaf limit exists, so min_child_weight = min_child_samples / 20 (20 -> XGBoost's
+                default 1); native categoricals via enable_categorical; device cuda|cpu. Prediction always
+                runs on CPU so a packaged model loads without a GPU.
+      CatBoost: symmetric trees, depth = ceil(log2(num_leaves)) clipped to 1..16 (min_child_samples does not
+                apply to symmetric trees); subsample < 1 -> Bernoulli bootstrap, = 1 -> no bootstrap;
+                colsample_bytree -> rsm (CPU only; GPU refuses colsample < 1); reg_lambda -> l2_leaf_reg;
+                pandas categoricals passed as native cat features (missing/unseen -> "<NA>").
+    A fold with a single class gets a constant prediction instead of a crash."""
+
+    def __init__(self, k: int, backend: str = "lightgbm", device: str = "cpu", n_estimators: int = 100,
+                 learning_rate: float = 0.1, num_leaves: int = 31, min_child_samples: int = 20,
+                 subsample: float = 1.0, colsample_bytree: float = 1.0, reg_lambda: float = 0.0, seed: int = 42):
+        if backend not in ("lightgbm", "xgboost", "catboost"):
+            raise ValueError(f"unknown gbdt backend {backend!r}")
+        if device not in ("cpu", "gpu"):
+            raise ValueError(f"device must be cpu or gpu, got {device!r}")
+        if backend == "lightgbm" and device == "gpu":
+            raise ValueError("device=gpu needs backend xgboost or catboost")
+        if backend == "catboost" and device == "gpu" and colsample_bytree < 1:
+            raise ValueError("CatBoost on GPU does not support colsample_bytree < 1")
+        self.k, self.backend, self.device = k, backend, device
+        self.p = dict(n_estimators=n_estimators, learning_rate=learning_rate, num_leaves=num_leaves,
+                      min_child_samples=min_child_samples, subsample=subsample, colsample_bytree=colsample_bytree,
+                      reg_lambda=reg_lambda, seed=seed)
+
+    def _model(self, n_cls: int):
+        p = self.p
+        if self.backend == "lightgbm":
+            import lightgbm as lgb
+            return lgb.LGBMClassifier(
+                n_estimators=p["n_estimators"], learning_rate=p["learning_rate"], num_leaves=p["num_leaves"],
+                min_child_samples=p["min_child_samples"], subsample=p["subsample"],
+                subsample_freq=1 if p["subsample"] < 1 else 0, colsample_bytree=p["colsample_bytree"],
+                reg_lambda=p["reg_lambda"], random_state=p["seed"], verbose=-1, n_jobs=-1)
+        if self.backend == "xgboost":
+            import xgboost as xgb
+            return xgb.XGBClassifier(
+                n_estimators=p["n_estimators"], learning_rate=p["learning_rate"], max_leaves=p["num_leaves"],
+                max_depth=0, grow_policy="lossguide", min_child_weight=p["min_child_samples"] / 20,
+                subsample=p["subsample"], colsample_bytree=p["colsample_bytree"], reg_lambda=p["reg_lambda"],
+                tree_method="hist", device="cuda" if self.device == "gpu" else "cpu", enable_categorical=True,
+                random_state=p["seed"], n_jobs=-1, verbosity=0)
+        import catboost as cb
+        kw = dict(iterations=p["n_estimators"], learning_rate=p["learning_rate"],
+                  depth=int(min(16, max(1, np.ceil(np.log2(max(2, p["num_leaves"])))))),
+                  l2_leaf_reg=p["reg_lambda"], random_seed=p["seed"], verbose=0, allow_writing_files=False,
+                  thread_count=-1, task_type="GPU" if self.device == "gpu" else "CPU",
+                  loss_function="MultiClass" if n_cls > 2 else "Logloss")
+        if p["subsample"] < 1:
+            kw.update(bootstrap_type="Bernoulli", subsample=p["subsample"])
+        else:
+            kw.update(bootstrap_type="No")
+        if p["colsample_bytree"] < 1:
+            kw["rsm"] = p["colsample_bytree"]
+        return cb.CatBoostClassifier(**kw)
+
+    @staticmethod
+    def _cat_frame(Z):
+        """CatBoost: pandas categoricals -> strings, missing -> '<NA>'; returns (frame, cat column names)."""
+        if not isinstance(Z, pd.DataFrame):
+            return Z, []
+        cats = [c for c in Z.columns if isinstance(Z[c].dtype, pd.CategoricalDtype)]
+        if not cats:
+            return Z, []
+        Z = Z.copy()
+        for c in cats:
+            Z[c] = Z[c].astype(object).where(Z[c].notna(), "<NA>").astype(str)
+        return Z, cats
+
+    @staticmethod
+    def _xgb_frame(Z):
+        """XGBoost refuses '[', ']' and '<' in feature names: rename columns positionally, dtypes kept."""
+        if isinstance(Z, pd.DataFrame):
+            Z = Z.set_axis([f"f{i}" for i in range(Z.shape[1])], axis=1)
+        return Z
+
+    def fit(self, Z, y, sample_weight=None):
+        y = np.asarray(y)
+        self.classes_ = np.unique(y)
+        if len(self.classes_) < 2:
+            self.model = None
+            return self
+        if self.backend == "lightgbm":  # labels as given (floor path unchanged)
+            self.model = self._model(len(self.classes_))
+            self.model.fit(Z, y, sample_weight=sample_weight)
+            return self
+        yy = np.searchsorted(self.classes_, y)  # XGBoost/CatBoost multiclass needs labels 0..m-1
+        self.model = self._model(len(self.classes_))
+        if self.backend == "xgboost":
+            self.model.fit(self._xgb_frame(Z), yy, sample_weight=sample_weight)
+            self.model.set_params(device="cpu")
+        else:
+            Z, cats = self._cat_frame(Z)
+            self.model.fit(Z, yy, cat_features=cats or None, sample_weight=sample_weight)
+        return self
+
+    def predict_proba(self, Z):
+        n = Z.shape[0]
+        if self.model is None:
+            out = np.zeros((n, self.k))
+            out[:, int(self.classes_[0])] = 1.0
+            return out
+        if self.backend == "lightgbm":
+            return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.k)
+        Z = self._cat_frame(Z)[0] if self.backend == "catboost" else self._xgb_frame(Z)
+        return _proba_full(self.classes_, self.model.predict_proba(Z), self.k)
+
+
 @register("gbdt")
 class GBDT:
-    """LightGBM with native categoricals (floor: library defaults)."""
+    """Gradient boosting on the tabular columns (backend lightgbm | xgboost | catboost, device cpu | gpu).
+    Floor: LightGBM with native categoricals and library defaults."""
 
-    def __init__(self, spec, backend: str = "lightgbm", n_estimators: int = 100, learning_rate: float = 0.1,
-                 num_leaves: int = 31, min_child_samples: int = 20, subsample: float = 1.0,
-                 colsample_bytree: float = 1.0, reg_lambda: float = 0.0, class_weight: str | None = None,
-                 drop_cols: list[str] | None = None, encoding: str = "native", seed: int = 42):
-        if backend != "lightgbm":  # XGBoost and CatBoost arrive in 2.5 (work queue S8); never ignore the key
-            raise ValueError(f"gbdt backend {backend!r} not built yet")
+    def __init__(self, spec, backend: str = "lightgbm", device: str = "cpu", n_estimators: int = 100,
+                 learning_rate: float = 0.1, num_leaves: int = 31, min_child_samples: int = 20,
+                 subsample: float = 1.0, colsample_bytree: float = 1.0, reg_lambda: float = 0.0,
+                 class_weight: str | None = None, drop_cols: list[str] | None = None, encoding: str = "native",
+                 seed: int = 42):
         self.spec, self.backend, self.encoding = spec, backend, encoding
-        self.params = dict(n_estimators=n_estimators, learning_rate=learning_rate, num_leaves=num_leaves,
-                           min_child_samples=min_child_samples, subsample=subsample, subsample_freq=1 if subsample < 1 else 0,
-                           colsample_bytree=colsample_bytree, reg_lambda=reg_lambda, random_state=seed, verbose=-1,
-                           n_jobs=-1)
+        self.core_args = dict(backend=backend, device=device, n_estimators=n_estimators, learning_rate=learning_rate,
+                              num_leaves=num_leaves, min_child_samples=min_child_samples, subsample=subsample,
+                              colsample_bytree=colsample_bytree, reg_lambda=reg_lambda, seed=seed)
+        GBDTCore(spec.n_classes, **self.core_args)  # validate now: a bad backend/device raises at build time
         self.class_weight, self.drop_cols = class_weight, drop_cols
 
     def fit(self, X, y):
-        import lightgbm as lgb
         self.enc = _TabularEncoder([c for c in self.spec.feature_cols if c not in self.spec.text_cols], self.drop_cols,
                                    self.encoding).fit(X)
-        self.model = lgb.LGBMClassifier(**self.params)
+        self.model = GBDTCore(self.spec.n_classes, **self.core_args)
         self.model.fit(self.enc.transform(X), y, sample_weight=class_weights(y, self.class_weight))
         return self
 
     def predict_proba(self, X):
-        return _proba_full(self.model.classes_, self.model.predict_proba(self.enc.transform(X)), self.spec.n_classes)
+        Z = self.enc.transform(X)
+        if not isinstance(self.model, GBDTCore):  # package pickled before S8: a bare LGBMClassifier
+            return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.spec.n_classes)
+        return self.model.predict_proba(Z)
+
+
+def _tabular_cols(spec) -> list[str]:
+    drop = set(spec.text_cols) | ({spec.image_col} if spec.image_col else set())
+    return [c for c in spec.feature_cols if c not in drop]
+
+
+def _logreg(C: float, penalty: str = "l2", class_weight: str | None = None, fit_intercept: bool = True,
+            seed: int = 42, max_iter: int = 3000, binary: bool = True):
+    """Logistic regression (lbfgs). l1 (sklearn >= 1.8 spells it l1_ratio=1): liblinear for binary targets,
+    saga for multiclass (liblinear is one-vs-rest only; saga converges slowly, measured 60x slower on S8's
+    practice set, so it is kept for the multiclass case only)."""
+    from sklearn.linear_model import LogisticRegression
+    kw = dict(C=C, max_iter=max_iter, fit_intercept=fit_intercept, random_state=seed,
+              class_weight="balanced" if class_weight in ("weights", "balanced") else None)
+    if penalty == "l1":
+        kw.update(l1_ratio=1.0, solver="liblinear" if binary else "saga")
+    elif penalty != "l2":
+        raise ValueError(f"penalty must be l1 or l2, got {penalty!r}")
+    return LogisticRegression(**kw)
+
+
+def _scaler(scaling: str, n_rows: int):
+    from sklearn.preprocessing import QuantileTransformer, StandardScaler
+    if scaling == "standard":
+        return StandardScaler()
+    if scaling == "quantile":
+        return QuantileTransformer(n_quantiles=max(2, min(1000, n_rows)), output_distribution="normal",
+                                   subsample=100_000, random_state=0)
+    if scaling == "none":
+        return None
+    raise ValueError(f"scaling must be standard, quantile or none, got {scaling!r}")
+
+
+@register("linear")
+class Linear:
+    """Logistic regression on the tabular columns: categoricals one-hot (missing flag per column) or ordinal
+    codes, numerics median-imputed with a missing indicator, then standard / quantile / no scaling.
+    All of it is fitted inside the fold."""
+
+    def __init__(self, spec, C: float = 1.0, penalty: str = "l2", scaling: str = "standard",
+                 encoding: str = "onehot", class_weight: str | None = None, seed: int = 42):
+        if encoding not in ("onehot", "ordinal"):
+            raise ValueError(f"linear encoding must be onehot or ordinal, got {encoding!r}")
+        _logreg(C, penalty)
+        _scaler(scaling, 10)
+        self.spec, self.C, self.penalty, self.scaling, self.encoding = spec, C, penalty, scaling, encoding
+        self.cw, self.seed = class_weight, seed
+
+    def fit(self, X, y):
+        from sklearn.compose import ColumnTransformer
+        from sklearn.impute import SimpleImputer
+        from sklearn.pipeline import make_pipeline
+        self.enc = _TabularEncoder(_tabular_cols(self.spec), encoding=self.encoding).fit(X)
+        Z = self.enc.transform(X)
+        onehot = {c for c in Z.columns if c not in self.enc.cols}       # one-hot dummies: 0/1, never scaled
+        num_idx = [i for i, c in enumerate(Z.columns) if c not in onehot]
+        oh_idx = [i for i, c in enumerate(Z.columns) if c in onehot]
+        sc = _scaler(self.scaling, len(X))
+        num = make_pipeline(SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
+                            *([sc] if sc is not None else []))
+        parts = ([("num", num, num_idx)] if num_idx else []) + ([("onehot", "passthrough", oh_idx)] if oh_idx else [])
+        self.model = make_pipeline(ColumnTransformer(parts),
+                                   _logreg(self.C, self.penalty, self.cw, seed=self.seed,
+                                           binary=self.spec.n_classes == 2))
+        self.model.fit(Z.to_numpy(dtype=np.float64), y)
+        return self
+
+    def predict_proba(self, X):
+        Z = self.enc.transform(X).to_numpy(dtype=np.float64)
+        return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.spec.n_classes)
 
 
 # ----------------------------------------------------------------------------- text
@@ -188,6 +376,169 @@ class PairTfidf:
     def predict_proba(self, X):
         p1 = self.model.predict_proba(self._diff(X))[:, 1]
         p2 = self.model.predict_proba(self._diff(X, swap=True))[:, 1]
+        p = (p1 + 1 - p2) / 2
+        return np.column_stack([1 - p, p])
+
+
+class _SideEncoder:
+    """Encodes one side column into a sparse matrix. kind: text (TF-IDF union), cat (one-hot over the
+    categories seen at fit, or one ordinal-code column), num (median-imputed value, scaled, plus a missing
+    flag). For difference/siamese one encoder is fitted on both sides stacked, so f(a) and f(b) share it."""
+
+    def __init__(self, kind: str, tfidf_args: dict | None = None, onehot: bool = True, scaling: str = "standard"):
+        self.kind, self.tfidf_args, self.onehot, self.scaling = kind, tfidf_args or {}, onehot, scaling
+
+    def fit(self, s: pd.Series):
+        if self.kind == "text":
+            self.vec = _tfidf_union(**self.tfidf_args).fit(s.fillna("").astype(str))
+        elif self.kind == "cat":
+            self.cats = sorted(s.dropna().astype(str).unique().tolist())
+            self.index = {v: i for i, v in enumerate(self.cats)}
+        else:
+            v = pd.to_numeric(s, errors="coerce").to_numpy(dtype=np.float64)
+            self.median = float(np.nanmedian(v)) if np.isfinite(v).any() else 0.0
+            self.sc = _scaler(self.scaling, len(v))
+            if self.sc is not None:
+                self.sc.fit(np.where(np.isfinite(v), v, self.median).reshape(-1, 1))
+        return self
+
+    def transform(self, s: pd.Series):
+        from scipy import sparse
+        if self.kind == "text":
+            return self.vec.transform(s.fillna("").astype(str)).tocsr()
+        if self.kind == "cat":
+            codes = np.array([-1 if pd.isna(v) else self.index.get(str(v), -1) for v in s.astype(object)],
+                             dtype=np.int64)
+            if not self.onehot:
+                return sparse.csr_matrix(codes.astype(np.float64).reshape(-1, 1))
+            rows = np.flatnonzero(codes >= 0)
+            return sparse.csr_matrix((np.ones(len(rows)), (rows, codes[rows])), shape=(len(codes), len(self.cats)))
+        v = pd.to_numeric(s, errors="coerce").to_numpy(dtype=np.float64)
+        miss = ~np.isfinite(v)
+        x = np.where(miss, self.median, v).reshape(-1, 1)
+        if self.sc is not None:
+            x = self.sc.transform(x)
+        return sparse.csr_matrix(np.column_stack([x[:, 0], miss.astype(np.float64)]))
+
+
+@register("pairwise")
+class Pairwise:
+    """Two parallel inputs a, b through a base family (tfidf_linear, linear or gbdt). Uses only a and b.
+      difference: shared encoder f, features f(a) - f(b); trained on both orders with the label flipped and
+                  predicted as (p(a,b) + 1 - p(b,a)) / 2, so p(a,b) = 1 - p(b,a) exactly (binary tasks only).
+                  Linear heads have no intercept. Categorical sides are always one-hot here.
+      siamese:    shared encoder f, features [f(a), f(b), |f(a) - f(b)|].
+      cross:      one input: text sides joined as 'a [SEP] b' through one vectorizer; tabular sides each get
+                  their own encoder, side by side.
+    Text sides need base tfidf_linear; linear/gbdt bases take tabular sides (categorical or numeric)."""
+
+    MODES = ("difference", "siamese", "cross")
+
+    def __init__(self, spec, a: str, b: str, base: dict, mode: str = "difference", class_weight: str | None = None,
+                 seed: int = 42):
+        if mode not in self.MODES:
+            raise ValueError(f"pairwise mode must be one of {self.MODES}, got {mode!r}")
+        if a == b:
+            raise ValueError("pairwise needs two different columns")
+        base = dict(base)
+        fam = base.pop("family", None)
+        for k in ("name", "hypothesis", "threshold", "seed"):
+            base.pop(k, None)
+        cw = base.pop("class_weight", None)
+        if fam not in ("tfidf_linear", "linear", "gbdt"):
+            raise ValueError(f"pairwise base must be tfidf_linear, linear or gbdt, got {fam!r}")
+        text = set(spec.text_cols)
+        if fam == "tfidf_linear" and not (a in text and b in text):
+            raise ValueError("pairwise over tfidf_linear needs two text columns")
+        if fam != "tfidf_linear" and (a in text or b in text):
+            raise ValueError(f"pairwise over {fam} needs tabular columns (text sides need base tfidf_linear)")
+        if mode == "difference" and spec.n_classes != 2:
+            raise ValueError("pairwise difference mode needs a binary target (swapping sides flips the label)")
+        self.spec, self.a, self.b, self.mode, self.fam, self.seed = spec, a, b, mode, fam, seed
+        self.cw = class_weight if class_weight not in (None, "none") else cw
+        if fam == "tfidf_linear":
+            self.C = base.pop("C", 4.0)
+            self.tfidf_args = {k: base.pop(k) for k in ("word_ngrams", "char_ngrams", "max_features") if k in base}
+            self.penalty, self.scaling, self.onehot = "l2", "none", True
+        elif fam == "linear":
+            self.C, self.penalty = base.pop("C", 1.0), base.pop("penalty", "l2")
+            self.scaling = base.pop("scaling", "standard")
+            self.onehot = base.pop("encoding", "onehot") == "onehot" or mode == "difference"
+            self.tfidf_args = {}
+        else:
+            if base.pop("drop_cols", None):
+                raise ValueError("drop_cols has no meaning inside pairwise (it uses only a and b)")
+            enc = base.pop("encoding", "native")
+            self.onehot = enc == "onehot" or mode == "difference"
+            self.scaling, self.tfidf_args = "none", {}
+            self.core_args = {k: base.pop(k) for k in ("backend", "device", "n_estimators", "learning_rate",
+                                                       "num_leaves", "min_child_samples", "subsample",
+                                                       "colsample_bytree", "reg_lambda") if k in base}
+        if base:
+            raise ValueError(f"unknown base keys for pairwise over {fam}: {sorted(base)}")
+        self._head(True)  # validate head parameters now
+
+    def _head(self, intercept: bool):
+        if self.fam == "gbdt":
+            return GBDTCore(self.spec.n_classes, seed=self.seed, **self.core_args)
+        return _logreg(self.C, self.penalty, fit_intercept=intercept, seed=self.seed,
+                       binary=self.spec.n_classes == 2)
+
+    def _kind(self, X, col) -> str:
+        if col in self.spec.text_cols:
+            return "text"
+        return "num" if pd.api.types.is_numeric_dtype(X[col]) else "cat"
+
+    def _new_enc(self, kind):
+        return _SideEncoder(kind, self.tfidf_args, self.onehot, self.scaling)
+
+    def _features(self, X, fit: bool = False, swap: bool = False):
+        from scipy import sparse
+        sa, sb = (X[self.b], X[self.a]) if swap else (X[self.a], X[self.b])
+        if self.mode == "cross" and self.kind == "text":
+            joined = sa.fillna("").astype(str) + " [SEP] " + sb.fillna("").astype(str)
+            if fit:
+                self.enc = self._new_enc("text").fit(joined)
+            return self.enc.transform(joined)
+        if self.mode == "cross":
+            if fit:
+                self.enc = (self._new_enc(self._kind(X, self.a)).fit(sa), self._new_enc(self._kind(X, self.b)).fit(sb))
+            return sparse.hstack([self.enc[0].transform(sa), self.enc[1].transform(sb)]).tocsr()
+        if fit:
+            both = pd.concat([sa, sb], ignore_index=True)
+            self.enc = self._new_enc(self.kind).fit(both)
+        fa, fb = self.enc.transform(sa), self.enc.transform(sb)
+        if self.mode == "difference":
+            return (fa - fb).tocsr()
+        return sparse.hstack([fa, fb, abs(fa - fb)]).tocsr()
+
+    def fit(self, X, y):
+        from scipy import sparse
+        y = np.asarray(y)
+        ka, kb = self._kind(X, self.a), self._kind(X, self.b)
+        if self.mode != "cross" and ka != kb:
+            raise ValueError(f"pairwise {self.mode} needs sides of one kind, got {self.a}={ka}, {self.b}={kb}")
+        self.kind = ka
+        Z = self._features(X, fit=True)
+        w = class_weights(y, self.cw)
+        if self.mode == "difference":
+            Z = sparse.vstack([Z, -Z]).tocsr()
+            y = np.concatenate([y, 1 - y])
+            w = None if w is None else np.concatenate([w, w])
+        self.model = self._head(intercept=self.mode != "difference")
+        self.model.fit(Z.astype(np.float32) if self.fam == "gbdt" else Z, y, sample_weight=w)
+        return self
+
+    def _proba(self, Z):
+        if self.fam == "gbdt":
+            return self.model.predict_proba(Z.astype(np.float32))
+        return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.spec.n_classes)
+
+    def predict_proba(self, X):
+        Z = self._features(X)
+        if self.mode != "difference":
+            return self._proba(Z)
+        p1, p2 = self._proba(Z)[:, 1], self._proba(-Z)[:, 1]
         p = (p1 + 1 - p2) / 2
         return np.column_stack([1 - p, p])
 

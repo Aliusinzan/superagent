@@ -61,8 +61,10 @@ def test_valid_gbdt_maps_to_runner(no_compute):
     ({"family": "image_cnn"}, "data", "image column"),
     ({"family": "gbdt", "drop_cols": ["zzz"]}, "data", "zzz"),
     ({"family": "gbdt", "feature_ops": [{"op": "cross", "cols": ["num", "zzz"]}]}, "data", "zzz"),
-    ({"family": "gbdt", "backend": "xgboost"}, "not_built", "xgboost"),
-    ({"family": "linear"}, "not_built", "linear"),
+    ({"family": "gbdt", "backend": "catboost", "device": "gpu", "colsample_bytree": 0.5}, "schema", "CatBoost"),
+    ({"family": "linear", "penalty": "elasticnet"}, "schema", "penalty"),
+    ({"family": "pairwise", "a": "num", "b": "cat", "base": {"family": "finetune_text", "model": "m",
+                                                           "params_m": 22}}, "switched_off", "finetune_text"),
     ({"family": "stack", "members": ["e1", "e2"]}, "not_built", "stack"),
     ({"family": "gbdt", "feature_ops": [{"op": "cross", "cols": ["num", "cat"]}]}, "not_built", "feature_ops"),
 ])
@@ -80,8 +82,13 @@ def test_pairwise_difference_maps_to_pair_tfidf(no_compute):
                 "base": {"family": "tfidf_linear", "C": 2.0, "char_ngrams": None}}, s)
     assert a.runner == {"family": "pair_tfidf", "a": "t1", "b": "t2", "C": 2.0, "word_ngrams": [1, 2],
                         "char_ngrams": None, "max_features": 200_000, "seed": 42}
-    with pytest.raises(M.MenuRejected, match="siamese"):
-        _admit({"family": "pairwise", "mode": "siamese", "a": "t1", "b": "t2", "base": {"family": "tfidf_linear"}}, s)
+    a = _admit({"family": "pairwise", "mode": "siamese", "a": "t1", "b": "t2", "base": {"family": "tfidf_linear"}}, s)
+    assert a.runner["family"] == "pairwise" and a.runner["mode"] == "siamese"
+    assert a.runner["base"]["family"] == "tfidf_linear"
+    # class_weight on a difference config leaves the floor runner for the generic one
+    a = _admit({"family": "pairwise", "a": "t1", "b": "t2", "class_weight": "balanced",
+                "base": {"family": "tfidf_linear"}}, s)
+    assert a.runner["family"] == "pairwise" and a.runner["class_weight"] == "balanced"
     with pytest.raises(M.MenuRejected, match="text columns"):
         _admit({"family": "pairwise", "a": "num", "b": "t2", "base": {"family": "tfidf_linear"}},
                _spec("mixed", ["num", "t2"], text=["t2"]))
@@ -153,3 +160,34 @@ def test_benchmark_quick(tmp_path):
         assert 0 < hw["vram_usable_gb"] <= hw["vram_total_gb"]
         assert hw["vram_guard_gb"] == pytest.approx(max(0, hw["vram_usable_gb"] - 1.5), abs=0.02)
     assert not (tmp_path / "hardware_pytest.json").exists()   # --quick never writes the committed copy
+
+
+def test_s8_runners_admitted(no_compute):
+    """S8: linear, XGBoost/CatBoost backends and every pairwise mode map onto runners the build accepts."""
+    a = _admit({"family": "linear", "penalty": "l1", "scaling": "quantile", "class_weight": "balanced"})
+    assert a.runner == {"family": "linear", "C": 1.0, "penalty": "l1", "scaling": "quantile", "encoding": "onehot",
+                        "seed": 42, "class_weight": "balanced"}
+    hw = {**HW, "families": {**HW["families"], "linear": {"sec_per_unit": 1e-8}}}
+    assert _admit({"family": "linear"}, hw=hw).estimate["minutes"] is not None
+    for backend in ("xgboost", "catboost"):
+        for device in ("cpu", "gpu"):
+            a = _admit({"family": "gbdt", "backend": backend, "device": device})
+            assert a.runner["backend"] == backend and a.runner["device"] == device
+            assert (a.estimate["vram_gb"] > 0) == (device == "gpu")
+    for mode in ("difference", "siamese", "cross"):
+        for base in ({"family": "linear"}, {"family": "gbdt", "backend": "catboost"}):
+            a = _admit({"family": "pairwise", "mode": mode, "a": "num", "b": "cat", "base": base})
+            assert a.runner["family"] == "pairwise" and a.runner["base"]["family"] == base["family"]
+
+
+def test_pairwise_data_refusals(tmp_path, no_compute):
+    mixed = _spec("mixed", ["t1", "t2", "n1", "n2"], text=["t1", "t2"])
+    with pytest.raises(M.MenuRejected, match="tabular columns"):
+        _admit({"family": "pairwise", "a": "t1", "b": "t2", "base": {"family": "linear"}}, mixed, tmp_path)
+    three = TaskSpec(task_dir="synthetic", modality="tabular", target="y", classes=[0, 1, 2], metric="accuracy",
+                     feature_cols=["n1", "n2"], text_cols=[], image_col=None, id_col=None, has_val=False,
+                     n_rows={"train": 100})
+    with pytest.raises(M.MenuRejected, match="binary"):
+        _admit({"family": "pairwise", "a": "n1", "b": "n2", "base": {"family": "linear"}}, three, tmp_path)
+    assert _admit({"family": "pairwise", "mode": "siamese", "a": "n1", "b": "n2", "base": {"family": "linear"}},
+                  three).runner["mode"] == "siamese"

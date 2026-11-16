@@ -1,13 +1,13 @@
 {
   "machine": "main",
   "hostname": "Secondary",
-  "date": "2026-11-16 23:24:37",
+  "date": "2026-11-17 00:28:12",
   "os": "Windows-11-10.0.26200-SP0",
   "python": "3.14.10",
   "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
   "cpu_threads": 12,
   "ram_total_gb": 31.89,
-  "ram_available_gb": 19.86,
+  "ram_available_gb": 19.22,
   "margin_gb": 1.5,
   "cuda": true,
   "gpu_name": "NVIDIA GeForce RTX 3070",
@@ -20,41 +20,96 @@
   "cuda_version": "12.8",
   "families": {
     "gbdt_lightgbm": {
-      "seconds": 0.292,
+      "seconds": 0.288,
       "units": 160000000,
-      "sec_per_unit": 1.8261549999976978e-09,
+      "sec_per_unit": 1.3353283207962113e-09,
+      "sec_per_tree": 0.00037403234336013335,
+      "sec_per_cat_unit": 1.803807891613424e-08,
+      "first_fit_s": 1.13,
+      "small_s": 0.075,
+      "cat_s": 0.219,
+      "device": "cpu",
       "rows": 20000,
       "feats": 40,
-      "trees": 200
+      "trees": 200,
+      "cat_rows": 10000
     },
     "gbdt_xgboost": {
-      "seconds": 0.822,
+      "seconds": 0.829,
       "units": 160000000,
-      "sec_per_unit": 5.138425000001234e-09,
-      "device": "cuda"
+      "sec_per_unit": 4.278561403517235e-09,
+      "sec_per_tree": 0.0007241328771882384,
+      "sec_per_cat_unit": 5.2278928070260044e-08,
+      "first_fit_s": 0.051,
+      "small_s": 0.147,
+      "cat_s": 0.563,
+      "device": "cpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
     },
     "gbdt_catboost": {
-      "seconds": 1.793,
+      "seconds": 1.145,
       "units": 160000000,
-      "sec_per_unit": 1.1207003749996148e-08,
-      "device": "cpu"
+      "sec_per_unit": 5.872346491217794e-09,
+      "sec_per_tree": 0.0010288248070184209,
+      "sec_per_cat_unit": 7.190508923244771e-07,
+      "first_fit_s": 0.213,
+      "small_s": 0.208,
+      "cat_s": 5.958,
+      "device": "cpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
+    },
+    "gbdt_xgboost_gpu": {
+      "seconds": 2.281,
+      "units": 160000000,
+      "sec_per_unit": 1.8457600250590907e-09,
+      "sec_per_tree": 0.009929914979948742,
+      "sec_per_cat_unit": 1.4092423800137276e-07,
+      "first_fit_s": 0.131,
+      "small_s": 1.987,
+      "cat_s": 3.113,
+      "device": "gpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
+    },
+    "gbdt_catboost_gpu": {
+      "seconds": 1.631,
+      "units": 160000000,
+      "sec_per_unit": 4.5001315789877916e-10,
+      "sec_per_tree": 0.007797400473682934,
+      "sec_per_cat_unit": 4.0974257565789053e-07,
+      "first_fit_s": 0.526,
+      "small_s": 1.56,
+      "cat_s": 4.837,
+      "device": "gpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
     },
     "linear": {
       "seconds": 0.01,
       "units": 800000,
-      "sec_per_unit": 1.2170624999043867e-08
+      "sec_per_unit": 1.262300000007599e-08
     },
     "tfidf_linear": {
-      "seconds": 1.31,
+      "seconds": 1.273,
       "units": 806667,
-      "sec_per_unit": 1.6237487091948775e-06,
+      "sec_per_unit": 1.5780925710372161e-06,
       "docs": 10000
     },
     "image_cnn": {
-      "seconds": 3.301,
+      "seconds": 3.325,
       "units": 6144,
-      "sec_per_unit": 0.0005372260253905617,
-      "images_per_s": 1861.4,
+      "sec_per_unit": 0.0005411547037758405,
+      "images_per_s": 1847.9,
       "peak_vram_gb": 0.667,
       "ref": {
         "size": 96,
@@ -63,5 +118,5 @@
       }
     }
   },
-  "bench_minutes": 0.23
+  "bench_minutes": 0.61
 }

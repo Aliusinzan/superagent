@@ -84,21 +84,9 @@ def bench_families(quick: bool = False) -> dict:
             out[name] = {"error": f"{type(e).__name__}: {e}"[:300]}
         print(f"[bench] {name}: {out[name]}", flush=True)
 
-    import lightgbm as lgb
-    rec("gbdt_lightgbm", rows * feats * trees,
-        lambda: lgb.LGBMClassifier(n_estimators=trees, verbose=-1, n_jobs=-1).fit(X, y),
-        rows=rows, feats=feats, trees=trees)
-
     import torch
     cuda = torch.cuda.is_available()
-    import xgboost as xgb
-    rec("gbdt_xgboost", rows * feats * trees,
-        lambda: xgb.XGBClassifier(n_estimators=trees, tree_method="hist", device="cuda" if cuda else "cpu",
-                                  max_depth=6).fit(X, y), device="cuda" if cuda else "cpu")
-
-    from catboost import CatBoostClassifier
-    rec("gbdt_catboost", rows * feats * trees,
-        lambda: CatBoostClassifier(iterations=trees, depth=6, verbose=0, thread_count=-1, allow_writing_files=False).fit(X, y), device="cpu")
+    bench_gbdt(out, quick, cuda)
 
     from sklearn.linear_model import LogisticRegression
     rec("linear", rows * feats, lambda: LogisticRegression(max_iter=1000).fit(X, y))
@@ -120,6 +108,52 @@ def bench_families(quick: bool = False) -> dict:
     if cuda:
         rec_cnn(out, quick)
     return out
+
+
+def _cat_data(rows: int, seed=2):
+    """Four native categoricals (500, 20, 10, 5 levels) with a signal in the first two."""
+    import pandas as pd
+    rng = np.random.default_rng(seed)
+    levels = (500, 20, 10, 5)
+    codes = [rng.integers(0, k, rows) for k in levels]
+    eff = rng.normal(size=levels[0])
+    y = (eff[codes[0]] + (codes[1] % 2) + rng.normal(scale=0.5, size=rows) > 0.5).astype(int)
+    X = pd.DataFrame({f"c{j}": pd.Categorical([f"v{v}" for v in c], categories=[f"v{i}" for i in range(k)])
+                      for j, (c, k) in enumerate(zip(codes, levels))})
+    return X, y
+
+
+def bench_gbdt(out: dict, quick: bool, cuda: bool) -> None:
+    """Every backend x device through the real runner core (`GBDTCore`, same parameter mapping as runs).
+    Time per fit is modelled as trees * (sec_per_tree + sec_per_unit * rows * numeric_cols
+    + sec_per_cat_unit * rows * native_categorical_cols); three reference fits give the three rates:
+    small numeric (per-tree overhead), large numeric, categorical. `first_fit_s` is the one-off cost of the
+    first fit in a fresh process (imports, CUDA context), added once per experiment."""
+    from superagent.pipelines import GBDTCore
+    rows, feats, trees = (5_000, 20, 50) if quick else (20_000, 40, 200)
+    X, y = _tab_data(rows, feats)
+    Xs, ys = X[:1000, :2], y[:1000]
+    cat_rows = 2_000 if quick else 10_000
+    C, yc = _cat_data(cat_rows)
+    combos = [("lightgbm", "cpu"), ("xgboost", "cpu"), ("catboost", "cpu")]
+    combos += [("xgboost", "gpu"), ("catboost", "gpu")] if cuda else []
+    for backend, device in combos:
+        key = f"gbdt_{backend}" + ("_gpu" if device == "gpu" else "")
+        try:
+            def fit(Z, yy, n=trees):
+                GBDTCore(2, backend=backend, device=device, n_estimators=n).fit(Z, yy)
+            first = _timed(lambda: fit(Xs, ys, 5))
+            s_small, s_big, s_cat = _timed(lambda: fit(Xs, ys)), _timed(lambda: fit(X, y)), _timed(lambda: fit(C, yc))
+            c1 = max(1e-12, (s_big - s_small) / trees / (rows * feats - 2 * 1000))
+            c0 = max(0.0, s_small / trees - c1 * 2 * 1000)
+            c2 = max(c1, (s_cat / trees - c0) / (cat_rows * C.shape[1]))
+            out[key] = {"seconds": round(s_big, 3), "units": rows * feats * trees, "sec_per_unit": c1,
+                        "sec_per_tree": c0, "sec_per_cat_unit": c2, "first_fit_s": round(first, 3),
+                        "small_s": round(s_small, 3), "cat_s": round(s_cat, 3), "device": device,
+                        "rows": rows, "feats": feats, "trees": trees, "cat_rows": cat_rows}
+        except Exception as e:  # a missing backend or device is recorded, not fatal
+            out[key] = {"error": f"{type(e).__name__}: {e}"[:300]}
+        print(f"[bench] {key}: {out[key]}", flush=True)
 
 
 REF_CNN = {"size": 96, "width": 32, "batch_size": 64}

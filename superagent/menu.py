@@ -148,6 +148,8 @@ class _GBDTParams(Knobs):
     def _device(self):
         if self.device == "gpu" and self.backend == "lightgbm":
             raise ValueError("device=gpu needs backend xgboost or catboost (LightGBM runs on CPU here)")
+        if self.device == "gpu" and self.backend == "catboost" and self.colsample_bytree < 1:
+            raise ValueError("CatBoost on GPU does not support colsample_bytree < 1")
         return self
 
     def tabular_cols(self):
@@ -157,8 +159,8 @@ class _GBDTParams(Knobs):
         return self.device == "gpu"
 
     def gbdt_runner(self) -> dict:
-        _not_built_unless(self.backend == "lightgbm", f"gbdt backend {self.backend!r} (work queue S8)")
-        r = {k: getattr(self, k) for k in ("n_estimators", "learning_rate", "num_leaves", "min_child_samples",
+        r = {} if self.backend == "lightgbm" else {"backend": self.backend, "device": self.device}
+        r |= {k: getattr(self, k) for k in ("n_estimators", "learning_rate", "num_leaves", "min_child_samples",
                                            "subsample", "colsample_bytree", "reg_lambda", "encoding", "seed")}
         if self.drop_cols:
             r["drop_cols"] = list(self.drop_cols)
@@ -199,7 +201,11 @@ class LinearConfig(Knobs):
         return True
 
     def to_runner(self) -> dict:
-        _not_built("family 'linear' (work queue S8)")
+        r = {"family": "linear", "C": self.C, "penalty": self.penalty, "scaling": self.scaling,
+             "encoding": self.encoding, "seed": self.seed}
+        if self.class_weight == "balanced":
+            r["class_weight"] = "balanced"
+        return r
 
 
 def _ngrams(v):
@@ -389,13 +395,18 @@ class PairwiseConfig(Knobs):
         return self.base.gpu()
 
     def to_runner(self) -> dict:
-        built = self.mode == "difference" and isinstance(self.base, TfidfLinearConfig)
-        _not_built_unless(built, f"pairwise mode {self.mode!r} over {self.base.family!r} (work queue S8)")
-        _not_built_unless(self.class_weight == "none" and self.base.class_weight == "none",
-                          "class_weight for pairwise difference")
+        _not_built_unless(self.base.family != "finetune_text", "pairwise over finetune_text (needs TA Q1, P4)")
+        _not_built_unless(not self.base.feature_ops, "feature_ops inside a pairwise base (work queue S11)")
         b = self.base.to_runner()
-        return {"family": "pair_tfidf", "a": self.a, "b": self.b, "C": b["C"], "word_ngrams": b["word_ngrams"],
-                "char_ngrams": b["char_ngrams"], "max_features": b["max_features"], "seed": self.seed}
+        if (self.mode == "difference" and b["family"] == "tfidf_linear" and "class_weight" not in b
+                and self.class_weight == "none"):
+            # the Tier 1 floor runner: same model, kept so floor predictions stay byte-identical
+            return {"family": "pair_tfidf", "a": self.a, "b": self.b, "C": b["C"], "word_ngrams": b["word_ngrams"],
+                    "char_ngrams": b["char_ngrams"], "max_features": b["max_features"], "seed": self.seed}
+        r = {"family": "pairwise", "mode": self.mode, "a": self.a, "b": self.b, "base": b, "seed": self.seed}
+        if self.class_weight == "balanced":
+            r["class_weight"] = "balanced"
+        return r
 
 
 MenuConfig = Annotated[Union[GBDTConfig, MixedGBDTConfig, LinearConfig, TfidfLinearConfig, ImageCNNConfig,
@@ -460,6 +471,11 @@ def _check_data(cfg, spec) -> None:
         need(cfg.a in feats and cfg.b in feats, f"pairwise columns {cfg.a!r}, {cfg.b!r} must both be feature columns")
         if cfg.text_needed():
             need(cfg.a in text and cfg.b in text, f"pairwise over {cfg.base.family} needs two text columns")
+        else:
+            need(cfg.a not in text and cfg.b not in text and cfg.a not in image and cfg.b not in image,
+                 f"pairwise over {cfg.base.family} needs two tabular columns (text sides need base tfidf_linear)")
+        need(cfg.mode != "difference" or spec.n_classes == 2,
+             "pairwise difference needs a binary target (swapping sides flips the label); use siamese or cross")
     else:
         need(not cfg.text_needed() or text, f"{cfg.family} needs at least one text column; the task has none")
         need(not cfg.tabular_needed() or tab, f"{cfg.family} needs tabular columns; the task has none")
@@ -477,9 +493,47 @@ def _n_train(spec) -> int:
     return int((spec.n_rows or {}).get("train", 0))
 
 
+def _tab_list(spec) -> list[str]:
+    drop = set(spec.text_cols) | ({spec.image_col} if spec.image_col else set())
+    return [c for c in spec.feature_cols if c not in drop]
+
+
 def _n_tab(spec, encoding: str = "native") -> int:
-    n = len(set(spec.feature_cols) - set(spec.text_cols) - ({spec.image_col} if spec.image_col else set()))
+    n = len(_tab_list(spec))
     return n * (8 if encoding == "onehot" else 1)  # one-hot: assume ~8 levels per column
+
+
+def _tab_shape(spec, profile: dict | None, encoding: str, cols: list[str] | None = None) -> tuple[int, int]:
+    """(numeric columns, native categorical columns) the model sees. Kinds and level counts come from the
+    profile when given; without it every tabular column counts as categorical with 8 levels (conservative)."""
+    pcols = (profile or {}).get("columns") or {}
+    n_num, n_cat, levels = 0, 0, 0
+    for c in (cols if cols is not None else _tab_list(spec)):
+        info = pcols.get(c) or {}
+        if info.get("kind") == "numeric":
+            n_num += 1
+        else:
+            n_cat += 1
+            levels += min(int(info.get("n_unique") or 8), 1000) + 1
+    if encoding == "onehot":
+        return n_num + levels, 0
+    if encoding == "ordinal":
+        return n_num + n_cat, 0
+    return n_num, n_cat
+
+
+def _text_chars(spec, profile: dict | None, cols: list[str] | None = None) -> float:
+    """Characters per row over the text columns: profile median length, else 200 per cell."""
+    pcols = (profile or {}).get("columns") or {}
+    return float(sum((pcols.get(c) or {}).get("chars_p50") or 200 for c in (cols if cols is not None
+                                                                              else spec.text_cols)))
+
+
+def _gbdt_seconds(b: dict, trees: int, rows: int, n_num: int, n_cat: int) -> float:
+    """One fit: trees x (per-tree overhead + per-row cost of numeric and native categorical columns)."""
+    c1 = float(b["sec_per_unit"])
+    return trees * (float(b.get("sec_per_tree", 0.0)) + c1 * rows * n_num
+                    + float(b.get("sec_per_cat_unit", c1)) * rows * n_cat)
 
 
 def _transformer_shape(params_m: float) -> tuple[int, int]:
@@ -488,26 +542,43 @@ def _transformer_shape(params_m: float) -> tuple[int, int]:
     return layers, int(math.sqrt(params_m * 1e6 / (12 * layers)))
 
 
-def estimate(cfg, spec, hw: dict) -> dict:
-    """Peak VRAM (GB), peak RAM (GB) and minutes for folds + 1 refit. Formulas are rough by design; the guard
-    only needs to catch configs that are clearly too big."""
+def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
+    """Peak VRAM (GB), peak RAM (GB) and minutes for five folds + one refit. Formulas are rough by design; the
+    guard only needs to catch configs that are clearly too big. Times come from the day-1 benchmark rates;
+    `profile` (profile.json) sharpens them with column kinds, level counts and text lengths."""
     fam = hw.get("families") or {}
+    fits = 5 + 1
     rows = max(1, _n_train(spec))
-    vram, ram, units, unit_key = 0.0, 0.0, None, None
+    vram, ram, units, unit_key, seconds = 0.0, 0.0, None, None, None
     c = cfg.base if cfg.family == "pairwise" else cfg
-    pair_factor = 2 if cfg.family == "pairwise" else 1  # difference/siamese see both orders or both sides
+    pairwise = cfg.family == "pairwise"
+    pair_factor = 2 if pairwise else 1  # difference trains on both orders; siamese/cross see both sides
+    sides = [cfg.a, cfg.b] if pairwise else None
     f = c.family
     if f in ("gbdt", "mixed_gbdt"):
-        feats = _n_tab(spec, c.encoding) + (len(spec.text_cols) * c.svd_dims if f == "mixed_gbdt" else 0)
+        n_num, n_cat = _tab_shape(spec, profile, "onehot" if pairwise else c.encoding, sides)
+        if pairwise and cfg.mode == "siamese":
+            n_num = int(n_num * 1.5)
+        if f == "mixed_gbdt":
+            n_num += len(spec.text_cols) * c.svd_dims
+        feats = n_num + n_cat
         data_gb = rows * pair_factor * max(1, feats) * 4 / 2**30
         ram = 4 * data_gb + 0.5
         vram = (4 * data_gb + 0.5) if c.gpu() else 0.0     # quantised matrix + gradients + histograms
-        units, unit_key = rows * pair_factor * max(1, feats) * c.n_estimators, f"gbdt_{c.backend}"
+        key = f"gbdt_{c.backend}" + ("_gpu" if c.gpu() else "")
+        b = fam.get(key)
+        if b and "sec_per_unit" in b:
+            seconds = fits * _gbdt_seconds(b, c.n_estimators, rows * pair_factor, n_num, n_cat)
+            seconds += float(b.get("first_fit_s", 0.0))
+            if f == "mixed_gbdt" and "sec_per_unit" in (fam.get("tfidf_linear") or {}):
+                seconds += fits * fam["tfidf_linear"]["sec_per_unit"] * rows * _text_chars(spec, profile)
     elif f == "linear":
-        ram = rows * pair_factor * _n_tab(spec, c.encoding) * 8 * 3 / 2**30 + 0.5
-        units, unit_key = rows * pair_factor * _n_tab(spec, c.encoding), "linear"
+        n_num, _ = _tab_shape(spec, profile, c.encoding if not pairwise else "onehot", sides)
+        ram = rows * pair_factor * max(1, n_num) * 8 * 3 / 2**30 + 0.5
+        units, unit_key = rows * pair_factor * max(1, n_num), "linear"
     elif f == "tfidf_linear":
-        chars = rows * pair_factor * 200 * max(1, len(spec.text_cols))  # ~200 characters per text cell
+        chars = rows * pair_factor * (_text_chars(spec, profile, [cfg.a]) if pairwise
+                                      else _text_chars(spec, profile))
         ram = 2 * c.max_features * 8 * spec.n_classes / 2**30 + chars * 60 / 2**30 + 0.5
         units, unit_key = chars, "tfidf_linear"
     elif f == "image_cnn":
@@ -527,8 +598,7 @@ def estimate(cfg, spec, hw: dict) -> dict:
         ram = 2.0
     elif f in ("finetune_text", "finetune_image"):
         L, h = _transformer_shape(c.params_m)
-        tokens = c.max_len * (2 if cfg.family == "pairwise" and cfg.mode == "cross" else 1) if f == "finetune_text" \
-            else (c.size // 16) ** 2 + 1
+        tokens = c.max_len * (2 if pairwise and cfg.mode == "cross" else 1) if f == "finetune_text"             else (c.size // 16) ** 2 + 1
         state = c.params_m * 1e6 * 16 / 2**30                                 # fp32 weights, grads, 2 Adam moments
         act_bytes = 34 if c.precision != "fp32" else 68                        # per token per hidden unit per layer
         acts = c.batch_size * pair_factor * tokens * h * L * act_bytes / 2**30
@@ -537,10 +607,9 @@ def estimate(cfg, spec, hw: dict) -> dict:
         vram, ram = 2.0 + rows * _n_tab(spec) * 4 * 16 / 2**30, 2.0
     elif f == "stack":
         ram = 0.5
-    minutes = None
-    if units is not None and unit_key in fam and "sec_per_unit" in fam[unit_key]:
-        fits = 5 + 1
-        minutes = round(fam[unit_key]["sec_per_unit"] * units * fits / 60, 3)
+    if seconds is None and units is not None and unit_key in fam and "sec_per_unit" in fam[unit_key]:
+        seconds = fam[unit_key]["sec_per_unit"] * units * fits
+    minutes = round(seconds / 60, 3) if seconds is not None else None
     return {"vram_gb": round(vram, 3), "ram_gb": round(ram, 3), "minutes": minutes}
 
 
@@ -589,7 +658,7 @@ def _check_switches(cfg, switches: dict) -> None:
 
 
 def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
-          switches: dict | None = None) -> Admitted:
+          switches: dict | None = None, profile: dict | None = None) -> Admitted:
     """Validate a proposed config end to end; raise MenuRejected / HardwareRefused (logged) or return it."""
     try:
         cfg = parse(raw)
@@ -608,7 +677,7 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         except ValueError as e:
             raise MenuRejected("not_built", f"runner refused the config: {e}") from None
         hw = load_hardware() if hw is None else hw
-        est = estimate(cfg, spec, hw)
+        est = estimate(cfg, spec, hw, profile)
         limit = _guard(cfg, est, hw)
     except MenuRejected as e:
         if run_dir is not None:
