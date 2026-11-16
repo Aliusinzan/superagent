@@ -84,3 +84,59 @@ def test_contract_oom_timeout_error(tmp_path):
     r = run_experiment(run, "bad", {"family": "gbdt", "encodng": "x"}, timeout_s=300)
     assert r["status"] == "failed:error" and len(r["attempts"]) == 1
     assert "bad config" in r["error"]["message"]
+
+
+def _wait_gone(pid, timeout):
+    import psutil
+    t = time.time()
+    while time.time() - t < timeout:
+        if not psutil.pid_exists(pid):
+            return True
+        try:
+            if psutil.Process(pid).status() == psutil.STATUS_ZOMBIE:
+                return True
+        except psutil.Error:
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def test_orphan_worker_guards(tmp_path):
+    import json
+    import os
+    import subprocess
+    import sys
+
+    import psutil
+
+    run, plugin = _run_dir(tmp_path)
+    d = run / "exps" / "hang"
+
+    # 1. the parent dies hard -> the worker notices and exits by itself
+    code = (f"from pathlib import Path; from superagent.executor import run_experiment; "
+            f"run_experiment(Path({str(run)!r}), 'hang', {{'family': '_hang', 'plugin': {plugin!r}}}, timeout_s=600)")
+    parent = subprocess.Popen([sys.executable, "-c", code])
+    t = time.time()
+    while not (d / "worker.pid").exists() and time.time() - t < 60:
+        time.sleep(0.5)
+    wpid = int((d / "worker.pid").read_text(encoding="utf-8"))
+    time.sleep(3)
+    # kill only the parent side (the chain from `parent` down to, not including, the worker)
+    parent_tree = {parent.pid} | {c.pid for c in psutil.Process(parent.pid).children(recursive=True)}
+    for p in psutil.Process(wpid).parents():
+        if p.pid in parent_tree:
+            p.kill()
+    assert _wait_gone(wpid, 20), "worker kept running after its parent was killed"
+
+    # 2. a live worker left in the folder (no owner watch) is killed before a new run starts there
+    env = {k: v for k, v in os.environ.items() if k != "SA_OWNER_PID"}
+    (d / "config.json").write_text(json.dumps({"family": "_hang", "plugin": plugin}), encoding="utf-8")
+    stale = subprocess.Popen([sys.executable, "-m", "superagent.executor", str(d)], env=env,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    (d / "worker.pid").write_text(str(stale.pid), encoding="utf-8")
+    time.sleep(3)
+    r = run_experiment(run, "hang", {"family": "gbdt", "name": "floor"}, timeout_s=300)
+    assert r["status"] == "ok", r
+    assert _wait_gone(stale.pid, 5)
+    assert "stale worker" in (d / "log.txt").read_text(encoding="utf-8")
+    assert not (d / "worker.pid").exists()

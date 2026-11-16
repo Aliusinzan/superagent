@@ -209,3 +209,10 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Small fix: "±" printed garbled on the Windows console (cp1252); the summary line now uses "+/-".
 - Full suite: **38 passed**.
 - Pushed `main` (64bb0d9) to origin and gpu2. Status in `PLAN.md` updated; session 3 ends at this module boundary.
+
+### 2026-11-16 21:20 — Session 4: Gate 1 kill/resume through the CLI; orphan-worker fix
+- Real test: `superagent run` on headlines, killed the CLI process (taskkill /F on `superagent.exe`, no /T) 10 s into `floor`. **Bug found:** the executor worker survived as an orphan and kept writing to `exps/floor/`; a resumed run would start a second worker in the same folder.
+- Fix in `executor.py`: (1) the parent passes its PID in `SA_OWNER_PID`; the worker runs a daemon thread that exits (code 4) within ~2 s once that process is gone; (2) the parent records `exps/<id>/worker.pid` while the worker runs (removed after) and `run_experiment` kills any live worker found there before starting (checks the command line holds `superagent.executor` and the exp folder, against PID reuse).
+- Re-test: worker logged "owner process gone, exiting"; none left running. Re-run resumed at `floor` (5 stages skipped) → CV **67.15 ± 0.19**, val 69.57; `verify ok`; `predictions.csv` byte-identical to the session-3 run. **Gate 1 "kill and resume works": passes.**
+- `tests/test_executor.py::test_orphan_worker_guards`: kills the parent chain above a hanging worker → worker gone within 20 s; a stale worker recorded in `worker.pid` is killed before a new run in that folder. Mutation check: with the watch disabled the test fails ("worker kept running").
+- Full suite: **39 passed**.

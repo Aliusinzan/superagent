@@ -12,6 +12,10 @@ and the parent writes exps/<id>/result.json with status ok | failed:oom | failed
 A CUDA out-of-memory error is retried once with the batch halved and gradient accumulation doubled
 (only when the config has `batch_size`); a second OOM is `failed:oom`. A job past its timeout is killed
 together with its child processes.
+
+Orphans: the worker watches the PID of the process that started it (env SA_OWNER_PID) and exits when that
+process dies, so killing the CLI cannot leave a worker writing into exps/<id>/. As a second guard, the parent
+records the worker in exps/<id>/worker.pid and kills any live worker found there before starting a new one.
 """
 from __future__ import annotations
 
@@ -45,6 +49,59 @@ def _kill_tree(proc: subprocess.Popen) -> None:
         proc.kill()
 
 
+def _kill_stale_worker(exp_dir: Path) -> bool:
+    """Kill a worker left running in exp_dir by a dead parent. True if one was killed."""
+    pid_file = exp_dir / "worker.pid"
+    if not pid_file.exists():
+        return False
+    import psutil
+    try:
+        proc = psutil.Process(int(pid_file.read_text(encoding="utf-8").strip()))
+        cmd = " ".join(proc.cmdline())
+    except (ValueError, psutil.Error):
+        pid_file.unlink(missing_ok=True)
+        return False
+    if "superagent.executor" not in cmd or exp_dir.name not in cmd:  # PID reused by something else
+        pid_file.unlink(missing_ok=True)
+        return False
+    procs = [proc] + proc.children(recursive=True)
+    for q in procs:
+        try:
+            q.kill()
+        except psutil.Error:
+            pass
+    psutil.wait_procs(procs, timeout=30)
+    pid_file.unlink(missing_ok=True)
+    return True
+
+
+def _watch_owner() -> None:
+    """Worker side: exit as soon as the owning parent process is gone."""
+    owner = os.environ.get("SA_OWNER_PID")
+    if not owner:
+        return
+    import threading
+
+    import psutil
+    try:
+        proc = psutil.Process(int(owner))
+    except (ValueError, psutil.Error):
+        os._exit(4)
+
+    def loop():
+        while True:
+            try:
+                if not proc.is_running() or proc.status() == psutil.STATUS_ZOMBIE:
+                    break
+            except psutil.Error:
+                break
+            time.sleep(2)
+        print("[worker] owner process gone, exiting", flush=True)
+        os._exit(4)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 3600,
                    oom_retries: int = 1) -> dict:
     """Run one experiment in a subprocess; return (and write) its result.json."""
@@ -52,6 +109,9 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
     exp_dir.mkdir(parents=True, exist_ok=True)
     from .state import atomic_write_json
     config = dict(config)
+    if _kill_stale_worker(exp_dir):
+        with open(exp_dir / "log.txt", "a", encoding="utf-8") as log:
+            log.write("--- killed a stale worker left by a previous parent\n")
     attempts = []
     t0 = time.time()
     for attempt in range(oom_retries + 1):
@@ -75,18 +135,21 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
 
 
 def _spawn(exp_dir: Path, timeout_s: float) -> str:
-    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", SA_OWNER_PID=str(os.getpid()))
     with open(exp_dir / "log.txt", "a", encoding="utf-8") as log:
         log.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
         log.flush()
         proc = subprocess.Popen([sys.executable, "-m", "superagent.executor", str(exp_dir)], stdout=log,
                                 stderr=subprocess.STDOUT, env=env, cwd=str(Path(__file__).resolve().parents[1]))
+        (exp_dir / "worker.pid").write_text(str(proc.pid), encoding="utf-8")
         try:
             code = proc.wait(timeout=timeout_s)
         except subprocess.TimeoutExpired:
             _kill_tree(proc)
             log.write(f"--- killed at timeout {timeout_s}s\n")
             return "failed:timeout"
+        finally:
+            (exp_dir / "worker.pid").unlink(missing_ok=True)
     if code == 0 and (exp_dir / "cv.json").exists():
         return "ok"
     return "failed:oom" if code == EXIT_OOM else "failed:error"
@@ -160,4 +223,5 @@ def worker(exp_dir: Path) -> int:
 
 
 if __name__ == "__main__":
+    _watch_owner()
     sys.exit(worker(Path(sys.argv[1])))
