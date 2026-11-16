@@ -58,6 +58,8 @@ def download() -> dict:
         t0 = time.time()
         try:
             path = snapshot_download(repo_id=repo, allow_patterns=ALLOW)
+            if not any(Path(path).rglob("*.safetensors")):  # some repos ship only pytorch_model.bin
+                path = snapshot_download(repo_id=repo, allow_patterns=ALLOW + ["pytorch_model.bin", "*.pth"])
             size = sum(p.stat().st_size for p in Path(path).rglob("*") if p.is_file())
             out["models"][repo] = {"ok": True, "gb": round(size / 1e9, 3), "s": round(time.time() - t0, 1)}
         except Exception as e:  # keep going; one failed model must not block the rest

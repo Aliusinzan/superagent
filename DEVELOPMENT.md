@@ -111,3 +111,21 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 
 ### 2026-11-16 21:15 — Schedule change from the user
 - Candidate freeze moved from Nov 25 to **Nov 27 (noon)**; the report gets about one day (Nov 28). Gate 2 moves to Nov 24, Tier 3 to Nov 25–26. Evidence runs start from pre-freeze tags on gpu2 and the rented GPU from Nov 25, so only the final released-task runs and the ablation rerun depend on `v1.0`. `PLAN.md` updated.
+
+### 2026-11-16 21:40 — Modules 1.11 state, 1.4 seal (simple), 1.6 structure, 1.7 folds
+- `state.py`: atomic `state.json` (tmp + fsync + `os.replace`), named stages skipped on resume, event list, attempt counter; `append_jsonl` fsyncs every line (ledger safety); `read_jsonl` ignores a torn last line.
+- `seal.py`: writes `run/sealed/test_X.parquet` (target column dropped), `run/data/{train,val}.parquet`, and `manifest.json` with SHA-256 of every task input plus the sealed file; `check_manifest()` re-hashes and lists changes.
+- `structure.py` (five detectors + nested binaries + conflicting duplicates):
+  - Headlines: parallel text pair (length KS 0.008, vocab Jaccard 0.61); antisymmetric (balanced 50.3%); pair components 6,119 groups (plan said 6,148: the difference is lower-casing/whitespace normalisation), largest 9, **0% val overlap**.
+  - Coupon: constant `toCoupon_GEQ5min`; complementary `direction_same`/`direction_opp`; nested `toCoupon_GEQ25min ⊂ toCoupon_GEQ15min` (and a coincidental `GEQ25 ⊂ direction_opp`); **43 conflicting duplicate groups** (matches the plan); 156 duplicate feature rows; 3.65% of val rows seen in train; 5 columns with missing values (only `RestaurantLessThan20` significant, p=0.023).
+  - Bug fixed: row keys failed on missing values with pandas' string dtype → hashed rows with a `<NA>` token.
+  - Design gap found by a synthetic test and fixed: when pairs reuse items heavily, all rows fall into one giant component and grouped folds become impossible. If the largest component exceeds 20% of rows, group by the first pair member instead and record a note about partial leakage via the second member.
+  - Bug fixed: antisymmetry counted self-pairs (A == B) as swapped rows, which can never flip; excluded them, threshold `>= 0.8`.
+- `folds.py`: split-mirroring rule (grouped when val shares < 10% of entities with train, or when there is no val and pair members recur; else stratified), holdout carved first with the same scheme (10%, 15% under 5k rows), repeats with seeds, folds reduced when a class is tiny, `check_contract()` (holdout never in a fold, no row/group on both sides, holdout groups not split), save/load `folds.json` + `folds.npy` (+ `groups.npy`).
+- **K8 passes:** headlines → grouped folds, coupon → stratified folds.
+- Generality test: a renamed + column-reordered copy of a synthetic pair task gives the same structure (1 pair, antisymmetric) and fold scheme (grouped) as the original.
+- Test suite: **24 passed**.
+
+### 2026-11-16 21:45 — Environments and weights
+- gpu2 `uv sync` reported exit 1, but only because PowerShell 5.1 turns uv's stderr progress into an error record; every package installed. Verified: torch 2.11.0+cu128, CUDA on the RTX 3060, **11.79 GB free** (the plan assumed ~10 GB).
+- Main: all 12 weights downloaded (direct to huggingface.co). CLIP came down as 4 MB (config only) because that repo ships `pytorch_model.bin`, not safetensors; `setup_weights.py` now retries with `.bin`/`.pth` when no safetensors file arrived. Re-download and offline verify running.

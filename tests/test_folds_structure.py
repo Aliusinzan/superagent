@@ -1,0 +1,85 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from superagent.folds import HOLDOUT, check_contract, make_folds
+from superagent.structure import detect_structure
+from superagent.task import load_task
+
+SA_DATA = Path(r"C:\sa_data\tasks") if Path(r"C:\sa_data\tasks").exists() else Path(r"D:\sa_data\tasks")
+RNG = np.random.default_rng(1)
+
+
+def test_stratified_contract():
+    y = RNG.integers(0, 3, 1000)
+    plan = make_folds(y, {"entities": {"candidates": []}}, n_repeats=3)
+    assert plan.scheme == "stratified"
+    assert check_contract(plan) == []
+    assert 0.13 < plan.holdout_mask.mean() < 0.16          # under 5k rows -> ~15%
+    big = make_folds(RNG.integers(0, 2, 6000), {"entities": {"candidates": []}})
+    assert 0.09 < big.holdout_mask.mean() < 0.11           # otherwise ~10%
+    assert set(np.unique(plan.fold_of[0])) == {HOLDOUT, 0, 1, 2, 3, 4}
+
+
+def test_grouped_contract():
+    groups = RNG.integers(0, 150, 1200)
+    y = RNG.integers(0, 2, 1200)
+    st = {"entities": {"candidates": [{"kind": "pair_components", "val_row_overlap": 0.0, "recurring_values": 10}],
+                       "groups": groups.tolist()}}
+    plan = make_folds(y, st)
+    assert plan.scheme == "grouped"
+    assert check_contract(plan) == []
+
+
+def test_small_data_holdout_and_rare_class():
+    y = np.array([0] * 200 + [1] * 3)
+    plan = make_folds(y, {"entities": {"candidates": []}})
+    assert plan.n_folds <= 3 and check_contract(plan) == []
+
+
+def _write_pair_task(root: Path, swap_names: bool = False):
+    """Synthetic pair task; entities reused within train, unseen in val."""
+    words = [f"w{i}" for i in range(300)]
+    def items(lo, hi):
+        return [" ".join(RNG.choice(words, 9)) + f" item{i}" for i in range(lo, hi)]
+    tr_items, va_items = items(0, 400), items(400, 500)
+    def pairs(pool, n):
+        a = RNG.choice(pool, n); b = RNG.choice(pool, n)
+        score = lambda s: hash(s) % 1000  # a latent quality per item; label = A beats B
+        return pd.DataFrame({"first": a, "second": b, "win": [int(score(x) > score(y)) for x, y in zip(a, b)]})
+    tr, va, te = pairs(tr_items, 800), pairs(va_items, 100), pairs(va_items, 100).drop(columns="win")
+    if swap_names:
+        ren = {"first": "colX", "second": "colY", "win": "outcome_flag"}
+        tr, va, te = tr.rename(columns=ren)[["colY", "colX", "outcome_flag"]], va.rename(columns=ren), te.rename(columns=ren)
+    root.mkdir(parents=True, exist_ok=True)
+    tr.to_csv(root / "train.csv", index=False); va.to_csv(root / "val.csv", index=False); te.to_csv(root / "test.csv", index=False)
+
+
+def test_pair_routing_is_name_independent(tmp_path):
+    """Generality: a renamed, reordered copy must give the same structure and fold scheme."""
+    _write_pair_task(tmp_path / "orig")
+    _write_pair_task(tmp_path / "disguised", swap_names=True)
+    out = []
+    for d in ["orig", "disguised"]:
+        lt = load_task(tmp_path / d, tmp_path / f"_w{d}")
+        st = detect_structure(lt)
+        plan = make_folds(lt.train["__target__"].to_numpy(), st)
+        out.append((len(st["parallel"]), bool(st["antisymmetry"]["antisymmetric"]), plan.scheme))
+        assert check_contract(plan) == []
+    assert out[0] == out[1] == (1, True, "grouped")
+
+
+@pytest.mark.skipif(not SA_DATA.exists(), reason="sample tasks not on this machine")
+def test_sample_tasks_structure_and_folds():
+    a = load_task(SA_DATA / "headlines_ctr_clean"); sa = detect_structure(a)
+    pa = make_folds(a.train["__target__"].to_numpy(), sa)
+    assert sa["antisymmetry"]["antisymmetric"] and pa.scheme == "grouped" and check_contract(pa) == []   # K8
+    b = load_task(SA_DATA / "in_vehicle_coupon_recommendation"); sb = detect_structure(b)
+    pb = make_folds(b.train["__target__"].to_numpy(), sb)
+    assert pb.scheme == "stratified"                                                                    # K8
+    assert sb["constants"]["constant"] == ["toCoupon_GEQ5min"]
+    assert ["direction_same", "direction_opp"] in sb["constants"]["complementary"]
+    assert sb["entities"]["conflicting_groups"] == 43
+    assert len(sb["missing"]) == 5
