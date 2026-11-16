@@ -8,6 +8,12 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 **Open targets (carry forward every session; mention to the user at session start and end):**
 - **Coupon floor 75.8% ± 1 (Gate 1): currently 74.63% CV. Come back to this.** Gap is training-data size, not the model (pooled train + val = 75.41%). Waiting on the TA's pooling answer; see `BLOCKED.md` for both unblock paths.
 
+**Open questions (raise with the user at session start; carry forward until resolved):**
+- **Pro and Flash model choice (user, needed by Nov 20 for Tier 2A).** Course rule: any Qwen or DeepSeek model released on or before 2026-10-21, any provider or local, priced at official list prices as of that date. Plan defines roles only (`config.yaml` `pro: null`, `flash: null`). Offered: look up candidates with release dates and Oct 21 prices from the official pricing pages, then fill `prices.yaml`.
+- **TA Q1, possibly stricter now.** "SuperAgents may only use Qwen or DeepSeek models" may cover every model, not just the LLM; that reading excludes DINOv2, DeBERTa, CLIP, TabPFN (Qwen3-Embedding stays allowed). Ask the TA. Pretrained families stay off until answered.
+- **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
+- **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q5 (human restart), Q6 rest (quota), Q8 (course GPU), Q9 (exact deadline):** unanswered. Q2 answered (pricing; see `prices.yaml`).
+
 **As of 2026-11-16, end of session 4:**
 - Tier 0 done except: `prices.yaml` (needs the API platform's model list), the TA questions (user), and the 8 practice + 4 reserved datasets (user's choice; reserved archive needs the user's password).
 - Tier 1 done (1.2–1.13). **Gate 1 passed except the coupon target**; tagged `v0.1-floor`. **40 tests pass.**

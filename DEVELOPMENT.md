@@ -245,3 +245,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - TA (Chengwei): use the official Qwen/DeepSeek API prices as of 2026-10-21, not platform prices; quantized models priced as their original model; DeepSeek off-peak prices may be used regardless of call time; cache discounts, promotions and free credits not considered; usage will be spot-checked.
 - Q2 (peak vs off-peak) answered. Q6 partly: local/quantized model tokens priced at the original model's official price; platform model identifiers and quota still open.
 - Changes: `prices.yaml` header (rule text; DeepSeek rows take the off-peak uncached tier); spec section 13 checkboxes annotated; spec 2.2 ledger row "uncached peak prices" → "uncached official prices as of Oct 21, 2026 (DeepSeek off-peak)". No code affected yet (ledger is module 2.2).
+
+### 2026-11-16 22:10 — Course model rule; open questions block
+- Course text: only Qwen or DeepSeek models released on or before 2026-10-21, any API provider or local deployment, official standard prices; RMB 20 per evaluation task in the final report; local models under the same accounting; all calls, tokens and costs logged and submitted; spot checks, deductions for dishonest reporting.
+- The plan fixes roles (Pro, Flash) and the local Qwen3-Embedding-0.6B, not model IDs. Model choice is now the user's (no longer tied to the platform list).
+- `PLAN.md`: new "Open questions" block under Open targets (Pro/Flash choice by Nov 20; Q1 possibly stricter; Q7 partial; remaining TA questions). Spec section 13: Q1 and Q7 annotated.

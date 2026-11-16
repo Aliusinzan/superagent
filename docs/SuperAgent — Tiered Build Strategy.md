@@ -739,7 +739,7 @@ Risks the course GPU adds: the instance may be unavailable when you need it, its
 
 ### For the TA
 
-- [ ] Do pretrained non-LLM models (DeBERTa, DINOv2, CLIP, TabPFN) count as allowed inside the classifier, or is the Qwen and DeepSeek restriction total?
+- [ ] Do pretrained non-LLM models (DeBERTa, DINOv2, CLIP, TabPFN) count as allowed inside the classifier, or is the Qwen and DeepSeek restriction total? **2026-11-16:** course text says "SuperAgents may only use Qwen or DeepSeek models"; may be read as total. Still open.
 - [x] Which price is "official standard" where peak and off-peak rates exist? **Answered 2026-11-16:** official Qwen/DeepSeek API prices as of Oct 21, 2026 (not platform prices); DeepSeek off-peak allowed regardless of call time; no cache discounts, promotions or free credits; usage is spot-checked.
 - [ ] May train and val be pooled for cross-validation and the final refit?
 - [ ] Does LLM annotation of test inputs, after the model is locked, count as using the test set?
@@ -748,7 +748,7 @@ Risks the course GPU adds: the instance may be unavailable when you need it, its
 
 Added in this revision:
 
-- [ ] Does the RMB 20 limit cover repeated runs of the same task, and do ablation or development runs count toward it?
+- [ ] Does the RMB 20 limit cover repeated runs of the same task, and do ablation or development runs count toward it? **Partly answered 2026-11-16:** RMB 20 per evaluation task included in the final report; development/ablation runs still open.
 - [ ] May reported results, and the unseen-task run, be produced on the course-provided GPU?
 - [ ] What is our section's exact submission deadline? The assignment defines it relative to the first class of the final week.
 
