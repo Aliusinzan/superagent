@@ -69,8 +69,11 @@ try {
 
         $out = Join-Path $Logs "$name.out.log"; $err = Join-Path $Logs "$name.err.log"
         $t0 = Get-Date
+        # Each command goes into its own script file: passing it via -Command mangles embedded quotes in PS 5.1.
+        $jobScript = Join-Path $Logs "$name.cmd.ps1"
+        [System.IO.File]::WriteAllText($jobScript, "`$ErrorActionPreference = 'Stop'`r`n" + [string]$job.cmd + "`r`nexit `$LASTEXITCODE`r`n", (New-Object System.Text.UTF8Encoding $true))
         $p = Start-Process -FilePath "powershell.exe" `
-            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", [string]$job.cmd) `
+            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$jobScript`"") `
             -WorkingDirectory $Root -RedirectStandardOutput $out -RedirectStandardError $err `
             -NoNewWindow -PassThru
         $null = $p.Handle   # PS 5.1: cache the handle so ExitCode is readable later

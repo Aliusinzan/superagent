@@ -3,20 +3,24 @@
 Running log of every step taken while building the SuperAgent: what was done, why, and what was found.
 New entries go at the bottom. Updated after every change, however small.
 
-Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and any decisions made.
+Format: `### YYYY-MM-DD HH:MM — title`, with the time taken from the system clock (CST, UTC+8).
+
+Correction (2026-11-16 20:05): entries before this point carried estimated clock times that were wrong (the real clock read 20:03 when the last of them said 21:45). Their times are replaced with "(approx.)"; their order is correct. From here on every timestamp is read from `date`.
+
+Original format line:, then what was done, the outcome, and any decisions made.
 
 ---
 
 ## 2026-11-16 — Tier 0: setup and decisions
 
-### 2026-11-16 19:20 — Read the planning documents
+### 2026-11-16 (approx.) — Read the planning documents
 - Read `docs/AIAA3102 - Final Project - Full Assignment Requirements.md`, `docs/SuperAgent — Architecture & Build Plan.md` (Nov 6) and `docs/SuperAgent — Tiered Build Strategy.md` (Nov 16).
 - Read the two sample task READMEs:
   - Task A (headlines): pairwise text, which of two headlines had higher CTR; train 8,301 / val 940 / test 3,232; metric accuracy.
   - Task B (coupon): 21 categorical columns in `.npy` object arrays, binary accept/decline; train 8,117 / val 2,030 / test 2,537; metric accuracy.
 - Assessment given to the user: Tiers 0–3 achievable; Tier 4 mostly will not be built; Tier 5 ablation matrix should be cut to 5 arms.
 
-### 2026-11-16 19:25 — Machine inventory
+### 2026-11-16 (approx.) — Machine inventory
 | | Main device | Second device (`gpu2`, 10.4.134.60) |
 |---|---|---|
 | GPU | RTX 3070, **16 GB reported** (modified card; standard is 8 GB; real usable figure to come from the benchmark) | RTX 3060 12 GB, ~1.5 GB used at idle |
@@ -27,69 +31,69 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 - SSH from main to `gpu2` works key-based, no prompt.
 - Decision: on `gpu2` the repo and data go on **D:** (`D:\superagent`, `D:\sa_data`) because C: has only 30 GB free.
 
-### 2026-11-16 19:35 — Decision: Python 3.14, not 3.11
+### 2026-11-16 (approx.) — Decision: Python 3.14, not 3.11
 - The course does not specify a Python version. The plan's 3.11 was a conservative guess about wheel availability.
 - Checked with `uv pip compile` for Windows x86_64, binary wheels only: every core package resolves on 3.14 with the same versions as 3.12 (torch 2.15.0 cu128, lightgbm 4.7.0, xgboost 3.4.1, catboost 1.2.10, scikit-learn 1.9.1, transformers 5.23.0, numpy 2.5.5, pyarrow 26.0.1).
 - Decision: use 3.14 on both devices, lock exact versions with uv; code stays compatible with `>=3.11` (no 3.12+ only syntax) and the README says so.
 
-### 2026-11-16 19:40 — Test-label vault
+### 2026-11-16 (approx.) — Test-label vault
 - The user moved the test files to `C:\sa_vault\` (`C_test.npy`, `test.csv`, `y_test.npy`). The project folder no longer holds test labels.
 - Deadline update from the user: submission may be **Nov 29 or 30** (not Dec 3). The schedule in `PLAN.md` is compressed to match.
 
-### 2026-11-16 19:43 — Built the label-free data folder `C:\sa_data\tasks\`
+### 2026-11-16 (approx.) — Built the label-free data folder `C:\sa_data\tasks\`
 - `headlines_ctr_clean/`: README, train.csv, val.csv copied; `test.csv` written by a script that reads the vault copy and keeps only `headline_A`, `headline_B` (label column dropped). The script printed only column names and the row count (3,232); no label values were viewed.
 - `in_vehicle_coupon_recommendation/`: README, info.json, C_train/C_val/y_train/y_val copied; `C_test.npy` copied from the vault (features only, no labels).
 - Shape check of the `.npy` files deferred until the venv exists (system Python has no numpy).
 
-### 2026-11-16 19:45 — Repo created at `C:\superagent`
+### 2026-11-16 (approx.) — Repo created at `C:\superagent`
 - `git init -b main`, `pyproject.toml` (deps: numpy, pandas, scipy, scikit-learn, lightgbm, xgboost, catboost, pyarrow, pydantic, pyyaml, openai, psutil, pillow, torch + torchvision from the PyTorch cu128 index, transformers, timm, sentence-transformers, huggingface_hub; dev: pytest).
 - Package skeleton: `superagent/__init__.py`, placeholder `superagent/cli.py`; folders `tests/`, `jobs/`, `bench/`, `scripts/`.
 - `uv python pin 3.14`; `uv sync --extra dev` started in the background (large torch download).
 - Copied the three planning documents into `docs/`.
 
-### 2026-11-16 19:50 — Started this log
+### 2026-11-16 (approx.) — Started this log
 - The user asked for `DEVELOPMENT.md` to be updated on every change, with every step logged. The rule is also written into `CLAUDE.md`.
 
-### 2026-11-16 19:55 — Rule and plan files
+### 2026-11-16 (approx.) — Rule and plan files
 - `CLAUDE.md`: project rules (log every step here, one module per commit, three-failure rule → `BLOCKED.md`, never open `C:\sa_vault`, no task-name logic, all API calls via `llm.py`, API key from env `SA_LLM_API_KEY`), plus the gpu2 job commands.
 - `PLAN.md`: schedule compressed for a **Nov 29** submission (Gate 1 Nov 19, Gate 2A Nov 21, Gate 2 Nov 23, candidate freeze Nov 25 night, evidence Nov 26–27, report Nov 28, submit Nov 29 18:00). Tier 4 reduced to 4.1 random policy and 4.2 no-diagnostics planner; 4.3–4.7 marked "not built unless time remains". Ablation reduced to arms 0, 1, 3, 6, 8.
 - `BLOCKED.md` (empty), `config.yaml` (budget ¥12/attempt, ¥17/task, 240 min; pretrained families off until the TA answers), `prices.yaml` (template; needs the platform's model list), `.gitignore`.
 
-### 2026-11-16 20:00 — Job runner for gpu2
+### 2026-11-16 (approx.) — Job runner for gpu2
 - `jobs/run_job.ps1` (PowerShell 5.1): reads `jobs/queue.json`, runs jobs in order with per-job stdout/stderr logs in `runs/logs/`, rewrites `runs/status.json` after each job and every 60 s while a job runs (heartbeat), `runs/running.lock` holding the runner PID (a lock whose PID is dead is treated as stale), finished jobs recorded per `queue_id` in `runs/queue_done.json` so restarts skip them.
 - `jobs/queue.json`: Gate 0 dummy queue (print Python + CUDA device; sleep 75 s to exercise the heartbeat).
 
-### 2026-11-16 20:05 — Git transport without GitHub
+### 2026-11-16 (approx.) — Git transport without GitHub
 - `gh` is not installed and no remote exists. Set up a bare repo on gpu2 at `D:\sa_git\superagent.git`; the main device pushes to it (`git push gpu2 main`, remote uses `git receive-pack` / `git upload-pack` because those helpers are not on the Windows OpenSSH PATH), and gpu2 clones/pulls it into `D:\superagent`.
 - Repo-local git identity set (name "Lucky"). First commit `031ec66`.
 - Added `.gitattributes` (LF everywhere, CRLF for `.ps1`, binary for npy/npz/pkl) because the packager's byte-identical check must not depend on line-ending conversion. Commit `906609a`, pushed and cloned on gpu2.
 - Open item: an off-machine backup remote (private GitHub or similar) is still needed; both copies currently sit on the two local machines.
 
-### 2026-11-16 20:08 — gpu2 environment
+### 2026-11-16 (approx.) — gpu2 environment
 - Data copied to `D:\sa_data\tasks` (11 files).
 - User env vars on gpu2: `UV_CACHE_DIR=D:\uv_cache`, `HF_HOME=D:\hf_home` (keeps large caches off the 30 GB C: drive).
 - Scheduled task `sa_job` created (runs `D:\superagent\jobs\run_job.ps1`, interactive session, triggered by `schtasks /run`).
 - `uv sync --extra dev` started on gpu2.
 
-### 2026-11-16 20:12 — Weight caching script
+### 2026-11-16 (approx.) — Weight caching script
 - `scripts/setup_weights.py`: downloads 12 models (bge-small, bge-m3, e5-base-v2, deberta-v3-small/base, Qwen3-Embedding-0.6B, dinov2-small/base, clip-vit-b16, convnext-tiny, resnet50, efficientnet-b2) via `snapshot_download`, falling back to `hf-mirror.com` when huggingface.co is unreachable; `--verify` loads each with `HF_HUB_OFFLINE=1`. Results to `model_cache_status.json` (git-ignored, per host).
 - TabPFN not included yet (optional family, package not installed).
 
-### 2026-11-16 20:25 — Main venv verified
+### 2026-11-16 (approx.) — Main venv verified
 - `uv sync` finished on main. Python 3.14.10, torch **2.11.0+cu128** (the cu128 index's newest build for this platform; PyPI's CPU-only 2.15 is not used), CUDA available on the RTX 3070.
 - `torch.cuda.mem_get_info()`: 16.01 GB free of 17.18 GB. The 16 GB card is real as far as the driver reports; the day-1 benchmark will confirm with a real allocation test.
 - Coupon arrays load: train (8117, 21), val (2030, 21), test (2537, 21), matching `info.json`.
 
-### 2026-11-16 20:27 — requirements.txt
+### 2026-11-16 (approx.) — requirements.txt
 - Exported from `uv.lock` (`uv export --extra dev --no-hashes --no-emit-project`), 317 lines, exact pins.
 - Prepended `--extra-index-url https://download.pytorch.org/whl/cu128` so plain `pip install -r requirements.txt` can find the `+cu128` torch wheels. Re-export must keep this line (to be scripted with the README in Tier 6).
 
-### 2026-11-16 20:27 — Weight caching started on main
+### 2026-11-16 (approx.) — Weight caching started on main
 - `scripts/setup_weights.py` running in the background on main.
 
 ## Tier 1: runnable baseline
 
-### 2026-11-16 20:40 — Module 1.3: metric registry (`superagent/metrics.py`)
+### 2026-11-16 (approx.) — Module 1.3: metric registry (`superagent/metrics.py`)
 - 11 metrics: accuracy, balanced_accuracy, f1 (binary positive class; macro when multiclass), f1_macro, f1_micro, f1_weighted, roc_auc (binary; one-vs-rest macro; renormalised when a fold lacks a class), log_loss, mcc, cohen_kappa, quadratic_kappa.
 - Each carries `needs_proba`, `greater_is_better`, `sign`, and `better(a, b)`, so every later comparison reads the metric's direction (log loss ranks the right way round).
 - Interface: class indices plus an (n, K) probability matrix; binary 1-D probabilities accepted; explicit predictions can be passed (for tuned thresholds).
@@ -97,7 +101,7 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 - `find_metric_in_text()` reads metric phrases out of a README, longest phrase first, so "macro f1" is not double-counted as "f1".
 - Tests `tests/test_metrics.py`: 9 passed (matches scikit-learn for binary and 4-class; 1-D binary proba; single-class fold; multiclass AUC with a missing class; direction; unknown metric; README phrase extraction on both sample READMEs' wording).
 
-### 2026-11-16 21:10 — Module 1.2: task contract (`superagent/task.py`)
+### 2026-11-16 (approx.) — Module 1.2: task contract (`superagent/task.py`)
 - `load_task(task_dir, work_dir) -> LoadedTask(spec, train, val, test)`; frames carry features plus `__target__` (class index); `TaskSpec` serialises to JSON.
 - Split files found by generic name tokens (train/val/valid/dev/test) in file or folder names; label files by tokens (y/label/target). Readers: CSV/TXT (delimiter from the header line; a full sniffer misread text with commas), TSV, Parquet, JSON/JSONL, NPY/NPZ, image class folders, zip (with path-traversal guard).
 - `.npy`/`.npz` loaded with `allow_pickle=True` **only in an isolated subprocess** (`python -I`), converted to parquet; object columns become numeric when fully numeric, else strings.
@@ -109,10 +113,10 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 - Tests `tests/test_task.py` (10): labelled test CSV never yields the target; target inferred from the column absent in test; npy with separate labels and a decoy `y_test.npy` containing an unseen class (proves it is not read); input restriction; image folders; zip; unknown metric fails at minute 0; missing test file; JSON round-trip; sample-task row counts.
 - Fix: pytest's default temp folder is blocked by the sandbox → `addopts = --basetemp=.pytest_tmp` in `pyproject.toml` (git-ignored). Full suite: **19 passed**.
 
-### 2026-11-16 21:15 — Schedule change from the user
+### 2026-11-16 (approx.) — Schedule change from the user
 - Candidate freeze moved from Nov 25 to **Nov 27 (noon)**; the report gets about one day (Nov 28). Gate 2 moves to Nov 24, Tier 3 to Nov 25–26. Evidence runs start from pre-freeze tags on gpu2 and the rented GPU from Nov 25, so only the final released-task runs and the ablation rerun depend on `v1.0`. `PLAN.md` updated.
 
-### 2026-11-16 21:40 — Modules 1.11 state, 1.4 seal (simple), 1.6 structure, 1.7 folds
+### 2026-11-16 (approx.) — Modules 1.11 state, 1.4 seal (simple), 1.6 structure, 1.7 folds
 - `state.py`: atomic `state.json` (tmp + fsync + `os.replace`), named stages skipped on resume, event list, attempt counter; `append_jsonl` fsyncs every line (ledger safety); `read_jsonl` ignores a torn last line.
 - `seal.py`: writes `run/sealed/test_X.parquet` (target column dropped), `run/data/{train,val}.parquet`, and `manifest.json` with SHA-256 of every task input plus the sealed file; `check_manifest()` re-hashes and lists changes.
 - `structure.py` (five detectors + nested binaries + conflicting duplicates):
@@ -126,6 +130,11 @@ Format: `### YYYY-MM-DD HH:MM — title`, then what was done, the outcome, and a
 - Generality test: a renamed + column-reordered copy of a synthetic pair task gives the same structure (1 pair, antisymmetric) and fold scheme (grouped) as the original.
 - Test suite: **24 passed**.
 
-### 2026-11-16 21:45 — Environments and weights
+### 2026-11-16 (approx.) — Environments and weights
 - gpu2 `uv sync` reported exit 1, but only because PowerShell 5.1 turns uv's stderr progress into an error record; every package installed. Verified: torch 2.11.0+cu128, CUDA on the RTX 3060, **11.79 GB free** (the plan assumed ~10 GB).
 - Main: all 12 weights downloaded (direct to huggingface.co). CLIP came down as 4 MB (config only) because that repo ships `pytorch_model.bin`, not safetensors; `setup_weights.py` now retries with `.bin`/`.pth` when no safetensors file arrived. Re-download and offline verify running.
+
+### 2026-11-16 20:03 — GitHub backup, runner quoting fix, clock correction
+- GitHub CLI now available (account Aliusinzan). Created private repo https://github.com/Aliusinzan/superagent as `origin`; pushed `main` (verified with `git ls-remote`). gpu2 bare repo remains the transport for jobs.
+- Gate 0 dummy queue, first try: the runner itself worked (lock, status, per-job logs, moved on after a failure, recorded `exit 1`), but job 1 failed: PowerShell 5.1 mangles double quotes in a command passed through `Start-Process -ArgumentList -Command`. Fix: each job's command is written to `runs/logs/<job>.cmd.ps1` (UTF-8 with BOM, `$ErrorActionPreference='Stop'` first, `exit $LASTEXITCODE` last) and run with `-File`. Queue id bumped to `gate0-dummy-2`.
+- Clock correction: earlier log entries carried estimated times; now marked "(approx.)" (see note at the top). Timestamps now come from `date`.
