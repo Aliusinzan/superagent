@@ -233,3 +233,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Open (noted, not fixed): image predictions use the row index as `id` (rows follow sorted file order and score correctly); a file-name ID would be more robust. Image floor is still `image_hist`; spec 1.8 says frozen DINOv2-S + LR (weights cached).
 - Full suite: **40 passed**.
 - **Gate 1:** clean clone ✅ (both devices), headlines 67.15 ✅, coupon 74.63 ❌ (needs ≥ 74.8; open target, waits on TA), image + mixed practice ✅, kill/resume ✅, tests on both devices ✅. Tagged `v0.1-floor` with the coupon exception in the tag message.
+
+### 2026-11-16 21:44 — Session 4 push and hand-off
+- Commit 739f7cc pushed to origin and gpu2; tag `v0.1-floor` pushed to both. `PLAN.md` status updated (next: DINOv2-S image floor, practice sets on gpu2, coupon pooling if allowed, then Tier 2A). Session 4 ends at this boundary.
