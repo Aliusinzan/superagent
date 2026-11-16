@@ -138,3 +138,9 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - GitHub CLI now available (account Aliusinzan). Created private repo https://github.com/Aliusinzan/superagent as `origin`; pushed `main` (verified with `git ls-remote`). gpu2 bare repo remains the transport for jobs.
 - Gate 0 dummy queue, first try: the runner itself worked (lock, status, per-job logs, moved on after a failure, recorded `exit 1`), but job 1 failed: PowerShell 5.1 mangles double quotes in a command passed through `Start-Process -ArgumentList -Command`. Fix: each job's command is written to `runs/logs/<job>.cmd.ps1` (UTF-8 with BOM, `$ErrorActionPreference='Stop'` first, `exit $LASTEXITCODE` last) and run with `-File`. Queue id bumped to `gate0-dummy-2`.
 - Clock correction: earlier log entries carried estimated times; now marked "(approx.)" (see note at the top). Timestamps now come from `date`.
+
+### 2026-11-16 20:05 — Module 1.5 profiler; Gate 0 checks
+- `profile.py`: per-column facts (text: token percentiles, dup rate, non-ASCII share; numeric: quantiles; categorical: top 8 values with per-value target mean), class balance, duplicate rows, ≤3 samples per class (text, truncated to 200 chars), image size/mode/corrupt stats, leak suspects (normalised mutual information > 0.95, or an ID-like column with MI > 0.5), and a structure digest. Size: headlines ≈ 650 tokens, coupon ≈ 2,130 tokens (budget 2–4k). No leak suspects on either task.
+- Bug fixed: NaN in categorical columns broke the mutual-information call (pandas string dtype keeps NaN through `astype(str)`); missing values now map to a `<NA>` token.
+- Weight cache on main: CLIP re-downloaded with `.bin` weights; **offline verify (HF_HUB_OFFLINE=1): all 12 models load**.
+- gpu2 dummy queue `gate0-dummy-2`: job 1 (Python + CUDA check) exit 0 → `3.14.8`, `cuda True NVIDIA GeForce RTX 3060`. Note: uv picked Python 3.14.8 on gpu2 vs 3.14.10 on main (same minor; locked packages identical).

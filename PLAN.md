@@ -35,7 +35,7 @@ Evidence runs must start from tags before the freeze (gpu2 + rented GPU from Nov
 - [x] 1.2 `task.py` TaskSpec + readers (CSV/TSV/Parquet/JSONL/npy/npz/image folders/zip), README rule parser
 - [x] 1.3 Metric registry, matches scikit-learn
 - [x] 1.4 `seal.py` simple: sealed test features + `manifest.json` hashes
-- [ ] 1.5 `profile.py`
+- [x] 1.5 `profile.py`
 - [x] 1.6 `structure.py`, first five detectors
 - [x] 1.7 `folds.py` split-mirroring + holdout + data-split contract test
 - [ ] 1.8 `floor/` tabular, text, pair, image (non-pretrained fallback first), mixed
