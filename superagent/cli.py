@@ -194,7 +194,7 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     from .seal import seal
     from .state import State, atomic_write_json
     from .structure import detect_structure
-    from .task import TARGET_COL, TaskSpec, load_task, validate_contract
+    from .task import TARGET_COL, TaskSpec, validate_contract
 
     st = State.load_or_new(run_dir)
     prev = st.get("task_dir")
@@ -221,7 +221,12 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
 
     def lt():  # loaded lazily: a resumed run only reloads when a stage still needs the raw task
         if "lt" not in cache:
-            cache["lt"] = load_task(task_dir, work_dir=run_dir / "work")
+            from .loadgen import load_or_synthesize
+            factory = None  # loader synthesis (3.3): LLM runs only, when the built-in reader fails or guesses
+            if strategy == "hybrid+" and (cfg.get("loader") or {}).get("synthesis", True):
+                def factory():
+                    return build_llm(cfg, task_dir, run_dir, f"{run_dir.name}-a{st.get('attempts')}")
+            cache["lt"] = load_or_synthesize(task_dir, run_dir, factory, log=_log)
         return cache["lt"]
 
     def spec() -> TaskSpec:

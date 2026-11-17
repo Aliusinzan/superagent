@@ -1,6 +1,6 @@
 """Codegen escape hatch (module 3.2): the LLM writes ONE function of an allowed signature.
 
-Kinds (the `load` kind is loader synthesis, module 3.3, and is not handled here):
+Kinds (the `load` kind is loader synthesis, module 3.3, in loadgen.py; it reuses these gates with its own policy):
     make_features(df: pd.DataFrame) -> pd.DataFrame
         New columns only, one output row per input row, same order. Each row is computed from that row alone
         (checked: the function on the whole sample must equal the function on its two halves), so it needs no
@@ -88,10 +88,18 @@ class CodegenRejected(Exception):
 
 # ----------------------------------------------------------------------------- gates 1-2: static checks
 
-def static_check(source: str, kind: str) -> None:
-    """Gates 1 (ast) and 2 (imports). Raises CodegenRejected; the code never runs here."""
-    if kind not in KINDS:
-        raise CodegenRejected("ast", f"unknown kind {kind!r}; allowed: {list(KINDS)}")
+def static_check(source: str, kind: str, policy: dict | None = None) -> None:
+    """Gates 1 (ast) and 2 (imports). Raises CodegenRejected; the code never runs here.
+
+    `policy` (loader synthesis, loadgen.py) replaces the kind's signature and the allow/deny lists:
+    {"signature", "n_args", "imports", "names", "attrs", "prefixes"}."""
+    if policy is None:
+        if kind not in KINDS:
+            raise CodegenRejected("ast", f"unknown kind {kind!r}; allowed: {list(KINDS)}")
+        policy = {"signature": SIGNATURES[kind], "n_args": ARGS[kind], "imports": ALLOWED_IMPORTS,
+                  "names": FORBIDDEN_NAMES, "attrs": FORBIDDEN_ATTRS, "prefixes": FORBIDDEN_ATTR_PREFIXES}
+    signature, imports = policy["signature"], policy["imports"]
+    names, attrs, prefixes = policy["names"], policy["attrs"], tuple(policy["prefixes"])
     try:
         tree = ast.parse(source)
     except SyntaxError as e:
@@ -109,47 +117,53 @@ def static_check(source: str, kind: str) -> None:
         raise CodegenRejected("ast", f"line {node.lineno}: only imports, constants and function definitions "
                                      f"are allowed at top level, not {type(node).__name__}")
     if found is None:
-        raise CodegenRejected("ast", f"no top-level function `{kind}`; required: {SIGNATURES[kind]}")
+        raise CodegenRejected("ast", f"no top-level function `{kind}`; required: {signature}")
     n_args = len(found.args.posonlyargs) + len(found.args.args)
-    if n_args != ARGS[kind] or found.args.vararg or found.args.kwarg:
-        raise CodegenRejected("ast", f"`{kind}` must take exactly {ARGS[kind]} positional argument(s): "
-                                     f"{SIGNATURES[kind]}")
+    if n_args != policy["n_args"] or found.args.vararg or found.args.kwarg:
+        raise CodegenRejected("ast", f"`{kind}` must take exactly {policy['n_args']} positional argument(s): "
+                                     f"{signature}")
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             if isinstance(node, ast.ImportFrom) and node.level:
                 raise CodegenRejected("imports", f"line {node.lineno}: relative imports are not allowed")
             mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             for m in mods:
-                if m.split(".")[0] not in ALLOWED_IMPORTS:
+                if m.split(".")[0] not in imports:
                     raise CodegenRejected("imports", f"line {node.lineno}: import of {m!r} is not allowed; "
-                                                     f"allowed: {sorted(ALLOWED_IMPORTS)}")
-        elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
+                                                     f"allowed: {sorted(imports)}")
+        elif isinstance(node, ast.Name) and node.id in names:
             raise CodegenRejected("ast", f"line {node.lineno}: name {node.id!r} is not allowed")
         elif isinstance(node, ast.Attribute):
             a = node.attr
-            if a in FORBIDDEN_ATTRS or a.startswith(FORBIDDEN_ATTR_PREFIXES):
+            if a in attrs or a.startswith(prefixes):
                 raise CodegenRejected("ast", f"line {node.lineno}: attribute {a!r} is not allowed "
                                              "(file I/O, private or dunder access)")
         elif isinstance(node, (ast.Global, ast.Nonlocal, ast.AsyncFunctionDef, ast.Await, ast.ClassDef)):
             raise CodegenRejected("ast", f"line {node.lineno}: {type(node).__name__} is not allowed")
 
 
-def _guarded_import(name, globals=None, locals=None, fromlist=(), level=0):  # noqa: A002
-    if level or name.split(".")[0] not in ALLOWED_IMPORTS:
-        raise ImportError(f"import of {name!r} is not allowed in generated code")
-    return __import__(name, globals, locals, fromlist, level)
+def _import_guard(allowed: frozenset):
+    def _guarded_import(name, globals=None, locals=None, fromlist=(), level=0):  # noqa: A002
+        if level or name.split(".")[0] not in allowed:
+            raise ImportError(f"import of {name!r} is not allowed in generated code")
+        return __import__(name, globals, locals, fromlist, level)
+    return _guarded_import
 
 
-def _safe_builtins() -> dict:
-    b = {k: v for k, v in vars(builtins).items() if k not in FORBIDDEN_NAMES}
-    b["__import__"] = _guarded_import
+_guarded_import = _import_guard(ALLOWED_IMPORTS)
+
+
+def _safe_builtins(names: frozenset = FORBIDDEN_NAMES, imports: frozenset = ALLOWED_IMPORTS) -> dict:
+    b = {k: v for k, v in vars(builtins).items() if k not in names}
+    b["__import__"] = _guarded_import if imports is ALLOWED_IMPORTS else _import_guard(imports)
     return b
 
 
-def compile_function(source: str, kind: str):
+def compile_function(source: str, kind: str, policy: dict | None = None):
     """Static checks, then exec in a namespace with restricted builtins; return the function."""
-    static_check(source, kind)
-    ns: dict = {"__builtins__": _safe_builtins(), "__name__": "sa_generated"}
+    static_check(source, kind, policy)
+    b = _safe_builtins() if policy is None else _safe_builtins(policy["names"], policy["imports"])
+    ns: dict = {"__builtins__": b, "__name__": "sa_generated"}
     exec(compile(source, "<generated>", "exec"), ns)  # noqa: S102 - gated source (static_check) only
     fn = ns.get(kind)
     if not callable(fn):
