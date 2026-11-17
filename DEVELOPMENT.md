@@ -531,3 +531,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Real runs under the sandbox (`--strategy ladder --budget-min 30`): headlines exit 0, verify ok, `8E27FF4BCD179009` (unchanged); coupon exit 0, verify ok, `8E1BF5D7041C4CAE` (unchanged). Worker report: sandbox copy, job object, cap 23.92 GB, peak ~1.05 GB, guard on, firewall off.
 - Beans practice floor (`image_cnn` on GPU): first try failed on my wrong path (`C:\sa_data\practice\<task>`; correct is `C:\sa_data\practice\tasks\<task>`); rerun exit 0, verify ok, CV 89.84 (same as session 5), peak 4.6 GB under the cap: CUDA works inside the Job Object.
 - 3.1 acceptance: 40 GB allocation stopped, socket fails, no stray processes after a timeout, worker cwd has neither vault nor test features. Firewall layer built; installing its rule needs an elevated `scripts/sandbox_firewall.ps1` run by the user (main and gpu2), then `tests/test_sandbox.py::test_firewall_alone_blocks_the_sandbox_interpreter` runs instead of skipping. 3.2 codegen is now unblocked by its prerequisite.
+
+### 2026-11-17 — 3.1 committed and pushed
+- Commit d6914af pushed to origin and gpu2; gpu2 pulled (at d6914af). No gpu2 nightly (not a gate). Session 16 ends at the 3.1 boundary. Next: S13 rest if API details arrive, else P4 offline.
