@@ -436,3 +436,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Real-task check `scripts/s12_acceptance.py` (scratch copy, scripted stub): first try on runs/cli_in_vehicle_coupon_recommendation (session 5 run) had no ordinal hints in structure.json, so the "ops" arm was the floor config again (found the duplicate bug). Fresh `superagent run` -> runs/s12_coupon (floor CV 74.63, predictions `8E1BF5D7041C4CAE`, unchanged). Planner: floor + detector ordinals CV 74.87, gain +0.23, gate lower -0.0001 -> inconclusive; linear C=0.001 63.16 -> refuted; stop after 2 stop answers; 4 calls, CNY 0.0768 at test prices; max prompt 11.4k chars; pass (criterion: one refuted, one confirmed-or-inconclusive). The confirmed branch is shown by the synthetic test.
 - **Full suite: 236 passed** (2.9 min).
 - Not yet: wiring into `superagent run` and live calls (S13); final selection (pick_final + holdout_check) after the loop is the S13 wiring step.
+
+### 2026-11-17 — S12 pushed; session 12 ends at the S12 boundary
+- Commit 7ea4a41 pushed to origin and gpu2; gpu2 pulled. No gpu2 nightly (not a gate). Next session: S13 (connect the API), blocked on the user's Pro/Flash choice and API base URL/key.
