@@ -178,6 +178,10 @@ def check(run_dir: Path, *, stale_s: float = STALE_S, now: float | None = None, 
             uninstall(run_dir, w["schedule"])
         return {"action": "finished"}
     alive, hb = heartbeat_alive(run_dir, stale_s, now)
+    if hb is not None and hb.get("status") == "fatal":  # e.g. unknown metric: a restart would fail the same way
+        if w.get("schedule"):
+            uninstall(run_dir, w["schedule"])
+        return {"action": "fatal", "reason": "the run stopped on an input error; not restarted"}
     if alive:
         return {"action": "alive", "pid": hb["pid"], "age_s": round(now - float(hb["ts"]), 1)}
     # a process we started a moment ago may not have written its first heartbeat yet

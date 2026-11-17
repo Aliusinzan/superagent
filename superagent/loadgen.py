@@ -45,6 +45,7 @@ import numpy as np
 import pandas as pd
 
 from . import codegen as CG
+from .metrics import UnknownMetricError
 from .task import (IMAGE_EXT, TARGET_COL, TABLE_EXT, LoadedTask, TaskContractError, _extract_zips, _finish,
                    _inputs_from_readme, _is_label_file, _read_meta_json, _read_readme, _read_table, _split_of,
                    load_task)
@@ -565,7 +566,9 @@ def load_or_synthesize(task_dir: Path, run_dir: Path, llm_factory=None, log=None
             return builtin
         reason = "the built-in reader loaded the folder but had to guess the label column: " + doubtful[0]
         err: Exception | None = None
-    except Exception as e:  # noqa: BLE001 - any reader failure is a reason to try synthesis
+    except UnknownMetricError:
+        raise  # the task names a metric we cannot compute: a loader cannot fix that (fault case 12)
+    except Exception as e:  # noqa: BLE001 - any other reader failure is a reason to try synthesis
         err = e
         reason = f"the built-in reader failed: {type(e).__name__}: {str(e)[:800]}"
     if llm_factory is None:

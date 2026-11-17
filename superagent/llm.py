@@ -41,7 +41,13 @@ API_KEY_ENV = "SA_LLM_API_KEY"
 
 
 class LLMError(RuntimeError):
-    """The API refused or kept failing after the retries."""
+    """The API refused or kept failing after the retries. `transient` is True when every attempt failed with a
+    retryable error (connection, timeout, 429, 5xx): the API may come back, so a caller may try again later.
+    False for a refusal (401/403, bad request) or a missing key/URL."""
+
+    def __init__(self, msg: str, transient: bool = False):
+        super().__init__(msg)
+        self.transient = bool(transient)
 
 
 def cache_key(role: str, model: str, messages: list[dict]) -> str:
@@ -217,7 +223,7 @@ class LLMClient:
             })
             res.model = model
             return text
-        raise LLMError(f"{type(last).__name__}: {last}") from last
+        raise LLMError(f"{type(last).__name__}: {last}", transient=self._retryable(last)) from last
 
     # ---- public -------------------------------------------------------------------------
     def chat(self, role: str, messages: list[dict], *, max_tokens: int = 1024,

@@ -43,6 +43,14 @@ class CliError(RuntimeError):
     pass
 
 
+def _fatal_errors() -> tuple:
+    from .metrics import UnknownMetricError
+    return (UnknownMetricError,)
+
+
+FATAL_ERRORS = _fatal_errors()  # deterministic input errors: stop at minute 0, no restart
+
+
 def _log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -119,6 +127,17 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["random"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
         return out
 
+    def ladder() -> None:
+        try:
+            pl = ladder_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
+                                t_start=t_start, timeout_s=timeout_s)
+            pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
+            s = pl.run()
+            out["ladder"] = brief(s)
+            out["incumbent"] = s["incumbent"]
+        except Exception as e:  # noqa: BLE001
+            out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+
     use_ladder = strategy == "ladder"
     if strategy == "hybrid+":
         try:
@@ -126,32 +145,64 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
         except Exception as e:  # noqa: BLE001 - a broken LLM setup must not stop the run
             client, reason = None, f"{type(e).__name__}: {str(e)[:300]}"
         out["llm"] = {"available": client is not None, "reason": reason,
-                      "ledger": str(client.ledger.path) if client is not None else None}
+                      "ledger": str(client.ledger.path) if client is not None else None, "outages": 0}
         if client is None:
             _log(f"search: LLM unavailable ({reason}); default ladder instead")
             use_ladder = True
         else:
-            try:
-                s = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min, t_start=t_start,
-                            timeout_s=timeout_s, diagnostics=diagnostics).run()
-                out["planner"] = brief(s)
-                out["incumbent"] = s["incumbent"]
-                if s.get("llm_error"):
+            # An outage (every retry failed with a retryable error) is not the end of the LLM: the ladder runs
+            # meanwhile and the planner is asked again after `llm.outage_retry_min`, while time remains.
+            # A refusal (revoked key, 401/403) ends the LLM for this run.
+            from .planner import TIME_FRACTION
+            retry_s = 60.0 * float((cfg.get("llm") or {}).get("outage_retry_min", 5))
+            while True:
+                try:
+                    pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
+                                 t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics)
+                    pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
+                    s = pl.run()
+                    out["planner"] = brief(s)
+                    out["incumbent"] = s["incumbent"]
+                except Exception as e:  # noqa: BLE001
+                    out["planner"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+                    _log(f"search: planner failed ({out['planner']['error'][:120]}); default ladder continues")
+                    use_ladder = True
+                    break
+                if not s.get("llm_error"):
+                    break
+                if not s.get("llm_transient"):
                     _log(f"search: LLM failed ({s['llm_error'][:120]}); default ladder continues")
                     use_ladder = True
-            except Exception as e:  # noqa: BLE001
-                out["planner"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
-                _log(f"search: planner failed ({out['planner']['error'][:120]}); default ladder continues")
-                use_ladder = True
+                    break
+                out["llm"]["outages"] += 1
+                t_fail = time.time()
+                _log(f"search: LLM outage {out['llm']['outages']} ({s['llm_error'][:120]}); "
+                     f"default ladder runs meanwhile, LLM retried in {retry_s / 60:g} min")
+                ladder()
+                wait = max(0.0, retry_s - (time.time() - t_fail))
+                left = TIME_FRACTION * budget_min * 60 - (time.time() - t_start)
+                if left <= wait + 60:
+                    _log("search: no time left to retry the LLM after the outage; ladder result stands")
+                    break
+                time.sleep(wait)
+                _log("search: retrying the LLM after the outage")
     if use_ladder:
-        try:
-            s = ladder_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
-                               t_start=t_start, timeout_s=timeout_s).run()
-            out["ladder"] = brief(s)
-            out["incumbent"] = s["incumbent"]
-        except Exception as e:  # noqa: BLE001
-            out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+        ladder()
     return out
+
+
+def _better_exp(run_dir: Path, a: str, b: str) -> str:
+    """The better of two finished experiments by CV mean (a on a tie or when either score is missing). Keeps the
+    planner's and the ladder's incumbents consistent when the search switches between them."""
+    if a == b:
+        return a
+    try:
+        from .metrics import get_metric
+        cv = {e: json.loads((Path(run_dir) / "exps" / e / "cv.json").read_text(encoding="utf-8")) for e in (a, b)}
+        m = get_metric(cv[a]["metric"])
+        return b if m.better(float(cv[b]["mean"]), float(cv[a]["mean"])) else a
+    except Exception:  # noqa: BLE001
+        return a
 
 
 def _package_current(st) -> bool:
@@ -177,6 +228,12 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
     hb = Heartbeat(run_dir).start()
     try:
         out = _run(task_dir, run_dir, timeout_min, strategy, budget_min, diagnostics)
+    except FATAL_ERRORS as e:
+        # the same input fails the same way again: the watchdog must not restart it (heartbeat status "fatal")
+        from .state import State
+        State.load_or_new(run_dir).event("fatal", error=f"{type(e).__name__}: {str(e)[:500]}")
+        hb.stop("fatal")
+        raise
     except BaseException:
         hb.stop("failed")
         raise
@@ -268,8 +325,14 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         return F.save(plan, run_dir)
 
     def s_floor():
+        from .executor import family_param
         cfg = route_floor(spec(), structure())
         res = run_experiment(run_dir, FLOOR_EXP, cfg, timeout_s=timeout_min * 60)
+        if res["status"] == "failed:oom" and family_param(cfg["family"], "device") is not None:
+            # the floor is the run's safety net: out of GPU memory even at half batch -> once more on the CPU
+            _log("floor: out of GPU memory at half batch too; floor re-run on the CPU")
+            st.event("floor_cpu_fallback", status=res["status"])
+            res = run_experiment(run_dir, FLOOR_EXP, {**res["config"], "device": "cpu"}, timeout_s=timeout_min * 60)
         if res["status"] != "ok":
             err = (res.get("error") or {}).get("message", "")
             raise CliError(f"floor experiment {res['status']}: {err[:500]}")

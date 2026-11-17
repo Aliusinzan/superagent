@@ -198,6 +198,7 @@ class Planner:
         self.exp_prefix, self.hyp_prefix = exp_prefix, hyp_prefix
         self.subdir = subdir
         self.llm_error: str | None = None
+        self.llm_transient = False  # the error was an outage (retryable), not a refusal: the caller may retry
         self.stopped: str | None = None
         self.dir.mkdir(parents=True, exist_ok=True)
         self.llm = llm
@@ -420,6 +421,7 @@ class Planner:
                 return None
             except Exception as e:  # noqa: BLE001 - API down, revoked key, ...: end the loop cleanly (3.6)
                 self.llm_error = f"{type(e).__name__}: {str(e)[:300]}"
+                self.llm_transient = bool(getattr(e, "transient", False))
                 self.stopped = f"llm error: {self.llm_error}"
                 return None
             props.append({"slot": slot, "parsed": res.parsed, "skipped": res.skipped, "replay": res.replay,
@@ -559,11 +561,11 @@ class Planner:
             return res, {"kind": cg["kind"], "attempts": 0, "final_stage": "error", "accepted": False, "error": msg}
 
     def run(self) -> dict:
-        self.stopped = None
+        self.stopped, self.llm_error, self.llm_transient = None, None, False
         while self.step() is not None:
             pass
         out = {"incumbent": self.incumbent, "rounds": self.round, "stop_reason": self.stopped,
-               "llm_error": self.llm_error,
+               "llm_error": self.llm_error, "llm_transient": self.llm_transient,
                "hypotheses": [h for h in hypotheses(self.run_dir)
                               if str(h.get("exp_id", "")).startswith(self.exp_prefix)],
                "minutes_used": round(self.minutes_used(), 2)}

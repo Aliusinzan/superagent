@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .metrics import find_metric_in_text, get_metric
+from .metrics import UnknownMetricError, find_metric_in_text, get_metric, known_metrics
 
 TABLE_EXT = {".csv", ".tsv", ".txt", ".parquet", ".pq", ".jsonl", ".json", ".npy", ".npz"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp"}
@@ -286,12 +286,37 @@ def _inputs_from_readme(text: str, columns: list[str]) -> list[str] | None:
     return None
 
 
+# phrases that state a metric by name: "metric: X", "evaluation metric is X", "evaluated by the X score"
+_NAMED_METRIC = (
+    re.compile(r"\bmetric\s*(?:is|:|=)\s*(?:the\s+)?([^\n.;,()]{2,60})", re.I),
+    re.compile(r"\b(?:evaluated|scored|measured|judged|ranked|assessed)\s+(?:by|using|with|on|via)\s+(?:the\s+)?"
+               r"([^\n.;,()]{1,50}?\s(?:score|metric|coefficient|index|loss|error|statistic))\b", re.I),
+)
+
+
+def _named_metric(readme: str) -> str | None:
+    """The metric phrase a README states explicitly, when it holds no known metric (None otherwise)."""
+    text = re.sub(r"[*_`]", " ", readme)
+    for pat in _NAMED_METRIC:
+        for m in pat.finditer(text):
+            phrase = m.group(1).strip(" \t'\"")
+            if phrase and not find_metric_in_text(phrase):
+                return phrase
+    return None
+
+
 def _metric_from_text(readme: str, meta: dict, warnings: list[str]) -> str:
     for k in ("metric", "eval_metric", "evaluation_metric", "scoring"):
         if k in meta and isinstance(meta[k], str):
             return get_metric(meta[k]).name
     found = find_metric_in_text(readme)
     if not found:
+        named = _named_metric(readme)
+        if named:  # the README names a metric we cannot compute: stop at minute 0 (fault case 12)
+            raise UnknownMetricError(
+                f"the task description names the metric {named!r}, which is not in the registry "
+                f"(known: {known_metrics()}). The run stops here (minute 0) rather than optimising "
+                "the wrong objective.")
         warnings.append("no metric named in task description; defaulting to accuracy")
         return "accuracy"
     if len(found) > 1:

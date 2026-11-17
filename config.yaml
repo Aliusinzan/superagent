@@ -47,6 +47,7 @@ loader:
 llm:
   api_key_env: SA_LLM_API_KEY
   base_url_env: SA_LLM_BASE_URL
+  outage_retry_min: 5        # API outage (retries exhausted on 5xx/timeouts): ladder meanwhile, planner retried after this
   models:                    # filled in at Tier 2A once the platform's model list is known
     flash: null
     pro: null

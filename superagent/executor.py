@@ -9,8 +9,8 @@ Runner contract (every family): exps/<id>/ holds
     config.json, oof.npy, test_pred.npy, cv.json, log.txt, model.pkl   (or error.json on failure)
 and the parent writes exps/<id>/result.json with status ok | failed:oom | failed:timeout | failed:error.
 
-A CUDA out-of-memory error is retried once with the batch halved and gradient accumulation doubled
-(only when the config has `batch_size`); a second OOM is `failed:oom`. A job past its timeout is killed
+A CUDA out-of-memory error is retried once with the batch halved (and gradient accumulation doubled for families
+that train with it); only when the config has `batch_size`; a second OOM is `failed:oom`. Both are logged. A job past its timeout is killed
 together with every process it started.
 
 Limits (module 3.1, `sandbox.py`): the worker runs in its experiment folder, under a Job Object memory cap
@@ -122,12 +122,15 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
         for f in ("error.json", "cv.json"):
             (exp_dir / f).unlink(missing_ok=True)
         atomic_write_json(exp_dir / "config.json", config)
-        status, sandbox = _spawn(exp_dir, timeout_s, mem_cap_gb)
+        status, sandbox = _spawn(exp_dir, timeout_s, mem_cap_gb, attempt)
         attempts.append({"attempt": attempt, "status": status, "config": config})
-        if status != "failed:oom" or "batch_size" not in config or attempt == oom_retries:
+        if status != "failed:oom" or family_param(config.get("family"), "batch_size", config) is None                 or attempt == oom_retries:
+            if status == "failed:oom":
+                print(f"[executor] {exp_id}: CUDA out of memory at batch {config.get('batch_size')}; "
+                      f"failed:oom after {attempt + 1} attempt(s), the run continues", flush=True)
             break
-        config["batch_size"] = max(1, int(config["batch_size"]) // 2)
-        config["grad_accum"] = int(config.get("grad_accum", 1)) * 2
+        config = _halved(config)
+        print(f"[executor] {exp_id}: CUDA out of memory; retry with batch {config['batch_size']}", flush=True)
     result = {"exp_id": exp_id, "status": status, "minutes": round((time.time() - t0) / 60, 3),
               "attempts": attempts, "config": config, "sandbox": sandbox}
     if status == "ok":
@@ -138,9 +141,44 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
     return result
 
 
-def _spawn(exp_dir: Path, timeout_s: float, mem_cap_gb: float | None = None) -> tuple[str, dict]:
+_NO_DEFAULT = object()
+
+
+def family_param(family: str | None, name: str, config: dict | None = None):
+    """The value of runner parameter `name` for a config: the config's own value, else the family's default.
+    None when the family does not take the parameter (or is unknown to this process, e.g. a test plugin, and the
+    config does not set it). `_NO_DEFAULT` when it is taken but has no default."""
+    import inspect
+
+    from .pipelines import FAMILIES
+    if config is not None and name in config:
+        return config[name]
+    cls = FAMILIES.get(family)
+    try:
+        p = inspect.signature(cls.__init__).parameters.get(name) if cls is not None else None
+    except (TypeError, ValueError):
+        p = None
+    if p is None:
+        return None
+    return _NO_DEFAULT if p.default is inspect.Parameter.empty else p.default
+
+
+def _halved(config: dict) -> dict:
+    """The OOM retry config: half the batch (the config's, else the family's default); gradient accumulation doubled
+    only for a family that takes it (frozen-encoder families only embed in batches: a smaller batch is the fix)."""
+    fam = config.get("family")
+    out = dict(config)
+    out["batch_size"] = max(1, int(family_param(fam, "batch_size", config)) // 2)
+    from .pipelines import FAMILIES
+    # a family only the worker knows (plugin) keeps the old rule: accumulation doubled
+    if fam not in FAMILIES or family_param(fam, "grad_accum", config) is not None:
+        out["grad_accum"] = int(config.get("grad_accum", 1)) * 2
+    return out
+
+
+def _spawn(exp_dir: Path, timeout_s: float, mem_cap_gb: float | None = None, attempt: int = 0) -> tuple[str, dict]:
     from .sandbox import Sandbox
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", SA_OWNER_PID=str(os.getpid()))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", SA_OWNER_PID=str(os.getpid()), SA_EXP_ATTEMPT=str(attempt))
     box = Sandbox(mem_cap_gb=mem_cap_gb)
     with open(exp_dir / "log.txt", "a", encoding="utf-8") as log:
         log.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
@@ -181,6 +219,31 @@ def _load_plugin(ref: str) -> None:
         importlib.import_module(ref)
 
 
+FAULT_ENV = "SA_FAULT_INJECT"
+
+
+class InjectedOutOfMemoryError(RuntimeError):
+    """Raised only by the fault suite's hook below (case 10); classified like torch's CUDA OOM."""
+
+
+def _inject_faults(exp_id: str, config: dict) -> None:
+    """Fault-suite hook (`faults/suite.py`, case 10). Inert unless env SA_FAULT_INJECT is set, which only the
+    suite does. JSON: {"oom_first": [exp-id patterns], "oom_always": [patterns]}: the matching worker raises a
+    CUDA out-of-memory error, on its first attempt only (oom_first) or on every attempt (oom_always)."""
+    raw = os.environ.get(FAULT_ENV)
+    if not raw:
+        return
+    import fnmatch
+    spec = json.loads(raw)
+    first = os.environ.get("SA_EXP_ATTEMPT", "0") == "0"
+
+    def hit(key: str) -> bool:
+        return any(fnmatch.fnmatchcase(exp_id, pat) for pat in spec.get(key, []))
+    on_gpu = str(config.get("device", "auto")) != "cpu"  # a CUDA error cannot happen on the CPU
+    if on_gpu and (hit("oom_always") or (first and hit("oom_first"))):
+        raise InjectedOutOfMemoryError("CUDA out of memory (injected by the fault suite, SA_FAULT_INJECT)")
+
+
 def worker(exp_dir: Path) -> int:
     import pandas as pd
 
@@ -201,6 +264,7 @@ def worker(exp_dir: Path) -> int:
         if config.get("plugin"):
             _load_plugin(config["plugin"])
         cfg = {k: v for k, v in config.items() if k not in _META_KEYS}
+        _inject_faults(exp_dir.name, config)
         spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
         train = pd.read_parquet(run_dir / "data" / "train.parquet")
         vp = run_dir / "data" / "val.parquet"
