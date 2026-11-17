@@ -480,3 +480,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - **Full suite: 254 passed** (4.9 min).
 - Real-task check (`superagent run C:\sa_data\tasks\headlines_ctr_clean --out runs/s14_headlines --strategy ladder` through `python -m superagent`; driver in the session scratchpad): killed with its worker at 90 s while ladder experiment l02 ran -> `superagent watchdog runs/s14_headlines` -> `restarted` (process gone) -> run finished; second watchdog call `finished`. attempts 2, stage_runs all 1 except search 2; hl01-hl04 one open + one close each (all refuted, as in S13a); floor packaged, predictions `8E27FF4BCD179009` (unchanged); `verify ok (floor; no LLM calls)`.
 - PLAN.md: S17 marked done (3.6 in S13a, 3.7 + 3.5 here); next session 4.1 + 4.2 or 3.1 offline, or S13 rest if the API details arrive.
+
+### 2026-11-17 — S14a pushed; session 14 ends at the S14a boundary
+- Commit 5764d1e pushed to origin and gpu2; gpu2 pulled (at 5764d1e). No gpu2 nightly (not a gate). Next session: S13 rest if the API details have arrived, else 4.1 + 4.2 or 3.1 offline.
