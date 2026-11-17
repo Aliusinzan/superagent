@@ -69,7 +69,8 @@ def test_valid_gbdt_maps_to_runner(no_compute):
     ({"family": "pairwise", "a": "t1", "b": "t2", "text_repr": "stats", "base": {"family": "tfidf_linear"}},
      "schema", "text_repr stats"),
     ({"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": None}, "schema", "both are null"),
-    ({"family": "gbdt", "feature_ops": [{"op": "cross", "cols": ["num", "cat"]}]}, "not_built", "feature_ops"),
+    ({"family": "pairwise", "mode": "siamese", "a": "num", "b": "cat", "base": {"family": "linear"},
+      "feature_ops": [{"op": "cross", "cols": ["num", "cat"]}]}, "data", "tabular family"),
 ])
 def test_invalid_rejected_before_compute(raw, stage, text, tmp_path, no_compute):
     with pytest.raises(M.MenuRejected) as ei:

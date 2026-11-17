@@ -6,6 +6,11 @@
 4. constants/complements- constant columns, and binary columns that are exact complements
 5. missing-as-signal    - missingness whose target rate differs significantly from the rest
 
+Module 2.7 adds (each adds an option for the planner, none removes one):
+6. ordinal categories   - text levels that each carry a number (ranges, "less1", "50plus", "7AM") -> an order
+7. nested binaries      - 0/1 columns where x=1 implies y=1, merged into chains (an ordinal count)
+8. conflicting dups     - identical features with different labels -> a noise-floor error estimate
+
 Output is a JSON-able dict written to run/structure.json.
 """
 from __future__ import annotations
@@ -173,9 +178,111 @@ def detect_entities(lt: LoadedTask, pairs: list[dict]) -> dict:
         vkey = _row_keys(_dedup_frame(va, lt.spec))
         res["val_rows_seen_in_train"] = round(float(vkey.isin(set(key)).mean()), 4)
         # conflicting duplicates: same features, different labels (a noise-floor estimate)
-    g = pd.DataFrame({"k": key, "y": tr[TARGET_COL]}).groupby("k")["y"].nunique()
-    res["conflicting_groups"] = int((g > 1).sum())
+    res.update(conflicting_duplicates(key, tr[TARGET_COL]))
     return res
+
+
+def conflicting_duplicates(key: pd.Series, y: pd.Series) -> dict:
+    """Groups of identical feature rows with more than one label. Noise floor = the error even a perfect
+    model makes on them (every row outside its group's majority label), as a share of all train rows."""
+    df = pd.DataFrame({"k": key.to_numpy(), "y": y.to_numpy()})
+    g = df.groupby("k")["y"]
+    conflict = g.nunique() > 1
+    sizes, majority = g.size()[conflict], g.agg(lambda v: v.value_counts().iloc[0])[conflict]
+    forced = int((sizes - majority).sum())
+    return {"conflicting_groups": int(conflict.sum()), "conflicting_rows": int(sizes.sum()),
+            "noise_floor_errors": forced, "noise_floor_error_rate": round(forced / max(1, len(df)), 5)}
+
+
+# ----------------------------------------------------------------------------- 2.7: ordinal categories
+
+_ZERO_WORDS = {"never", "none", "no", "zero", "nothing"}
+_LOW = re.compile(r"less|below|under|fewer|<|(?<![a-z])lt(?![a-z])")
+_HIGH = re.compile(r"more|plus|over|above|greater|>|\+|(?<![a-z])gt(?![a-z])")
+_CLOCK = re.compile(r"^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$")
+
+
+def level_anchor(v: str) -> float | None:
+    """A number standing for a category level: ranges -> midpoint, 'less1' -> just below 1, '50plus' -> just
+    above 50, '7PM' -> 19, 'never' -> 0. None when the level carries no number."""
+    t = str(v).strip().lower().replace(",", "")
+    if t in _ZERO_WORDS:
+        return 0.0
+    m = _CLOCK.match(t)
+    if m:
+        h = int(m.group(1)) % 12 + (12 if m.group(3) == "p" else 0)
+        return h + int(m.group(2) or 0) / 60
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", t)]
+    if not nums or len(nums) > 2:
+        return None
+    base = sum(nums) / len(nums)
+    eps = 0.5 if base >= 1 else 0.05
+    if len(nums) == 1 and _LOW.search(t):
+        return base - eps
+    if len(nums) == 1 and _HIGH.search(t):
+        return base + eps
+    return base
+
+
+def detect_ordinal(lt: LoadedTask, max_levels: int = 30) -> list[dict]:
+    """Categorical text columns (3..max_levels levels) whose every level maps to a distinct number."""
+    out = []
+    for c in lt.spec.feature_cols:
+        if c in lt.spec.text_cols or c == lt.spec.image_col:
+            continue
+        s = lt.train[c]
+        if pd.api.types.is_numeric_dtype(s):
+            continue  # numbers are ordered already
+        levels = s.dropna().astype(str).unique().tolist()
+        if not 3 <= len(levels) <= max_levels:
+            continue
+        anchors = {lv: level_anchor(lv) for lv in levels}
+        vals = list(anchors.values())
+        if any(a is None for a in vals) or len(set(vals)) < len(vals):
+            continue
+        order = sorted(levels, key=lambda lv: anchors[lv])
+        out.append({"column": c, "order": order, "levels": len(order),
+                    "anchors": {lv: round(anchors[lv], 3) for lv in order}})
+    return out
+
+
+# ----------------------------------------------------------------------------- 2.7: nested binaries -> chains
+
+def nested_chains(constants: dict, train: pd.DataFrame) -> list[dict]:
+    """Merge nested 0/1 columns (x=1 implies y=1) into maximal chains, smallest first. The second column of a
+    complementary pair is left out (it repeats the first). Constant all-ones columns imply nothing and are
+    implied by everything, so they are listed as the chain's top (`constant_members`). The merged value is
+    the number of ones along the chain: an ordinal with len(chain) + 1 levels."""
+    drop = {pair[1] for pair in constants.get("complementary", [])}
+    edges = [(a, b) for a, b in constants.get("nested", []) if a not in drop and b not in drop]
+    if not edges:
+        return []
+    succ: dict[str, list[str]] = {}
+    for a, b in edges:
+        succ.setdefault(a, []).append(b)
+    has_pred = {b for _, b in edges}
+
+    def longest(x: str) -> list[str]:
+        best = [x]
+        for y in succ.get(x, []):
+            cand = [x] + longest(y)
+            if len(cand) > len(best):
+                best = cand
+        return best
+
+    ones = [c for c in constants.get("constant", [])
+            if c in train and train[c].notna().all() and set(pd.unique(train[c])) <= {1, "1", True}]
+    chains, used = [], set()
+    for start in sorted(succ, key=lambda x: (x in has_pred, x)):
+        if start in has_pred:
+            continue
+        ch = longest(start)
+        if len(ch) >= 2 and not set(ch) <= used:
+            used |= set(ch)
+            merged = sum(pd.to_numeric(train[c], errors="coerce").fillna(0) for c in ch)
+            chains.append({"chain": ch, "constant_members": ones, "n_columns": len(ch) + len(ones),
+                           "merged_levels": {int(k): int(v) for k, v in merged.value_counts().sort_index().items()}})
+    return chains
 
 
 def detect_constants(lt: LoadedTask) -> dict:
@@ -215,10 +322,13 @@ def detect_missing_signal(lt: LoadedTask) -> list[dict]:
 
 def detect_structure(lt: LoadedTask) -> dict:
     pairs = detect_parallel(lt)
+    constants = detect_constants(lt)
     return {
         "parallel": pairs,
         "antisymmetry": detect_antisymmetry(lt, pairs),
         "entities": detect_entities(lt, pairs),
-        "constants": detect_constants(lt),
+        "constants": constants,
         "missing": detect_missing_signal(lt),
+        "ordinal": detect_ordinal(lt),
+        "nested_chains": nested_chains(constants, lt.train),
     }

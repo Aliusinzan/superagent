@@ -117,6 +117,10 @@ def _structure_digest(st: dict) -> dict:
         "duplicate_feature_rows": ent.get("duplicate_feature_rows"),
         "val_rows_seen_in_train": ent.get("val_rows_seen_in_train"),
         "conflicting_duplicate_groups": ent.get("conflicting_groups"),
+        "noise_floor_error_rate": ent.get("noise_floor_error_rate"),
+        "ordinal_candidates": [{"column": o["column"], "order": o["order"]} for o in st.get("ordinal", [])],
+        "nested_chains": [{"chain": c["chain"], "constant_members": c["constant_members"]}
+                          for c in st.get("nested_chains", [])],
         "constants": st.get("constants"),
         "missing_signal": [m for m in st.get("missing", []) if m.get("signal")],
     }

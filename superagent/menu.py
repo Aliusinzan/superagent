@@ -76,7 +76,7 @@ class OrdinalMapOp(_Op):
 
 class EntityKeyOp(_Op):
     op: Literal["entity_key"]
-    cols: list[str] = Field(min_length=1, max_length=4)
+    cols: list[str] = Field(min_length=1, max_length=16)
 
     def columns(self):
         return self.cols
@@ -84,7 +84,7 @@ class EntityKeyOp(_Op):
 
 class EntityRateOp(_Op):
     op: Literal["entity_rate"]
-    cols: list[str] = Field(min_length=1, max_length=4)
+    cols: list[str] = Field(min_length=1, max_length=16)
     smoothing: float = Field(10.0, ge=0, le=1000)
 
     def columns(self):
@@ -92,12 +92,14 @@ class EntityRateOp(_Op):
 
 
 class MatchLookupOp(_Op):
+    """For each row, read the column that `table` assigns to the row's `key` value (key value -> column)."""
     op: Literal["match_lookup"]
-    left: str
-    right: str
+    key: str
+    table: dict[str, str] = Field(min_length=1, max_length=50)
+    order: list[Any] | None = Field(None, min_length=2)
 
     def columns(self):
-        return [self.left, self.right]
+        return [self.key] + sorted(set(self.table.values()))
 
 
 FeatureOp = Annotated[Union[CrossOp, OrdinalMapOp, EntityKeyOp, EntityRateOp, MatchLookupOp], Field(discriminator="op")]
@@ -416,7 +418,7 @@ class PairwiseConfig(Knobs):
 
     def to_runner(self) -> dict:
         _not_built_unless(self.base.family != "finetune_text", "pairwise over finetune_text (needs TA Q1, P4)")
-        _not_built_unless(not self.base.feature_ops, "feature_ops inside a pairwise base (work queue S11)")
+        _not_built_unless(not self.base.feature_ops, "feature_ops inside a pairwise base")
         b = self.base.to_runner()
         if (self.mode == "difference" and b["family"] == "tfidf_linear" and "class_weight" not in b
                 and self.class_weight == "none"):
@@ -505,9 +507,33 @@ def _check_data(cfg, spec) -> None:
     need(not cfg.image_needed() or image, f"{cfg.family} needs an image column; the task has none")
     missing = [c for c in cfg.tabular_cols() if c not in feats]
     need(not missing, f"unknown columns in drop_cols: {missing}")
+    if cfg.feature_ops:
+        need(cfg.family in ("gbdt", "mixed_gbdt", "linear"),
+             f"feature_ops need a tabular family (gbdt, mixed_gbdt, linear), not {cfg.family}")
     for op in cfg.feature_ops:
         missing = [c for c in op.columns() if c not in feats]
         need(not missing, f"feature op {op.op} names unknown columns: {missing}")
+        bad = [c for c in op.columns() if c in text or c in image]
+        need(not bad, f"feature op {op.op} needs tabular columns; text/image columns: {bad}")
+
+
+def _check_entity_ops(cfg, run_dir: Path | None, data: tuple | None) -> None:
+    """Entity ops (entity_key, entity_rate) only when val entities are seen in train (features.ENTITY_MIN_SEEN)."""
+    ops = [op for op in cfg.feature_ops if op.op in ("entity_key", "entity_rate")]
+    if not ops:
+        return
+    if data is None and run_dir is not None and (Path(run_dir) / "data" / "train.parquet").exists():
+        import pandas as pd
+        vp = Path(run_dir) / "data" / "val.parquet"
+        data = (pd.read_parquet(Path(run_dir) / "data" / "train.parquet"), pd.read_parquet(vp) if vp.exists() else None)
+    if data is None or data[1] is None:
+        return  # no validation split to compare with: the folds decide (grouped folds make the op inert)
+    from .features import ENTITY_MIN_SEEN, entity_overlap
+    for op in ops:
+        seen = entity_overlap(data[0], data[1], op.cols)
+        if seen < ENTITY_MIN_SEEN:
+            raise MenuRejected("data", f"{op.op}({'+'.join(op.cols)}): only {seen:.0%} of val rows have an entity seen "
+                                       f"in train (need {ENTITY_MIN_SEEN:.0%}); entity features would be missing at test")
 
 
 # ----------------------------------------------------------------------------- estimates
@@ -699,8 +725,10 @@ def _check_stack_members(cfg, run_dir: Path | None) -> None:
 
 
 def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
-          switches: dict | None = None, profile: dict | None = None) -> Admitted:
-    """Validate a proposed config end to end; raise MenuRejected / HardwareRefused (logged) or return it."""
+          switches: dict | None = None, profile: dict | None = None,
+          data: tuple | None = None) -> Admitted:
+    """Validate a proposed config end to end; raise MenuRejected / HardwareRefused (logged) or return it.
+    `data` = (train, val) frames for the entity-op check; without it they are read from run_dir/data."""
     try:
         cfg = parse(raw)
         _check_switches(cfg, load_switches() if switches is None else switches)
@@ -711,7 +739,9 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
                 runner[k] = getattr(cfg, k)
         if cfg.threshold == "off":
             runner["threshold"] = "off"
-        _not_built_unless(not cfg.feature_ops, "feature_ops (work queue S11)")
+        if cfg.feature_ops:
+            runner["feature_ops"] = [op.model_dump(exclude_none=True) for op in cfg.feature_ops]
+            _check_entity_ops(cfg, run_dir, data)
         if cfg.family == "stack":
             _check_stack_members(cfg, run_dir)
         else:

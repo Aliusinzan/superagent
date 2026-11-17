@@ -25,6 +25,10 @@ def register(name: str):
 
 def build(config: dict, spec) -> Any:
     fam = config["family"]
+    if config.get("feature_ops"):  # typed feature ops (features.py) wrap the tabular pipeline, fitted in-fold
+        from ..features import FeaturedModel
+        inner = {k: v for k, v in config.items() if k not in {"feature_ops", "name", "hypothesis", "threshold"}}
+        return FeaturedModel(spec, config["feature_ops"], inner)
     if fam not in FAMILIES:
         raise ValueError(f"unknown family {fam!r}; known: {sorted(FAMILIES)}")
     params = {k: v for k, v in config.items() if k not in {"family", "name", "hypothesis", "threshold"}}
