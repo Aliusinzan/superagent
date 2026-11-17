@@ -121,3 +121,87 @@ def test_text_truncation_from_profile_clamped_by_the_rung_encoder():
     assert _text_len({"text_truncation": text_truncation(short, ["t"])}, False) == {}  # runner default kept
     assert _text_len(None, True) == {}
     assert max_tokens(TEXT_RUNG_ENCODER, 4096) == 512 and max_tokens("BAAI/bge-m3", 4096) == 4096
+
+
+def test_tabular_twins_need_a_mutual_unique_match():
+    import numpy as np
+    import pandas as pd
+    from superagent.structure import _tabular_twins
+    rng = np.random.default_rng(0)
+    n = 4000
+    df = pd.DataFrame({f"f{i}": rng.normal(size=n) for i in range(12)})  # i.i.d. look-alikes: no pair
+    df["a"], df["b"] = rng.gamma(2.0, 1.0, n), rng.gamma(2.0, 1.0, n)    # one real pair
+    df["copy"] = df["f0"]                                                # identical column: never a pair
+    df["h"] = rng.choice(list("abcdefgh"), n)
+    df["g"] = rng.choice(list("abcdefgh"), n)                            # categorical pair (same value set)
+    pairs = [(p["a"], p["b"], p["kind"]) for p in _tabular_twins(df, list(df.columns))]
+    assert pairs == [("a", "b", "numeric"), ("h", "g", "categorical")]
+
+
+def test_row_keys_and_conflicts_match_the_string_form():
+    import numpy as np
+    import pandas as pd
+    from superagent.structure import _row_keys, conflicting_duplicates
+    df = pd.DataFrame({"x": [1.0, 1.0, np.nan, np.nan, 2.5, 2.5, 3.0],
+                       "c": ["u", "u", None, None, "v", "w", "u"],
+                       "k": [1, 1, 2, 2, 3, 3, 4]})
+    y = pd.Series([0, 1, 1, 1, 0, 1, 0])
+    old = pd.util.hash_pandas_object(df.astype(object).where(df.notna(), "<NA>").astype(str), index=False)
+    new = _row_keys(df)
+    assert (new.duplicated().to_numpy() == old.duplicated().to_numpy()).all()
+    assert pd.factorize(new)[0].tolist() == pd.factorize(old)[0].tolist()
+    res = conflicting_duplicates(new, y)
+    assert (res["conflicting_groups"], res["conflicting_rows"], res["noise_floor_errors"]) == (1, 2, 1)
+
+
+def test_large_float_tables_become_float32_and_the_profile_samples(monkeypatch, tmp_path):
+    import numpy as np
+    import pandas as pd
+    import superagent.profile as P
+    import superagent.task as T
+    rng = np.random.default_rng(1)
+    n = 3000
+    tr = pd.DataFrame({"x": rng.normal(size=n), "z": rng.normal(size=n), "k": rng.integers(0, 3, n)})
+    tr["label"] = np.where(tr["x"] > 0, "p", "q")
+    tr.to_csv(tmp_path / "train.csv", index=False)
+    tr.drop(columns="label").head(50).to_csv(tmp_path / "test.csv", index=False)
+    (tmp_path / "README.md").write_text("Predict `label`. Report accuracy.", encoding="utf-8")
+    small = T.load_task(tmp_path)
+    assert small.train["x"].dtype == np.float64 and "float32_columns" not in small.spec.sources
+    assert "profiled_rows" not in P.profile(small)
+    monkeypatch.setattr(T, "FLOAT32_ABOVE_BYTES", 1000)
+    monkeypatch.setattr(P, "PROFILE_ROWS", 500)
+    big = T.load_task(tmp_path)
+    assert big.train["x"].dtype == np.float32 and big.test["z"].dtype == np.float32
+    assert big.train["k"].dtype == np.int64 and big.spec.sources["float32_columns"] == 2
+    assert any("stored as float32" in w for w in big.spec.warnings)
+    prof = P.profile(big)
+    assert prof["profiled_rows"]["sampled"] == 500 and prof["profiled_rows"]["of"] == n
+    assert sum(v["count"] for v in prof["class_balance"].values()) == n
+
+
+def test_linear_fits_large_design_matrices_in_float32(monkeypatch):
+    import numpy as np
+    import pandas as pd
+    import superagent.pipelines as P
+    from superagent.task import TaskSpec
+    rng = np.random.default_rng(2)
+    n = 2000
+    X = pd.DataFrame({"a": rng.normal(size=n), "b": rng.normal(size=n), "c": rng.choice(["u", "v"], n)})
+    X.loc[::17, "a"] = np.nan
+    y = (X["b"].to_numpy() + (X["c"] == "u").to_numpy() + rng.normal(size=n) > 0.5).astype(int)
+    spec = TaskSpec(task_dir=".", modality="tabular", target="y", classes=[0, 1], metric="accuracy",
+                    feature_cols=["a", "b", "c"], text_cols=[], image_col=None, id_col=None, has_val=False,
+                    n_rows={"train": n, "val": 0, "test": 0}, positive_label=1, readme="", sources={}, warnings=[])
+    small = P.build({"family": "linear", "C": 1.0}, spec).fit(X, y)
+    assert small.dtype == np.float64 and small.model[-1].coef_.dtype == np.float64
+    monkeypatch.setattr(P, "LINEAR_FLOAT32_ABOVE_BYTES", 1000)
+    Xc = X.copy()
+    big = P.build({"family": "linear", "C": 1.0}, spec).fit(Xc, y)
+    assert big.dtype == np.float32 and big.model[-1].coef_.dtype == np.float32
+    assert Xc.equals(X)  # in-place imputation/scaling never touches the caller's frame
+    assert np.abs(big.predict_proba(X) - small.predict_proba(X)).max() < 1e-3
+    # the large-matrix numeric prep = the sklearn imputer + indicator + scaler + passthrough it replaces
+    Z = big.enc.transform(X).to_numpy(dtype=np.float64)
+    ref = small.model[0].transform(Z)
+    assert np.abs(big.model[0].transform(Z.astype(np.float32)) - ref).max() < 1e-5

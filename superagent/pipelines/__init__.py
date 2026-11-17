@@ -75,6 +75,8 @@ class _TabularEncoder:
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        if self.encoding != "native":
+            return self._transform_dense(X)
         out = {}
         for c in self.cols:
             if c in self.cats:
@@ -93,6 +95,41 @@ class _TabularEncoder:
             else:
                 out[c] = pd.to_numeric(X[c], errors="coerce").astype("float32")
         return pd.DataFrame(out, index=X.index)
+
+    def _codes(self, X: pd.DataFrame, c: str) -> np.ndarray:
+        known = set(self.cats[c])  # unseen or missing values -> code -1
+        vals = X[c].astype(object).where(X[c].notna(), None).map(
+            lambda v: str(v) if v is not None and str(v) in known else None)
+        return pd.Categorical(vals, categories=self.cats[c]).codes
+
+    def _transform_dense(self, X: pd.DataFrame) -> pd.DataFrame:
+        """ordinal / onehot: every output column is float32, so they are written into one preallocated
+        (columns x rows) block and wrapped without a copy (same values as the dict form; on 1.6M x 212 the dict
+        form held two extra copies, fault case 2)."""
+        names: list[str] = []
+        for c in self.cols:
+            if c in self.cats and self.encoding == "onehot":
+                names += [f"{c}=={v}" for v in self.cats[c]] + [f"{c}==<NA>"]
+            else:
+                names.append(c)
+        block = np.empty((len(names), len(X)), dtype=np.float32)
+        k = 0
+        for c in self.cols:
+            if c in self.cats:
+                codes = self._codes(X, c)
+                if self.encoding == "ordinal":
+                    block[k] = np.where(codes < 0, np.nan, codes)
+                    k += 1
+                else:
+                    for j in range(len(self.cats[c])):
+                        block[k] = codes == j
+                        k += 1
+                    block[k] = codes < 0
+                    k += 1
+            else:
+                block[k] = pd.to_numeric(X[c], errors="coerce").to_numpy(dtype=np.float32, na_value=np.nan)
+                k += 1
+        return pd.DataFrame(block.T, columns=names, index=X.index, copy=False)
 
 
 class GBDTCore:
@@ -273,6 +310,71 @@ def _scaler(scaling: str, n_rows: int):
     raise ValueError(f"scaling must be standard, quantile or none, got {scaling!r}")
 
 
+LINEAR_FLOAT32_ABOVE_BYTES = 1 << 30  # float64 size of the design matrix above which linear fits in float32
+
+
+class _DenseNumPrep:
+    """Linear's numeric preparation for large float32 design matrices, column by column into one preallocated
+    array: numeric columns median-imputed (all-missing -> 0) and optionally standard-scaled (population SD, zero
+    SD -> 1), then a missing indicator per numeric column with missing training values (scaled the same way, as
+    the scaler after sklearn's imputer does), then the one-hot columns as they are. Same steps and layout as the SimpleImputer(add_indicator) + StandardScaler +
+    passthrough ColumnTransformer used for smaller tasks, without its intermediate copies."""
+
+    def __init__(self, num_idx: list[int], oh_idx: list[int], standard: bool):
+        self.num_idx, self.oh_idx, self.standard = list(num_idx), list(oh_idx), standard
+
+    def get_params(self, deep: bool = True) -> dict:
+        return {"num_idx": self.num_idx, "oh_idx": self.oh_idx, "standard": self.standard}
+
+    def set_params(self, **kw):
+        for k, v in kw.items():
+            setattr(self, k, v)
+        return self
+
+    def fit(self, A, y=None):
+        self.med, self.mu, self.sd, self.ind, self.ind_mu, self.ind_sd = [], [], [], [], [], []
+
+        def stats(v):
+            if not self.standard:
+                return 0.0, 1.0
+            sd = float(v.std())
+            return float(v.mean()), (sd if sd > 0 else 1.0)
+        for i in self.num_idx:
+            col = np.asarray(A[:, i], dtype=np.float64)
+            nan = np.isnan(col)
+            med = 0.0 if nan.all() else float(np.median(col[~nan]))
+            if nan.any():
+                col = np.where(nan, med, col)
+            mu, sd = stats(col)
+            self.med.append(med)
+            self.mu.append(mu)
+            self.sd.append(sd)
+            if nan.any():
+                mu, sd = stats(nan.astype(np.float64))
+                self.ind.append(i)
+                self.ind_mu.append(mu)
+                self.ind_sd.append(sd)
+        return self
+
+    def transform(self, A):
+        out = np.empty((A.shape[0], len(self.num_idx) + len(self.ind) + len(self.oh_idx)), np.float32, order="F")
+        k = 0
+        for i, med, mu, sd in zip(self.num_idx, self.med, self.mu, self.sd):
+            col = A[:, i]
+            out[:, k] = (np.where(np.isnan(col), med, col) - mu) / sd
+            k += 1
+        for i, mu, sd in zip(self.ind, self.ind_mu, self.ind_sd):
+            out[:, k] = (np.isnan(A[:, i]) - mu) / sd
+            k += 1
+        for i in self.oh_idx:
+            out[:, k] = A[:, i]
+            k += 1
+        return out
+
+    def fit_transform(self, A, y=None):
+        return self.fit(A).transform(A)
+
+
 @register("linear")
 class Linear:
     """Logistic regression on the tabular columns: categoricals one-hot (missing flag per column) or ordinal
@@ -297,18 +399,27 @@ class Linear:
         onehot = {c for c in Z.columns if c not in self.enc.cols}       # one-hot dummies: 0/1, never scaled
         num_idx = [i for i, c in enumerate(Z.columns) if c not in onehot]
         oh_idx = [i for i, c in enumerate(Z.columns) if c in onehot]
-        sc = _scaler(self.scaling, len(X))
-        num = make_pipeline(SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
-                            *([sc] if sc is not None else []))
-        parts = ([("num", num, num_idx)] if num_idx else []) + ([("onehot", "passthrough", oh_idx)] if oh_idx else [])
-        self.model = make_pipeline(ColumnTransformer(parts),
-                                   _logreg(self.C, self.penalty, self.cw, seed=self.seed,
-                                           binary=self.spec.n_classes == 2))
-        self.model.fit(Z.to_numpy(dtype=np.float64), y)
+        # large design matrices stay float32 end to end, imputed and scaled in place (fault case 2: 1.6M x 212
+        # took +13.5 GB in float64 copies); smaller ones keep float64 (results unchanged)
+        self.dtype = np.float32 if Z.shape[0] * Z.shape[1] * 8 > LINEAR_FLOAT32_ABOVE_BYTES else np.float64
+        big = self.dtype == np.float32
+        lr = _logreg(self.C, self.penalty, self.cw, seed=self.seed, binary=self.spec.n_classes == 2)
+        if big and self.scaling in ("standard", "none"):
+            # sklearn's median imputer + column slicing + indicator stack peaked at +6.8 GB for a 1.3 GB output
+            self.model = make_pipeline(_DenseNumPrep(num_idx, oh_idx, self.scaling == "standard"), lr)
+        else:
+            sc = _scaler(self.scaling, len(X))
+            num = make_pipeline(SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
+                                *([sc] if sc is not None else []))
+            parts = (([("num", num, num_idx)] if num_idx else [])
+                     + ([("onehot", "passthrough", oh_idx)] if oh_idx else []))
+            self.model = make_pipeline(ColumnTransformer(parts), lr)
+        Z = Z.to_numpy(dtype=self.dtype)
+        self.model.fit(Z, y)
         return self
 
     def predict_proba(self, X):
-        Z = self.enc.transform(X).to_numpy(dtype=np.float64)
+        Z = self.enc.transform(X).to_numpy(dtype=getattr(self, "dtype", np.float64))  # pickles before S18: float64
         return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.spec.n_classes)
 
 

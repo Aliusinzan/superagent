@@ -13,7 +13,7 @@ or, for case 12 only, "acceptable failure" (stops at minute 0 with a clear messa
 Modes: `quick` (pytest, tests/test_faults.py: small tasks, short outage, no CatBoost rungs) and `full` (gpu2 at a
 gate: the spec's 10-minute outage, larger tasks, the full ladder).
 
-Cases built so far: 3 (5,000-token documents), 4 (corrupt / greyscale / mixed-size images), 7 (API 5xx outage), 8 (key revoked mid-run), 9 (process killed mid-experiment, watchdog
+Cases built so far: all 14. Among them: 2 (2M x 200 table), 3 (5,000-token documents), 4 (corrupt / greyscale / mixed-size images), 7 (API 5xx outage), 8 (key revoked mid-run), 9 (process killed mid-experiment, watchdog
 restart), 10 (forced GPU out-of-memory), 12 (unknown metric). Case 9 kills the run during a planner experiment:
 fine-tuning families are not built, so there is no fine-tune to kill.
 """
@@ -40,9 +40,9 @@ from superagent.llm import API_KEY_ENV, BASE_URL_ENV  # noqa: E402  (env names; 
 
 MODES = {
     "quick": {"outage_s": 20, "outage_retry_min": 0.25, "budget_min": 8, "n_train": 400, "n_test": 50,
-              "img_per_class": 16, "no_catboost": True, "timeout_min": 10},
+              "img_per_class": 16, "no_catboost": True, "timeout_min": 10, "wide_rows": 120_000},
     "full": {"outage_s": 600, "outage_retry_min": 5, "budget_min": 30, "n_train": 3000, "n_test": 300,
-             "img_per_class": 60, "no_catboost": False, "timeout_min": 20},
+             "img_per_class": 60, "no_catboost": False, "timeout_min": 20, "wide_rows": 2_000_000},
 }
 PRICES = ("as_of: 2026-10-21\ncurrency: CNY\nmodels:\n  fault-pro: {input_per_m: 4, output_per_m: 16}\n"
           "  fault-flash: {input_per_m: 0.3, output_per_m: 1.2}\n")
@@ -72,6 +72,10 @@ if CASE.get("no_catboost"):
     _orig = LD.default_ladder
     LD.default_ladder = lambda *a, **k: [r for r in _orig(*a, **k) if r.get("backend") != "catboost"]
 cli.RESTART_PREFIX = [sys.executable, __file__, CASE["case_json"]]
+import importlib
+for name, value in CASE.get("patch", {}).items():  # module constants (quick-mode size thresholds)
+    mod, attr = name.rsplit(".", 1)
+    setattr(importlib.import_module(mod), attr, value)
 if __name__ == "__main__":
     sys.exit(cli.main(sys.argv[1:]))
 '''
@@ -437,6 +441,105 @@ def case1(out: Path, mode: str) -> dict:
     return c.finish("recovery")
 
 
+def wide_task(root: Path, n_train: int, n_test: int, seed: int = 2, chunk: int = 100_000) -> Path:
+    """200 inputs: 180 normal floats (i.i.d.: look-alikes, not pairs), 2 gamma floats that ARE a parallel pair
+    (side_a / side_b), 15 small ints, 3 string categoricals; label from a few of them. Written in chunks."""
+    rng = np.random.default_rng(seed)
+    root.mkdir(parents=True)
+
+    def frame(m, start, target):
+        X = rng.normal(size=(m, 180)).astype(np.float32)
+        df = pd.DataFrame(X, columns=[f"f{i:03d}" for i in range(180)])
+        df["side_a"], df["side_b"] = rng.gamma(2.0, 1.0, m), rng.gamma(2.0, 1.0, m)
+        for j in range(15):
+            df[f"n{j:02d}"] = rng.integers(0, 8, m)
+        for j in range(3):
+            df[f"cat{j}"] = rng.choice(["north", "south", "east", "west"], m)
+        df.insert(0, "row_id", np.arange(m) + start)
+        if target:
+            z = (X[:, 0] + 0.6 * X[:, 1] - 0.4 * X[:, 2] + 0.5 * (df["side_a"] - df["side_b"]).to_numpy()
+                 + 0.15 * df["n00"].to_numpy() + 0.5 * (df["cat0"] == "north").to_numpy() + rng.normal(size=m))
+            df["label"] = np.where(z > 0.9, "yes", "no")
+        return df
+    for name, n, start, target in (("train", n_train, 1, True), ("test", n_test, 10**8, False)):
+        for k in range(0, n, chunk):
+            frame(min(chunk, n - k), start + k, target).to_csv(root / f"{name}.csv", index=False, header=k == 0,
+                                                              mode="w" if k == 0 else "a", float_format="%.6g")
+    (root / "README.md").write_text("Predict the target `label` for each row. Report accuracy.", encoding="utf-8")
+    return root
+
+
+def _tree_rss(pid: int) -> int:
+    import psutil
+    try:
+        p = psutil.Process(pid)
+        procs = [p] + p.children(recursive=True)
+    except psutil.NoSuchProcess:
+        return 0
+    total = 0
+    for q in procs:
+        with contextlib.suppress(psutil.Error):
+            total += q.memory_info().rss
+    return total
+
+
+def case2(out: Path, mode: str) -> dict:
+    """A 2M x 200 table (full mode; quick mode: 120k rows with the size thresholds lowered to match). The
+    profiler and the structure detectors read a row sample or hash rows natively (no string per cell), float
+    columns are stored as float32, the GBDT floor trains on LightGBM histograms; no memory failure anywhere, a
+    valid submission, i.i.d. columns are not reported as parallel inputs but the real pair is."""
+    c = Case(2, "2M x 200 table", out, mode)
+    n = c.m["wide_rows"]
+    t0 = time.time()
+    task = wide_task(c.dir / "task", n, max(2_000, n // 20))
+    c.notes.append(f"task {n:,} x 200 written in {time.time() - t0:.0f} s, "
+                   f"train.csv {(task / 'train.csv').stat().st_size / 2**30:.2f} GB")
+    patch = {} if mode == "full" else {"superagent.task.FLOAT32_ABOVE_BYTES": 32 << 20,
+                                       "superagent.profile.PROFILE_ROWS": 30_000,
+                                       "superagent.structure.TWIN_SAMPLE_ROWS": 20_000}
+    strategy = "ladder" if mode == "full" else "floor"
+    p = c.popen(task, strategy, None, patch=patch)
+    peak, t_end = 0, time.time() + c.m["timeout_min"] * 60 * (6 if mode == "full" else 2)
+    while p.poll() is None and time.time() < t_end:
+        peak = max(peak, _tree_rss(p.pid))
+        time.sleep(0.5)
+    if p.poll() is None:
+        _kill_tree(p.pid)
+        c.notes.append("CLI killed at the case time limit")
+    code = p.wait()
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    sp = _spec(c.run)
+    c.check("float columns stored as float32", sp["sources"].get("float32_columns") == 182)
+    c.check("log names float32", "float columns stored as float32" in log)
+    prof = json.loads((c.run / "profile.json").read_text(encoding="utf-8"))
+    pr = prof.get("profiled_rows") or {}
+    c.check("profiler subsampled", pr.get("of") == n and 0 < pr.get("sampled", 0) < n)
+    c.check("log names the profile sample", "column statistics from a seeded sample" in log)
+    c.check("profile row counts exact", sum(v["count"] for v in prof["class_balance"].values()) == n)
+    st = json.loads((c.run / "structure.json").read_text(encoding="utf-8"))
+    pairs = [(q["a"], q["b"]) for q in st.get("parallel", [])]
+    c.check("only the real pair is parallel", pairs == [("side_a", "side_b")])
+    floor = _result(c.run, "floor")
+    c.check("floor ok", floor.get("status") == "ok")
+    statuses = {}
+    for d in sorted((c.run / "exps").glob("*")):
+        r = _result(c.run, d.name)
+        statuses[d.name] = r.get("status")
+    c.check("no memory failure", not any(str(v).startswith(("failed:memory", "failed:oom")) for v in statuses.values())
+            and "MemoryError" not in log)
+    share = max(v["share"] for v in prof["class_balance"].values())
+    cv = (floor.get("cv") or {}).get("mean", 0.0)
+    c.check("floor learns (CV above the majority share + 0.05)", cv > share + 0.05)
+    c.notes.append(f"floor cv {cv} (majority {share}), worker peak {(floor.get('sandbox') or {}).get('peak_mem_gb')} GB, "
+                   f"run tree peak {peak / 2**30:.2f} GB, exps {statuses}")
+    stages = json.loads((c.run / "state.json").read_text(encoding="utf-8")).get("stages", {})
+    c.notes.append("stage seconds: " + ", ".join(f"{k} {v.get('seconds')}" for k, v in stages.items()
+                                                 if isinstance(v, dict)))
+    return c.finish("recovery")
+
+
 def case3(out: Path, mode: str) -> dict:
     """Text documents of ~5,000 words: the profile chooses the encoder input length (its p95 row), the text rung's
     encoder clamps it to its position limit (bge-small: 512) and reads each document's head; no GPU memory
@@ -756,7 +859,7 @@ def case14(out: Path, mode: str) -> dict:
     return c.finish("recovery")
 
 
-CASES = {1: case1, 3: case3, 4: case4, 5: case5, 6: case6, 7: case7, 8: case8, 9: case9, 10: case10, 11: case11, 12: case12,
+CASES = {1: case1, 2: case2, 3: case3, 4: case4, 5: case5, 6: case6, 7: case7, 8: case8, 9: case9, 10: case10, 11: case11, 12: case12,
          13: case13, 14: case14}
 
 

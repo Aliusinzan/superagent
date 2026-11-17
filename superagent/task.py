@@ -551,6 +551,28 @@ def _screen_images(train, val, test, col, id_col, warnings, sources):
     return train, val
 
 
+FLOAT32_ABOVE_BYTES = 1 << 30   # float64 feature columns of the training frame larger than this are stored as float32
+
+
+def _float32_if_large(train, val, test, feature_cols, warnings, sources):
+    """Large tables (fault case 2: 2M x 200): float64 feature columns become float32 in every split, halving the
+    memory of the run's frames, parquet files and each worker's copy. The tabular encoders already train on
+    float32, so GBDT and linear models see the same values. Smaller tables keep float64 (results unchanged)."""
+    cols = [c for c in feature_cols if c in train.columns and train[c].dtype == np.float64]
+    size = sum(train[c].memory_usage(index=False, deep=False) for c in cols)
+    if not cols or size <= FLOAT32_ABOVE_BYTES:
+        return train, val, test
+    out = []
+    for df in (train, val, test):
+        if df is not None:
+            here = [c for c in cols if c in df.columns and df[c].dtype == np.float64]
+            df = df.astype(dict.fromkeys(here, np.float32))
+        out.append(df)
+    warnings.append(f"{len(cols)} float columns stored as float32 ({size / 2**30:.1f} GB as float64 in train)")
+    sources["float32_columns"] = len(cols)
+    return tuple(out)
+
+
 def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feature_cols=None) -> LoadedTask:
     train = frames["train"]
     if train[TARGET_COL].isna().any():
@@ -572,6 +594,8 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
     missing_in_test = [c for c in feature_cols if c not in test.columns]
     if missing_in_test:
         raise TaskContractError(f"feature columns missing from test: {missing_in_test}")
+
+    train, val, test = _float32_if_large(train, val, test, feature_cols, warnings, sources)
 
     img_col = "__path__" if "__path__" in feature_cols else next(
         (c for c in feature_cols if _is_image_col(train[c])), None)

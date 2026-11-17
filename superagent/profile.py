@@ -59,18 +59,28 @@ def text_truncation(tr: pd.DataFrame, text_cols: list[str]) -> dict:
             "max_len_per_column": pick(need_side), "basis": f"p95 words x {SUBWORDS_PER_WORD} subwords"}
 
 
+PROFILE_ROWS = 200_000   # column profiles, text lengths and leak checks read at most this many training rows
+
+
 def profile(lt: LoadedTask, structure: dict | None = None) -> dict:
-    sp, tr = lt.spec, lt.train
+    from .structure import _row_keys
+    sp, full = lt.spec, lt.train
+    counts = full[TARGET_COL].value_counts().sort_index()  # rows and class balance stay exact
+    # large tables: per-column statistics from a seeded row sample (fault case 2: 2M x 200)
+    tr = full if len(full) <= PROFILE_ROWS else full.sample(PROFILE_ROWS, random_state=0).sort_index()
     y = tr[TARGET_COL]
-    counts = y.value_counts().sort_index()
     out = {
         "modality": sp.modality, "metric": sp.metric, "n_classes": sp.n_classes,
         "rows": sp.n_rows, "n_features": len(sp.feature_cols),
-        "class_balance": {str(sp.classes[i]): {"count": int(c), "share": round(c / len(y), 4)} for i, c in counts.items()},
-        "duplicate_train_rows": int(tr[sp.feature_cols].astype(str).duplicated().sum()) if not sp.image_col else None,
+        "class_balance": {str(sp.classes[i]): {"count": int(c), "share": round(c / len(full), 4)}
+                          for i, c in counts.items()},
+        "duplicate_train_rows": int(_row_keys(full[sp.feature_cols]).duplicated().sum()) if not sp.image_col else None,
         "columns": {c: _col_profile(tr[c], y, c in sp.text_cols) for c in sp.feature_cols if c != sp.image_col},
         "warnings": sp.warnings,
     }
+    if tr is not full:
+        out["profiled_rows"] = {"sampled": len(tr), "of": len(full), "seed": 0,
+                                "covers": "columns, text_truncation, samples_per_class, leak_suspects"}
     if sp.text_cols:
         out["text_truncation"] = text_truncation(tr, sp.text_cols)
         samples = {}
@@ -80,7 +90,7 @@ def profile(lt: LoadedTask, structure: dict | None = None) -> dict:
         out["samples_per_class"] = samples
     if sp.image_col:
         out["images"] = _image_profile(tr[sp.image_col])
-    out["leak_suspects"] = leak_suspects(lt)
+    out["leak_suspects"] = leak_suspects(lt, tr)
     if structure is not None:
         out["structure"] = _structure_digest(structure)
     return out
@@ -103,10 +113,11 @@ def _image_profile(paths: pd.Series, n: int = 300) -> dict:
             "width_range": [int(w.min()), int(w.max())], "height_range": [int(h.min()), int(h.max())]}
 
 
-def leak_suspects(lt: LoadedTask) -> list[dict]:
-    """ID-like columns that predict the target, or any column that nearly determines it."""
+def leak_suspects(lt: LoadedTask, frame: pd.DataFrame | None = None) -> list[dict]:
+    """ID-like columns that predict the target, or any column that nearly determines it. `frame`: the training
+    rows to read (the profiler's row sample on large tables); default all of them."""
     from sklearn.metrics import mutual_info_score
-    tr, sp = lt.train, lt.spec
+    tr, sp = (lt.train if frame is None else frame), lt.spec
     y = tr[TARGET_COL]
     h_y = mutual_info_score(y, y)
     out = []

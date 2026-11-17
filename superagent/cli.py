@@ -338,6 +338,11 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         p = profile(lt(), structure())
         atomic_write_json(run_dir / "profile.json", p)
         out = {"leak_suspects": len(p.get("leak_suspects", []))}
+        if p.get("profiled_rows"):
+            pr = p["profiled_rows"]
+            out["profiled_rows"] = pr["sampled"]
+            _log(f"profile: column statistics from a seeded sample of {pr['sampled']:,} of {pr['of']:,} training rows "
+                 "(row counts, class balance and duplicate rows use every row)")
         if p.get("text_truncation"):
             tt = p["text_truncation"]
             out["text_max_len"] = tt["max_len"]
@@ -349,7 +354,13 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         return out
 
     def s_seal():
-        return seal(lt(), run_dir)
+        res = seal(lt(), run_dir)
+        # later stages read run_dir/data and sealed/; free the raw frames before the workers start (fault case 2:
+        # ~3 GB at 2M x 200 held through floor and search). lt() reloads lazily if anything still asks.
+        cache.pop("lt", None)
+        import gc
+        gc.collect()
+        return res
 
     def s_folds():
         import pandas as pd

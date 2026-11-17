@@ -52,22 +52,61 @@ def detect_parallel(lt: LoadedTask) -> list[dict]:
             if ks < 0.1 and jac > 0.5:
                 out.append({"a": text[i], "b": text[j], "kind": "text", "length_ks": round(float(ks), 4),
                             "vocab_jaccard": round(jac, 3)})
-    # numeric/categorical twins: same dtype family and same value set
     others = [c for c in lt.spec.feature_cols if c not in text and c != lt.spec.image_col]
-    for i in range(len(others)):
-        for j in range(i + 1, len(others)):
-            x, y = tr[others[i]], tr[others[j]]
-            if x.nunique() < 3 or y.nunique() < 3:
-                continue
-            if pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y):
-                ks = stats.ks_2samp(x.dropna(), y.dropna()).statistic
-                if ks < 0.05 and not np.allclose(x.fillna(0).to_numpy(), y.fillna(0).to_numpy()):
-                    out.append({"a": others[i], "b": others[j], "kind": "numeric", "ks": round(float(ks), 4)})
-            elif not pd.api.types.is_numeric_dtype(x) and not pd.api.types.is_numeric_dtype(y):
-                sx, sy = set(x.dropna().unique()), set(y.dropna().unique())
-                if len(sx & sy) / max(1, len(sx | sy)) > 0.9 and len(sx) > 5:
-                    out.append({"a": others[i], "b": others[j], "kind": "categorical"})
-    return out
+    return out + _tabular_twins(tr, others)
+
+
+TWIN_SAMPLE_ROWS = 50_000   # rows compared per column; smaller tasks use every row (results unchanged)
+_KS_GRID = 257              # ECDF points of the cheap pre-check (a lower bound of the KS statistic)
+
+
+def _tabular_twins(tr: pd.DataFrame, cols: list[str]) -> list[dict]:
+    """Numeric / categorical twins: two columns with the same distribution (numeric, KS < 0.05, not identical)
+    or the same value set (categorical, Jaccard > 0.9, > 5 values). Reported only as a MUTUAL UNIQUE match:
+    a column with several look-alikes (e.g. many i.i.d. features of one wide table) is ambiguous, not one side of
+    a pair. One row sample and one sort per column, a grid pre-check before the exact test: linear in columns
+    for typical tables instead of a full-column test for every pair (fault case 2: 200 columns)."""
+    if len(cols) < 2:
+        return []
+    sample = tr[cols] if len(tr) <= TWIN_SAMPLE_ROWS else tr[cols].sample(TWIN_SAMPLE_ROWS, random_state=0)
+    num, cat = {}, {}
+    for c in cols:
+        s = sample[c]
+        if s.nunique() < 3:
+            continue
+        if pd.api.types.is_numeric_dtype(s):
+            v = np.sort(s.dropna().to_numpy(dtype=np.float64))
+            if len(v):
+                num[c] = v
+        else:
+            cat[c] = set(s.dropna().unique())
+    cand: dict[tuple[str, str], dict] = {}
+    names = list(num)
+    if len(names) > 1:  # pre-check: ECDFs compared on a shared grid of each column's quantiles
+        probs = np.linspace(0, 1, _KS_GRID)
+        grid = {c: np.quantile(v, probs) for c, v in num.items()}
+        twins: Counter = Counter()  # confirmed look-alikes; at 2 a column can no longer be one side of a pair
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                if twins[a] >= 2 and twins[b] >= 2:  # outcome fixed either way: skip the test
+                    continue
+                z = np.concatenate([grid[a], grid[b]])
+                fa = np.searchsorted(num[a], z, side="right") / len(num[a])
+                fb = np.searchsorted(num[b], z, side="right") / len(num[b])
+                if np.max(np.abs(fa - fb)) >= 0.05:  # a lower bound already too large
+                    continue
+                ks = stats.ks_2samp(num[a], num[b]).statistic
+                if ks < 0.05 and not np.allclose(tr[a].fillna(0).to_numpy(), tr[b].fillna(0).to_numpy()):
+                    cand[(a, b)] = {"a": a, "b": b, "kind": "numeric", "ks": round(float(ks), 4)}
+                    twins.update((a, b))
+    cnames = list(cat)
+    for i, a in enumerate(cnames):
+        for b in cnames[i + 1:]:
+            sx, sy = cat[a], cat[b]
+            if len(sx & sy) / max(1, len(sx | sy)) > 0.9 and len(sx) > 5:
+                cand[(a, b)] = {"a": a, "b": b, "kind": "categorical"}
+    degree = Counter(c for k in cand for c in k)
+    return [p for (a, b), p in cand.items() if degree[a] == 1 and degree[b] == 1]
 
 
 def detect_antisymmetry(lt: LoadedTask, pairs: list[dict]) -> dict | None:
@@ -107,8 +146,9 @@ def _components(edges_a: np.ndarray, edges_b: np.ndarray) -> np.ndarray:
 
 
 def _row_keys(df: pd.DataFrame) -> pd.Series:
-    """One hashable key per row; missing values become a fixed token."""
-    return pd.util.hash_pandas_object(df.astype(object).where(df.notna(), "<NA>").astype(str), index=False)
+    """One 64-bit key per row from pandas' per-column hashing (missing values hash to a fixed value). No string
+    per cell: on 2M x 200 the string form needed ~20 GB (fault case 2)."""
+    return pd.util.hash_pandas_object(df, index=False)
 
 
 def _file_digest(path) -> str:
@@ -186,9 +226,11 @@ def conflicting_duplicates(key: pd.Series, y: pd.Series) -> dict:
     """Groups of identical feature rows with more than one label. Noise floor = the error even a perfect
     model makes on them (every row outside its group's majority label), as a share of all train rows."""
     df = pd.DataFrame({"k": key.to_numpy(), "y": y.to_numpy()})
-    g = df.groupby("k")["y"]
-    conflict = g.nunique() > 1
-    sizes, majority = g.size()[conflict], g.agg(lambda v: v.value_counts().iloc[0])[conflict]
+    conflict = df.groupby("k")["y"].nunique() > 1
+    bad = df[df["k"].isin(conflict.index[conflict])]  # vectorised: no Python call per group
+    per_label = bad.groupby(["k", "y"]).size()
+    sizes = per_label.groupby(level=0).sum()
+    majority = per_label.groupby(level=0).max()
     forced = int((sizes - majority).sum())
     return {"conflicting_groups": int(conflict.sum()), "conflicting_rows": int(sizes.sum()),
             "noise_floor_errors": forced, "noise_floor_error_rate": round(forced / max(1, len(df)), 5)}
