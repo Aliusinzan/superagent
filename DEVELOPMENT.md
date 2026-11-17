@@ -593,3 +593,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — 3.3 checks: full suite
 - **Full suite: 319 passed, 1 skipped, 2 failed** (8.3 min): `test_watchdog::test_heartbeat_thread_and_run_lock` and `::test_atomic_write_retries_a_briefly_locked_target`, PermissionError on files under `.pytest_tmp`, while I ran the two real floor runs in parallel (Windows file-lock contention / timing). `tests/test_watchdog.py` rerun alone: **12 passed**. Not related to 3.3 (no watchdog/state code touched). Lesson: don't run real tasks alongside the suite.
+
+### 2026-11-17 — 3.3 committed and pushed
+- Commit ede42b7 pushed to origin and gpu2; gpu2 pulled (at ede42b7). No gpu2 nightly (not a gate). PLAN.md "Current status" updated. Session 19 ends at the 3.3 boundary. Next: S13 rest if API details arrive, else P4 fine-tuning (user call) or offline fault-suite cases.
