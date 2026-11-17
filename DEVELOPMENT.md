@@ -557,3 +557,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
   - headlines: floor 67.15; pair_diff_tfidf 66.14, siamese 60.98, stats gbdt 57.07, **pair_diff_embed (bge-small) 69.91**, **stack 70.97 ± 0.49 (val 74.04) shipped**, predictions `4D813D9339838F97` (was `8E27FF4BCD179009`), verify ok. Headlines open target (68.7) reached; PLAN.md / BLOCKED.md marked "met", kept until the user confirms.
   - coupon: unchanged, floor shipped, `8E1BF5D7041C4CAE`, verify ok.
 - **Full suite (second pass): 273 passed, 1 skipped** (firewall-only test) in 7.1 min.
+
+### 2026-11-17 — P4 committed and pushed
+- Commit f67df9c pushed to origin and gpu2; gpu2 pulled (at f67df9c). No gpu2 nightly (not a gate). Session 17 ends at the P4 (frozen part) boundary. Next: S13 rest if API details arrive, else P4 fine-tuning (user call) or 3.2 codegen.
