@@ -429,14 +429,27 @@ def text_stats(s: pd.Series) -> np.ndarray:
 class _SideEncoder:
     """Encodes one side column into a sparse matrix. kind: text (TF-IDF union), stats (TEXT_STATS of a text
     column, scaled like a numeric), cat (one-hot over the categories seen at fit, or one ordinal-code column),
-    num (median-imputed value, scaled, plus a missing flag). For difference/siamese one encoder is fitted on both
-    sides stacked, so f(a) and f(b) share it."""
+    num (median-imputed value, scaled, plus a missing flag), embed (frozen text encoder, encoders.py; each
+    dimension divided by its standard deviation, never centred, so f(a) - f(b) stays antisymmetric).
+    For difference/siamese one encoder is fitted on both sides stacked, so f(a) and f(b) share it."""
 
-    def __init__(self, kind: str, tfidf_args: dict | None = None, onehot: bool = True, scaling: str = "standard"):
+    def __init__(self, kind: str, tfidf_args: dict | None = None, onehot: bool = True, scaling: str = "standard",
+                 embed_args: dict | None = None):
         self.kind, self.tfidf_args, self.onehot, self.scaling = kind, tfidf_args or {}, onehot, scaling
+        self.embed_args = embed_args or {}
+        self.encoder_id = self.embed_args.get("model") if kind == "embed" else None
+
+    def _embed(self, s: pd.Series) -> np.ndarray:
+        from ..encoders import embed_texts
+        a = self.embed_args
+        return embed_texts(a["model"], s.fillna("").astype(str).tolist(), a.get("max_len", 256),
+                           a.get("batch_size", 64), a.get("device", "auto"))
 
     def fit(self, s: pd.Series):
-        if self.kind == "text":
+        if self.kind == "embed":
+            sd = self._embed(s).std(axis=0)
+            self.inv_sd = np.where(sd > 1e-8, 1.0 / np.maximum(sd, 1e-8), 0.0)
+        elif self.kind == "text":
             self.vec = _tfidf_union(**self.tfidf_args).fit(s.fillna("").astype(str))
         elif self.kind == "stats":
             self.sc = _scaler(self.scaling, len(s))
@@ -455,6 +468,8 @@ class _SideEncoder:
 
     def transform(self, s: pd.Series):
         from scipy import sparse
+        if self.kind == "embed":
+            return sparse.csr_matrix(self._embed(s) * self.inv_sd)
         if self.kind == "text":
             return self.vec.transform(s.fillna("").astype(str)).tocsr()
         if self.kind == "stats":
@@ -477,14 +492,15 @@ class _SideEncoder:
 
 @register("pairwise")
 class Pairwise:
-    """Two parallel inputs a, b through a base family (tfidf_linear, linear or gbdt). Uses only a and b.
+    """Two parallel inputs a, b through a base family (tfidf_linear, embed_linear, linear or gbdt). Uses only a, b.
       difference: shared encoder f, features f(a) - f(b); trained on both orders with the label flipped and
                   predicted as (p(a,b) + 1 - p(b,a)) / 2, so p(a,b) = 1 - p(b,a) exactly (binary tasks only).
                   Linear heads have no intercept. Categorical sides are always one-hot here.
       siamese:    shared encoder f, features [f(a), f(b), |f(a) - f(b)|].
       cross:      one input: text sides joined as 'a [SEP] b' through one vectorizer; tabular sides each get
                   their own encoder, side by side.
-    Text sides need base tfidf_linear; linear/gbdt bases take tabular sides (categorical or numeric), or text
+    Text sides need base tfidf_linear or embed_linear (a frozen text encoder shared by both sides; cross embeds
+    'a [SEP] b'); linear/gbdt bases take tabular sides (categorical or numeric), or text
     sides when text_repr="stats" (each side encoded as TEXT_STATS surface statistics: the hand-feature model)."""
 
     MODES = ("difference", "siamese", "cross")
@@ -502,17 +518,18 @@ class Pairwise:
         for k in ("name", "hypothesis", "threshold", "seed"):
             base.pop(k, None)
         cw = base.pop("class_weight", None)
-        if fam not in ("tfidf_linear", "linear", "gbdt"):
-            raise ValueError(f"pairwise base must be tfidf_linear, linear or gbdt, got {fam!r}")
+        if fam not in ("tfidf_linear", "embed_linear", "linear", "gbdt"):
+            raise ValueError(f"pairwise base must be tfidf_linear, embed_linear, linear or gbdt, got {fam!r}")
         text = set(spec.text_cols)
+        text_fams = ("tfidf_linear", "embed_linear")
         if text_repr == "stats":
-            if fam == "tfidf_linear":
+            if fam in text_fams:
                 raise ValueError("text_repr stats needs base linear or gbdt")
             if not (a in text and b in text):
                 raise ValueError("text_repr stats needs two text columns")
-        elif fam == "tfidf_linear" and not (a in text and b in text):
-            raise ValueError("pairwise over tfidf_linear needs two text columns")
-        elif fam != "tfidf_linear" and (a in text or b in text):
+        elif fam in text_fams and not (a in text and b in text):
+            raise ValueError(f"pairwise over {fam} needs two text columns")
+        elif fam not in text_fams and (a in text or b in text):
             raise ValueError(f"pairwise over {fam} needs tabular columns (text sides need base tfidf_linear "
                              "or text_repr stats)")
         if mode == "difference" and spec.n_classes != 2:
@@ -520,7 +537,15 @@ class Pairwise:
         self.spec, self.a, self.b, self.mode, self.fam, self.seed = spec, a, b, mode, fam, seed
         self.text_repr = text_repr
         self.cw = class_weight if class_weight not in (None, "none") else cw
-        if fam == "tfidf_linear":
+        self.embed_args = {}
+        if fam == "embed_linear":
+            from ..encoders import info
+            self.C = base.pop("C", 1.0)
+            self.embed_args = {k: base.pop(k) for k in ("model", "max_len", "batch_size", "device") if k in base}
+            if "model" not in self.embed_args or info(self.embed_args["model"])["kind"] != "text":
+                raise ValueError("pairwise over embed_linear needs a text encoder `model`")
+            self.penalty, self.scaling, self.onehot, self.tfidf_args = "l2", "standard", True, {}
+        elif fam == "tfidf_linear":
             self.C = base.pop("C", 4.0)
             self.tfidf_args = {k: base.pop(k) for k in ("word_ngrams", "char_ngrams", "max_features") if k in base}
             self.penalty, self.scaling, self.onehot = "l2", "none", True
@@ -550,19 +575,21 @@ class Pairwise:
 
     def _kind(self, X, col) -> str:
         if col in self.spec.text_cols:
-            return "stats" if getattr(self, "text_repr", "tfidf") == "stats" else "text"
+            if getattr(self, "text_repr", "tfidf") == "stats":
+                return "stats"
+            return "embed" if self.fam == "embed_linear" else "text"
         return "num" if pd.api.types.is_numeric_dtype(X[col]) else "cat"
 
     def _new_enc(self, kind):
-        return _SideEncoder(kind, self.tfidf_args, self.onehot, self.scaling)
+        return _SideEncoder(kind, self.tfidf_args, self.onehot, self.scaling, getattr(self, "embed_args", None))
 
     def _features(self, X, fit: bool = False, swap: bool = False):
         from scipy import sparse
         sa, sb = (X[self.b], X[self.a]) if swap else (X[self.a], X[self.b])
-        if self.mode == "cross" and self.kind == "text":
+        if self.mode == "cross" and self.kind in ("text", "embed"):
             joined = sa.fillna("").astype(str) + " [SEP] " + sb.fillna("").astype(str)
             if fit:
-                self.enc = self._new_enc("text").fit(joined)
+                self.enc = self._new_enc(self.kind).fit(joined)
             return self.enc.transform(joined)
         if self.mode == "cross":
             if fit:
@@ -838,3 +865,76 @@ class ImageCNN:
         d = self.__dict__.copy()
         d["_net"] = None
         return d
+
+
+# ----------------------------------------------------------------------------- frozen pretrained encoders (P4)
+
+class _EmbedHead:
+    """Standardised frozen-encoder features -> logistic regression (fitted in the fold). The encoder is not
+    pickled: only its id and settings; encoders.py loads the weights (solution copy or local cache) on use."""
+
+    def _head_fit(self, Z, y):
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
+        self.model = make_pipeline(StandardScaler(), _logreg(self.C, class_weight=self.cw, seed=self.seed,
+                                                             binary=self.spec.n_classes == 2))
+        self.model.fit(Z, y)
+        return self
+
+    def _head_proba(self, Z):
+        return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.spec.n_classes)
+
+
+@register("embed_linear")
+class EmbedLinear(_EmbedHead):
+    """Frozen text encoder over all text columns joined ('a [SEP] b'), pooled and L2-normalised per the
+    encoder's registry entry, then standardised logistic regression."""
+
+    def __init__(self, spec, model: str, max_len: int = 256, batch_size: int = 64, C: float = 1.0,
+                 class_weight: str | None = None, seed: int = 42, device: str = "auto"):
+        from ..encoders import info
+        if info(model)["kind"] != "text":
+            raise ValueError(f"embed_linear needs a text encoder; {model} is {info(model)['kind']}")
+        if not spec.text_cols:
+            raise ValueError("embed_linear needs at least one text column")
+        self.spec, self.encoder_id, self.max_len, self.batch_size = spec, model, max_len, batch_size
+        self.C, self.cw, self.seed, self.device = C, class_weight, seed, device
+
+    def _feats(self, X):
+        from ..encoders import embed_texts
+        return embed_texts(self.encoder_id, _join_text(X, self.spec.text_cols).tolist(), self.max_len,
+                           self.batch_size, self.device)
+
+    def fit(self, X, y):
+        return self._head_fit(self._feats(X), y)
+
+    def predict_proba(self, X):
+        return self._head_proba(self._feats(X))
+
+
+@register("embed_image")
+class EmbedImage(_EmbedHead):
+    """Frozen image encoder (DINOv2: CLS + mean patch token; CLIP: projected image embedding; timm: pooled
+    features) on shorter-side-resized, centre-cropped images, then standardised logistic regression.
+    The image floor (1.8) is this family with DINOv2-S."""
+
+    def __init__(self, spec, model: str, size: int = 224, batch_size: int = 64, C: float = 1.0,
+                 class_weight: str | None = None, seed: int = 42, device: str = "auto"):
+        from ..encoders import info
+        if info(model)["kind"] != "image":
+            raise ValueError(f"embed_image needs an image encoder; {model} is {info(model)['kind']}")
+        if not spec.image_col:
+            raise ValueError("embed_image needs an image column")
+        self.spec, self.encoder_id, self.size, self.batch_size = spec, model, size, batch_size
+        self.C, self.cw, self.seed, self.device = C, class_weight, seed, device
+
+    def _feats(self, X):
+        from ..encoders import embed_images
+        return embed_images(self.encoder_id, X[self.spec.image_col].astype(str).tolist(), self.size,
+                            self.batch_size, self.device)
+
+    def fit(self, X, y):
+        return self._head_fit(self._feats(X), y)
+
+    def predict_proba(self, X):
+        return self._head_proba(self._feats(X))

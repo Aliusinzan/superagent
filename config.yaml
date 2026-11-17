@@ -22,16 +22,17 @@ vram_guard_gb_fallback:
 executor:
   mem_cap_frac: 0.75         # Job Object cap on each experiment's committed memory, fraction of physical RAM (3.1)
 
-# Families switched off until the TA confirms pretrained (non-LLM) encoders are allowed.
+# Pretrained encoders allowed (TA Q1, 2026-11-17). embed_* built in P4; finetune_* and tabpfn not built
+# (tabpfn: a pretrained classifier, not named by the TA).
 families:
   gbdt: true
   linear: true
   tfidf_linear: true
   pairwise: true
   stack: true
-  embed_linear: false
+  embed_linear: true
   finetune_text: false
-  embed_image: false
+  embed_image: true
   finetune_image: false
   tabpfn: false
 

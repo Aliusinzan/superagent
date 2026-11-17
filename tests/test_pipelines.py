@@ -192,4 +192,13 @@ def test_route_floor_structure_then_modality():
     assert route_floor(s, {})["family"] == "tfidf_linear"
     assert route_floor(_spec("tabular", ["a"]), {})["family"] == "gbdt"
     assert route_floor(_spec("mixed", ["t", "n"], text=["t"]), {})["family"] == "mixed_gbdt"
-    assert route_floor(_spec("image", ["i"], image_col="i"), {})["family"] == "image_cnn"
+    from superagent import encoders, menu
+    img = _spec("image", ["i"], image_col="i")
+    expect = "embed_image" if encoders.available("facebook/dinov2-small") else "image_cnn"
+    assert route_floor(img, {})["family"] == expect          # P4: frozen DINOv2-S when its weights are here
+    orig = menu.load_switches
+    try:
+        menu.load_switches = lambda *a, **k: {**orig(), "embed_image": False}
+        assert route_floor(img, {})["family"] == "image_cnn"  # switched off -> CNN from scratch
+    finally:
+        menu.load_switches = orig

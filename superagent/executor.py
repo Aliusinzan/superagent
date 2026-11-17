@@ -196,6 +196,8 @@ def worker(exp_dir: Path) -> int:
     run_dir = exp_dir.parent.parent
     config = json.loads((exp_dir / "config.json").read_text(encoding="utf-8"))
     try:
+        from .encoders import enable_cache
+        enable_cache(run_dir / "cache" / "embeddings")  # frozen encoders: one pass per row for the whole run
         if config.get("plugin"):
             _load_plugin(config["plugin"])
         cfg = {k: v for k, v in config.items() if k not in _META_KEYS}

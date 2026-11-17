@@ -12,7 +12,7 @@ from superagent.task import TaskSpec
 ROOT = Path(__file__).resolve().parents[1]
 ON = {f: True for f in ["gbdt", "linear", "tfidf_linear", "pairwise", "stack", "embed_linear", "finetune_text",
                         "embed_image", "finetune_image", "tabpfn"]}
-CONFIG_ON = {**ON, **{f: False for f in ["embed_linear", "finetune_text", "embed_image", "finetune_image", "tabpfn"]}}
+CONFIG_ON = {**ON, **{f: False for f in ["finetune_text", "finetune_image", "tabpfn"]}}  # as config.yaml ships
 
 HW = {"machine": "test", "cuda": True, "vram_usable_gb": 8.0, "vram_guard_gb": 6.5, "ram_total_gb": 32.0,
       "families": {"gbdt_lightgbm": {"sec_per_unit": 2e-9},

@@ -246,6 +246,9 @@ def final_fit_rows(train: pd.DataFrame, val: pd.DataFrame | None, plan: FoldPlan
     return train
 
 
+IMAGE_FLOOR_ENCODER = "facebook/dinov2-small"
+
+
 def route_floor(spec, structure: dict) -> dict:
     """Pick the floor config from structure first, modality second. No task identity involved."""
     anti = structure.get("antisymmetry") or {}
@@ -255,12 +258,18 @@ def route_floor(spec, structure: dict) -> dict:
         return {"family": "pair_tfidf", "a": pairs[0]["a"], "b": pairs[0]["b"], "name": "floor_pair_tfidf"}
     if spec.modality == "text":
         return {"family": "tfidf_linear", "name": "floor_tfidf_linear"}
-    if spec.modality == "image":  # small CNN from scratch: beans val 94.7 vs 59.4 for image_hist (session 5 log)
+    if spec.image_col and spec.modality in ("image", "mixed"):
+        # frozen DINOv2-S + logistic regression (spec 1.8; encoders allowed, TA Q1). Without its weights on this
+        # machine, or with embed_image switched off in config.yaml: the small CNN from scratch (beans val 94.7
+        # vs 59.4 for image_hist, session 5 log).
+        # TODO Tier 2: image + tabular fusion for mixed tasks (both floors use the image column only)
+        from .encoders import available
+        from .menu import load_switches
+        if load_switches().get("embed_image", False) and available(IMAGE_FLOOR_ENCODER):
+            return {"family": "embed_image", "model": IMAGE_FLOOR_ENCODER, "name": "floor_embed_image"}
         return {"family": "image_cnn", "name": "floor_image_cnn"}
-    if spec.modality == "mixed" and spec.image_col is None:
-        return {"family": "mixed_gbdt", "name": "floor_mixed_gbdt"}
     if spec.modality == "mixed":
-        return {"family": "image_cnn", "name": "floor_image_cnn"}  # TODO Tier 2: image + tabular fusion
+        return {"family": "mixed_gbdt", "name": "floor_mixed_gbdt"}
     # one-hot + mild subsampling beat native categoricals and CatBoost on the coupon practice task (session 2 log)
     return {"family": "gbdt", "name": "floor_gbdt", "encoding": "onehot", "n_estimators": 400, "learning_rate": 0.03,
             "colsample_bytree": 0.5, "subsample": 0.8, "min_child_samples": 10}

@@ -31,7 +31,16 @@ def predict_frame(solution_dir: Path, test: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in meta["feature_cols"] if c not in test.columns]
     if missing:
         raise ValueError(f"test input lacks feature columns: {missing}")
-    proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
+    enc_dir = solution_dir / "model" / "encoders"
+    if enc_dir.is_dir():  # frozen encoders shipped with the solution (package.py) load from here, offline
+        from .encoders import set_local_dir
+        set_local_dir(enc_dir)
+        try:
+            proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
+        finally:
+            set_local_dir(None)
+    else:
+        proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
     idx = apply_decision(proba, bundle.get("decision"))
     labels = np.asarray(meta["classes"], dtype=object)[idx]
     id_col = meta.get("id_col")

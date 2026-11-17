@@ -4,6 +4,7 @@ package(run_dir, exp_id) writes run/final/:
     predictions.csv            via predict_core.predict_file on the sealed test features
     solution/predict.py        standalone entry point (no LLM, no network)
     solution/model/model.pkl   fitted model + preprocessing + decision rule (from exps/<id>/model.pkl)
+    solution/model/encoders/   weights of every frozen encoder the model uses (encoders.py): predicts offline
     solution/meta.json         target, classes, feature columns, ID column
     solution/superagent/       vendored copy of the agent's Python code needed to unpickle and predict
     run_report.md              generated from spec, folds, result.json and the experiment log
@@ -56,6 +57,20 @@ def _vendor(dst: Path, plugin: str | None) -> None:
         shutil.copy2(plugin, dst.parent / Path(plugin).name)
 
 
+def _ship_encoders(model_dir: Path) -> list[str]:
+    """Copy the weights of the encoders model.pkl references into model_dir/encoders/ (none -> no folder)."""
+    import pickle
+    from .encoders import export, used_in
+    enc_dir = model_dir / "encoders"
+    if enc_dir.exists():
+        shutil.rmtree(enc_dir)
+    with open(model_dir / "model.pkl", "rb") as f:  # written by this agent's own worker
+        ids = sorted(used_in(pickle.load(f)))
+    for m in ids:
+        export(m, enc_dir)
+    return ids
+
+
 def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     run_dir = Path(run_dir)
     exp = run_dir / "exps" / exp_id
@@ -67,6 +82,7 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     sol = final / "solution"
     (sol / "model").mkdir(parents=True, exist_ok=True)
     shutil.copy2(exp / "model.pkl", sol / "model" / "model.pkl")
+    _ship_encoders(sol / "model")
     atomic_write_json(sol / "meta.json", {"target": spec["target"], "classes": spec["classes"],
                                           "feature_cols": spec["feature_cols"], "id_col": spec["id_col"],
                                           "metric": spec["metric"], "exp_id": exp_id})

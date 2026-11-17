@@ -27,6 +27,8 @@ from pathlib import Path
 from .ladder import _Result  # same result shape as the LLM client's chat()
 
 SUBDIR = "planner_random"
+from .encoders import REGISTRY as ENCODERS
+
 EXP_PREFIX = "r"
 HYP_PREFIX = "hr"
 MAX_TRIES = 12
@@ -45,6 +47,8 @@ _GBDT = {
     "encoding": ["native", "ordinal", "onehot"],
     "class_weight": ["none", "balanced"],
 }
+TEXT_ENCODERS = sorted(m for m, i in ENCODERS.items() if i["kind"] == "text")
+IMAGE_ENCODERS = sorted(m for m, i in ENCODERS.items() if i["kind"] == "image")
 GRIDS: dict[str, dict[str, list]] = {
     "gbdt": _GBDT,
     "mixed_gbdt": {**_GBDT, "svd_dims": [32, 64, 128]},
@@ -57,11 +61,15 @@ GRIDS: dict[str, dict[str, list]] = {
     "image_cnn": {"size": [64, 96, 128], "width": [16, 32, 64], "epochs": [15, 30, 60], "batch_size": [32, 64],
                   "lr": [1e-3, 2e-3, 5e-3], "dropout": [0.1, 0.3, 0.5]},
     "image_hist": {"size": [32, 64, 128], "C": [0.1, 1.0, 10.0]},
+    "embed_linear": {"model": TEXT_ENCODERS, "max_len": [128, 256, 512], "C": [0.01, 0.1, 1.0, 10.0],
+                     "class_weight": ["none", "balanced"]},
+    "embed_image": {"model": IMAGE_ENCODERS, "size": [224, 288], "C": [0.01, 0.1, 1.0, 10.0],
+                    "class_weight": ["none", "balanced"]},
     "pairwise": {"mode": ["difference", "siamese", "cross"]},
     "stack": {"C": [0.1, 1.0, 10.0]},
 }
-FAMILIES = sorted(GRIDS)  # menu families with a built runner; pretrained ones join when built (P4)
-PAIR_BASES = {"text": [("tfidf_linear", "tfidf"), ("linear", "stats"), ("gbdt", "stats")],
+FAMILIES = sorted(GRIDS)  # menu families with a built runner (finetune_* and tabpfn join when built)
+PAIR_BASES = {"text": [("tfidf_linear", "tfidf"), ("embed_linear", "tfidf"), ("linear", "stats"), ("gbdt", "stats")],
               "tabular": [("linear", "tfidf"), ("gbdt", "tfidf")]}
 
 

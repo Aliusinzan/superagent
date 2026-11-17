@@ -280,14 +280,38 @@ class ImageHistConfig(Knobs):
         return {"family": "image_hist", "size": self.size, "C": self.C, "seed": self.seed}
 
 
-# pretrained families: schemas exist so the planner's proposals validate; off until the TA allows encoders
+# pretrained families (TA Q1, 2026-11-17: allowed). embed_* are built (P4, encoders.py); finetune_* are not.
 
 class _Pretrained(Knobs):
     model: str = Field(min_length=1, max_length=200)
-    params_m: float = Field(gt=0, le=20_000, description="model size in millions of parameters (guard input)")
+    params_m: float | None = Field(None, gt=0, le=20_000,
+                                   description="model size in millions of parameters; taken from the encoder "
+                                               "registry when the model is a registered encoder")
+
+    def size_m(self) -> float:
+        from .encoders import REGISTRY
+        if self.model in REGISTRY:
+            return float(REGISTRY[self.model]["params_m"])
+        return float(self.params_m or 1000.0)
 
     def to_runner(self) -> dict:
-        _not_built(f"family {self.family!r} (needs TA Q1, work queue P4)")
+        _not_built(f"family {self.family!r} (work queue P4: fine-tuning not built)")
+
+
+def _encoder_runner(cfg, kind: str, keys: tuple[str, ...]) -> dict:
+    """Runner dict of an embed_* config; the model must be a registered encoder of `kind` with local weights."""
+    from .encoders import REGISTRY, available
+    if cfg.model not in REGISTRY or REGISTRY[cfg.model]["kind"] != kind:
+        ok = sorted(m for m, i in REGISTRY.items() if i["kind"] == kind)
+        raise MenuRejected("not_built", f"{cfg.family} model {cfg.model!r} is not a registered {kind} encoder; "
+                                        f"registered: {ok}")
+    if not available(cfg.model):
+        raise MenuRejected("not_built", f"weights for {cfg.model!r} are not cached on this machine "
+                                        "(experiments run offline)")
+    r = {"family": cfg.family, "model": cfg.model, **{k: getattr(cfg, k) for k in keys}, "seed": cfg.seed}
+    if cfg.class_weight == "balanced":
+        r["class_weight"] = "balanced"
+    return r
 
 
 class EmbedLinearConfig(_Pretrained):
@@ -301,6 +325,9 @@ class EmbedLinearConfig(_Pretrained):
 
     def gpu(self):
         return True
+
+    def to_runner(self) -> dict:
+        return _encoder_runner(self, "text", ("max_len", "batch_size", "C"))
 
 
 class FinetuneTextConfig(_Pretrained):
@@ -330,6 +357,9 @@ class EmbedImageConfig(_Pretrained):
 
     def gpu(self):
         return True
+
+    def to_runner(self) -> dict:
+        return _encoder_runner(self, "image", ("size", "batch_size", "C"))
 
 
 class FinetuneImageConfig(_Pretrained):
@@ -386,7 +416,7 @@ class StackConfig(Knobs):
         return r
 
 
-PairBase = Annotated[Union[TfidfLinearConfig, LinearConfig, GBDTConfig, FinetuneTextConfig],
+PairBase = Annotated[Union[TfidfLinearConfig, EmbedLinearConfig, LinearConfig, GBDTConfig, FinetuneTextConfig],
                      Field(discriminator="family")]
 
 
@@ -411,7 +441,7 @@ class PairwiseConfig(Knobs):
         return self
 
     def text_needed(self):
-        return self.base.family in {"tfidf_linear", "finetune_text"} or self.text_repr == "stats"
+        return self.base.family in {"tfidf_linear", "embed_linear", "finetune_text"} or self.text_repr == "stats"
 
     def gpu(self):
         return self.base.gpu()
@@ -498,7 +528,8 @@ def _check_data(cfg, spec) -> None:
                  + (" with text_repr stats" if cfg.text_repr == "stats" else "") + " needs two text columns")
         else:
             need(cfg.a not in text and cfg.b not in text and cfg.a not in image and cfg.b not in image,
-                 f"pairwise over {cfg.base.family} needs two tabular columns (text sides need base tfidf_linear)")
+                 f"pairwise over {cfg.base.family} needs two tabular columns (text sides need base tfidf_linear "
+                 "or embed_linear)")
         need(cfg.mode != "difference" or spec.n_classes == 2,
              "pairwise difference needs a binary target (swapping sides flips the label); use siamese or cross")
     else:
@@ -650,12 +681,31 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
     elif f == "image_hist":
         ram = rows * c.size * c.size * 3 * 4 / 2**30 + 0.5
     elif f in ("embed_linear", "embed_image"):
-        vram = c.params_m * 1e6 * 2 / 2**30 + 1.0                              # fp16 weights + activations
-        ram = 2.0
+        # inference only: fp32 weights + fp16 activations of one batch + CUDA context. The encoder runs once per
+        # row (per-row cache shared by the folds and the refit), so time = one pass over every row of every split
+        # at the benchmark rate (seconds per row per million parameters at the reference input), then the head.
+        params = c.size_m()
+        L, h = _transformer_shape(params)
+        if f == "embed_linear":
+            tokens = min(c.max_len, max(8, int(_text_chars(spec, profile, [cfg.a] if pairwise else None) / 4)))
+            per_row_units = params * tokens / 128
+        else:
+            tokens = (c.size // 14) ** 2 + 1
+            per_row_units = params * (c.size / 224) ** 2
+        acts = c.batch_size * tokens * h * 8 * 2 / 2**30
+        vram = params * 1e6 * 4 / 2**30 + acts + 0.7
+        n_all = sum(int(v) for v in (spec.n_rows or {}).values()) or rows
+        sides = 2 if pairwise and cfg.mode != "cross" else 1
+        dims = h * (2 if f == "embed_image" else 1)
+        ram = n_all * sides * dims * 4 * 3 / 2**30 + 2.0
+        b = fam.get(f"embed_{'text' if f == 'embed_linear' else 'image'}")
+        if b and "sec_per_unit" in b:
+            seconds = float(b["sec_per_unit"]) * n_all * sides * per_row_units + float(b.get("load_s", 0.0))
+            seconds += fits * 2e-6 * rows * pair_factor * dims                 # standardise + logistic regression
     elif f in ("finetune_text", "finetune_image"):
-        L, h = _transformer_shape(c.params_m)
+        L, h = _transformer_shape(c.size_m())
         tokens = c.max_len * (2 if pairwise and cfg.mode == "cross" else 1) if f == "finetune_text"             else (c.size // 16) ** 2 + 1
-        state = c.params_m * 1e6 * 16 / 2**30                                 # fp32 weights, grads, 2 Adam moments
+        state = c.size_m() * 1e6 * 16 / 2**30                                 # fp32 weights, grads, 2 Adam moments
         act_bytes = 34 if c.precision != "fp32" else 68                        # per token per hidden unit per layer
         acts = c.batch_size * pair_factor * tokens * h * L * act_bytes / 2**30
         vram, ram = state + acts + 0.5, 4.0

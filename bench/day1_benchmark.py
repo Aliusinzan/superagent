@@ -9,6 +9,7 @@ RAM, CPU threads, and one timed fit per family on synthetic data. Each family re
 in `superagent.menu.work_units`).
 
     python bench/day1_benchmark.py --machine main
+    python bench/day1_benchmark.py --machine main --only embed   # re-measure the encoders, keep the rest
 """
 from __future__ import annotations
 
@@ -107,6 +108,7 @@ def bench_families(quick: bool = False) -> dict:
     # image: the from-scratch CNN on random images at the reference config
     if cuda:
         rec_cnn(out, quick)
+    rec_embed(out, quick)  # frozen encoders (P4); CPU too
     return out
 
 
@@ -192,12 +194,60 @@ def rec_cnn(out: dict, quick: bool) -> None:
     print(f"[bench] image_cnn: {out['image_cnn']}", flush=True)
 
 
+REF_EMBED = {"text": ("BAAI/bge-small-en-v1.5", 128), "image": ("facebook/dinov2-small", 224)}
+
+
+def rec_embed(out: dict, quick: bool) -> None:
+    """Frozen-encoder inference rate (P4). Units (menu.estimate): text = rows x params_m x tokens / 128,
+    image = rows x params_m x (size / 224)^2. load_s = first call (weights from disk, CUDA warm-up)."""
+    import tempfile
+    from PIL import Image
+    from superagent import encoders as E
+    rng = np.random.default_rng(3)
+    n_txt, n_img = (128, 64) if quick else (1024, 512)
+    words = [f"word{i}" for i in range(3000)]
+    texts = [" ".join(rng.choice(words, 200)) for _ in range(n_txt)]  # > 128 tokens: every row truncated to 128
+    for kind, n in (("text", n_txt), ("image", n_img)):
+        model, ref = REF_EMBED[kind]
+        try:
+            E.enable_cache(None)
+            if kind == "text":
+                t0 = time.perf_counter(); E.embed_texts(model, texts[:8], max_len=ref); load = time.perf_counter() - t0
+                t0 = time.perf_counter(); E.embed_texts(model, texts, max_len=ref); sec = time.perf_counter() - t0
+            else:
+                with tempfile.TemporaryDirectory() as d:
+                    paths = []
+                    for i in range(n):
+                        p = Path(d) / f"{i}.png"
+                        Image.fromarray(rng.integers(0, 255, (256, 256, 3), dtype=np.uint8)).save(p)
+                        paths.append(str(p))
+                    t0 = time.perf_counter(); E.embed_images(model, paths[:8], size=ref); load = time.perf_counter() - t0
+                    t0 = time.perf_counter(); E.embed_images(model, paths, size=ref); sec = time.perf_counter() - t0
+            units = n * E.REGISTRY[model]["params_m"]
+            out[f"embed_{kind}"] = {"seconds": round(sec, 3), "units": units, "sec_per_unit": sec / units,
+                                    "rows_per_s": round(n / sec, 1), "load_s": round(load, 2),
+                                    "ref": {"model": model, "tokens" if kind == "text" else "size": ref}}
+        except Exception as e:
+            out[f"embed_{kind}"] = {"error": f"{type(e).__name__}: {e}"[:300]}
+        print(f"[bench] embed_{kind}: {out[f'embed_{kind}']}", flush=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--machine", default=os.environ.get("SA_MACHINE") or socket.gethostname())
     ap.add_argument("--out", default=str(ROOT / "bench" / "hardware.json"))
     ap.add_argument("--quick", action="store_true", help="small sizes (tests)")
+    ap.add_argument("--only", choices=["embed"], help="re-measure one group and merge it into --out")
     a = ap.parse_args(argv)
+    if a.only:
+        from superagent.state import atomic_write_json
+        out = Path(a.out)
+        hw = json.loads(out.read_text(encoding="utf-8"))
+        rec_embed(hw.setdefault("families", {}), a.quick)
+        atomic_write_json(out, hw)
+        if not a.quick:
+            atomic_write_json(out.with_name(f"hardware_{a.machine}.json"), hw)
+        return 0
     import psutil
     t0 = time.time()
     hw = {"machine": a.machine, "hostname": socket.gethostname(), "date": time.strftime("%Y-%m-%d %H:%M:%S"),

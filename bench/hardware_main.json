@@ -116,6 +116,28 @@
         "width": 32,
         "batch_size": 64
       }
+    },
+    "embed_text": {
+      "seconds": 0.886,
+      "units": 33792,
+      "sec_per_unit": 2.621774384458535e-05,
+      "rows_per_s": 1155.8,
+      "load_s": 5.84,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      }
+    },
+    "embed_image": {
+      "seconds": 4.74,
+      "units": 11264,
+      "sec_per_unit": 0.0004207710937500699,
+      "rows_per_s": 108.0,
+      "load_s": 0.4,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
     }
   },
   "bench_minutes": 0.61

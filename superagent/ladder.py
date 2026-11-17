@@ -26,6 +26,11 @@ EXP_PREFIX = "l"
 HYP_PREFIX = "hl"
 
 
+# frozen-encoder rungs (P4): same for every task of a route; a rung whose weights are missing is refused by the menu
+TEXT_RUNG_ENCODER = "BAAI/bge-small-en-v1.5"
+IMAGE_RUNG_ENCODERS = ["facebook/dinov2-base", "openai/clip-vit-base-patch16", "timm/convnext_tiny.fb_in22k_ft_in1k"]
+
+
 def default_ladder(spec, structure: dict, floor_cfg: dict) -> list[dict]:
     """Fixed rungs for the floor's route. Configs are raw menu configs (the planner admits them)."""
     fam = floor_cfg.get("family")
@@ -40,12 +45,15 @@ def default_ladder(spec, structure: dict, floor_cfg: dict) -> list[dict]:
             ("pair_diff_stats_gbdt", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
                                       "text_repr": "stats",
                                       "base": {"family": "gbdt", "n_estimators": 300, "learning_rate": 0.05}}),
+            ("pair_diff_embed", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
+                                 "base": {"family": "embed_linear", "model": TEXT_RUNG_ENCODER}}),
         ]
     elif fam == "tfidf_linear":
         rungs = [
             ("tfidf_word", {"family": "tfidf_linear", "word_ngrams": [1, 2], "char_ngrams": None}),
             ("tfidf_char", {"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": [2, 5]}),
             ("tfidf_balanced", {"family": "tfidf_linear", "class_weight": "balanced"}),
+            ("embed_text", {"family": "embed_linear", "model": TEXT_RUNG_ENCODER}),
         ]
     elif fam == "gbdt":
         ords = [{"op": "ordinal_map", "col": o["column"], "order": o["order"]}
@@ -67,6 +75,9 @@ def default_ladder(spec, structure: dict, floor_cfg: dict) -> list[dict]:
                             "colsample_bytree": 0.5, "subsample": 0.8}),
             ("mixed_balanced", {"family": "mixed_gbdt", "class_weight": "balanced"}),
         ]
+    elif fam == "embed_image":
+        rungs = [(f"embed_{m.split('/')[-1].split('.')[0]}", {"family": "embed_image", "model": m})
+                 for m in IMAGE_RUNG_ENCODERS]
     # image_cnn and anything else: no cheap rungs; the stack rung needs two finished experiments anyway
     out = []
     for k, (what, cfg) in enumerate(rungs, 1):
