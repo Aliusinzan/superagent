@@ -634,3 +634,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S18 (cases 1, 5, 6, 11, 13, 14) checks: full suite
 - **Full suite: 338 passed, 1 skipped** (firewall-only test) in 13.8 min, including the 11 quick fault cases. No gpu2 nightly or full-mode fault run (not a gate).
+
+### 2026-11-17 — S18 (cases 1, 5, 6, 11, 13, 14) committed and pushed
+- Commit e7715fb pushed to origin and gpu2; gpu2 pulled (at e7715fb). No gpu2 nightly (not a gate). PLAN.md "Current status" updated. Session 21 ends at this module boundary. Next: S13 rest if API details arrive, else fault cases 2, 3, 4.
