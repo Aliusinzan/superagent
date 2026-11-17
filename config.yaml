@@ -2,7 +2,7 @@
 strategy: hybrid+
 
 budget:
-  t_budget_min: 240          # hard wall-clock budget per attempt
+  t_budget_min: 240          # default wall-clock budget (dev/test runs); real runs pass --budget-min (PLAN.md time budget policy)
   cny_cap_attempt: 12.0      # one attempt
   cny_cap_task: 17.0         # all attempts + restarts for one task (course limit is 20)
   switch_to_flash_at: 0.75   # fraction of the task cap

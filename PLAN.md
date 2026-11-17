@@ -1,7 +1,7 @@
-# PLAN.md — build queue (compressed to Nov 29; official deadline Dec 3 23:59 Beijing)
+# PLAN.md — build queue (deadline Dec 3, 23:59 Beijing; freeze `v1.0` Nov 30)
 
 Spec for every module (interface, design choices, acceptance test): `docs/SuperAgent — Tiered Build Strategy.md`, sections 4–10.
-**Deadline confirmed by the TA (2026-11-17): Dec 3, 2026, 23:59 Beijing time.** The calendar below still runs to the earlier Nov 29 assumption; whether to keep it as a buffer or re-spread the extra four days is a user decision (see Open questions).
+**Deadline confirmed by the TA (2026-11-17): Dec 3, 2026, 23:59 Beijing time.** Re-planned 2026-11-17 (user): the candidate freeze moves from Nov 27 to **Nov 30, 18:00**; the extra days go to Tier 2B (pretrained-encoder runners, now allowed) and Tier 3 hardening. Submit Dec 3 by 18:00 Beijing (six hours of margin). Time budgets stay flexible (see "Time budget policy").
 
 ## Current status (update at the end of every session)
 
@@ -11,9 +11,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 - **Headlines stack within 0.5 of 68.7% (2.12): currently 67.53% CV** (floor 67.15; word + char + hand members; gate keeps the floor). The 68.7 predates grouped folds. User decision: restate relative to the floor, or let Tier 2B members close it. See `BLOCKED.md`.
 
 **Open questions (raise with the user at session start; carry forward until resolved):**
-- **Pro and Flash model choice (user, needed by Nov 20 for Tier 2A).** Course rule: any Qwen or DeepSeek model released on or before 2026-10-21, any provider or local, priced at official list prices as of that date. Plan defines roles only (`config.yaml` `pro: null`, `flash: null`). Offered: look up candidates with release dates and Oct 21 prices from the official pricing pages, then fill `prices.yaml`.
-- **Calendar after the deadline answer (user).** Deadline is Dec 3 23:59 Beijing, not Nov 29. Keep the Nov 27 `v1.0` freeze and Nov 29 submission as a buffer, or move the freeze and gates later (the extra days could go to Tier 2B encoder runners, now allowed). Calendar unchanged until decided.
-- **Unseen-task time budget (user).** TA: 24 hours for the unseen task, no separate runtime limit, resource constraints still apply. `config.yaml` `t_budget_min` is 240 (per attempt). Decide the unseen-task budget (e.g. pass `--budget-min` on the day) and whether to raise the default.
+- **Pro and Flash model choice (user, needed by Nov 21 morning for Tier 2A).** Course rule: any Qwen or DeepSeek model released on or before 2026-10-21, any provider or local, priced at official list prices as of that date. Plan defines roles only (`config.yaml` `pro: null`, `flash: null`). Offered: look up candidates with release dates and Oct 21 prices from the official pricing pages, then fill `prices.yaml`.
 - **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
 - **Governor threshold basis (user, raised 2026-11-17, S9).** Pro→Flash at 75% and planner stop at 90% currently use the larger of task fraction (spent / ¥17) and attempt fraction (spent / ¥12), so one attempt near its ¥12 cap triggers them even with task budget left. Alternative: task fraction only, as `config.yaml` describes. Confirm or change (`Ledger.fraction()` in `superagent/ledger.py`).
 - **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q6 rest (quota), Q8 (course GPU):** unanswered. Q3 still blocks the coupon open targets (`BLOCKED.md`).
@@ -26,6 +24,14 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 - **Threshold (new):** thresholds may be tuned on train/val/OOF predictions, never the test set, and must be fixed before test evaluation. Matches the current design (threshold chosen on OOF, packaged with the model).
 - **Runtime (new):** 24 hours for the unseen task, no separate runtime limit; existing resource constraints (RMB 20 per task) still apply.
 - Q2 answered earlier (pricing; see `prices.yaml`).
+
+**Decided 2026-11-17 (user):** later freeze (calendar below); time budget kept flexible:
+
+**Time budget policy (flexible, not a fixed number).** The wall-clock budget is a run-time choice, never baked into the plan or keyed to a task:
+- `config.yaml` `t_budget_min: 240` stays as the default for development and test runs only.
+- Every other run passes `--budget-min` chosen for that run: practice and ablation runs as the calendar allows; final released-task runs and the unseen task set on the day.
+- Ceiling for the unseen task: the TA's 24 h window minus margin for download, select, package and `verify` (and up to three watchdog restarts, which continue the same clock from `t_start`). Cost caps (RMB 20 per task; ¥17 task / ¥12 attempt in `config.yaml`) apply whatever the time budget.
+- Code keeps the budget a parameter: the planner's 80% stop line, the ladder and the menu's time check all scale with `--budget-min`; nothing may assume 240.
 
 **As of 2026-11-17, session 14:** S14a done (3.7 full verify + 3.5 watchdog, from S17; S17 now complete with 3.6 from S13a). `superagent verify` runs every check and reports all problems: input manifest, `final/hashes.json` (written by `package`), packaged exp = selected exp, rows/IDs/labels, standalone predict.py, task ledger (sum per attempt, both caps, duplicate lines, double billing, orphans; path from the search result `llm.ledger`), duplicate experiments.jsonl lines. `superagent/watchdog.py`: heartbeat thread (`heartbeat.json`, 30 s), run lock, `watch.json` restart command, `superagent watchdog <run>` = one check (finished / alive / restarted / gave_up after 3), `superagent run --watchdog` schedules it every 10 min (schtasks or crontab; removed at finish). Planner rounds are resumable mid-experiment without new LLM calls (`inflight.json`); close/experiment lines idempotent. Acceptance: CLI killed during a planner experiment -> watchdog restart -> only `search` re-ran, no duplicate ledger lines, verify ok (test); real headlines ladder run killed during l02 -> `superagent watchdog` restart -> finished, `8E27FF4BCD179009`, verify ok. **254 tests pass.** Note: scheduled restarts get a fresh environment, so `SA_LLM_API_KEY` / base URL must be user environment variables (setx) for the watchdog to restart an LLM run.
 
@@ -55,7 +61,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 - Session 5 also: practice sets on gpu2 + `scripts/nightly.ps1` (first run all green); **Linux clean clone on Colab L4 passes** (41 tests, 4 tasks `verify ok`, sample-task predictions byte-identical to Windows). Calendar item "clean-clone check on Linux" done.
 - Floors: headlines `pair_tfidf` CV 67.15% (passes). Coupon tuned one-hot LightGBM CV 74.63%, short of 74.8; waiting on TA → `BLOCKED.md`.
 
-**Next session:** if the user has given the Pro/Flash choice + API base URL/key: **S13 rest** (fill `prices.yaml`, set `config.yaml` `llm.models`, live smoke test per role through `llm.py`, cached rerun costs zero, one live hybrid+ run on a sample task), then S14. If not: continue offline with **4.1 random-policy mode** (a proposer like `LadderProposer` sampling menu configs) + **4.2 `--no-diagnostics` flag** (from S19), or **3.1 executor limits** (from S18). Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1).
+**Next session:** if the user has given the Pro/Flash choice + API base URL/key: **S13 rest** (fill `prices.yaml`, set `config.yaml` `llm.models`, live smoke test per role through `llm.py`, cached rerun costs zero, one live hybrid+ run on a sample task), then S14. If not: continue offline with **4.1 random-policy mode** (a proposer like `LadderProposer` sampling menu configs) + **4.2 `--no-diagnostics` flag** (from S19), or **3.1 executor limits** (from S18), or start **P4** (DINOv2-S image floor, `embed_*` runners; encoders now allowed). Also, whenever they arrive: the TA's pooling answer (→ `pool_val`, item P1).
 
 **Verified runs (latest per platform; a row is replaced only by a newer verified run):**
 
@@ -69,23 +75,27 @@ Colab notes: GPU-trained `image_cnn` and `mixed_gbdt` differ slightly across OS 
 
 **Rented GPU = Google Colab Pro (added 2026-11-16):** `colab` CLI 0.8.0 in WSL, 400 compute units, **L4 only** (user rule). Use in the "Rented GPU" column of the calendar: Linux clean-clone check, later fine-tune benchmarks and ablation arms. Usage rules in `CLAUDE.md`. Colab is an external service: never send the vault or the API key there.
 
-**Waiting on the user:** API base URL, model names and quota (needed by Nov 20 for Tier 2A); TA answers; the user's Claude plan tier and weekly reset day; the 8 practice + 4 reserved dataset choice (or approval of the two picked for Gate 1).
+**Waiting on the user:** API base URL, model names and quota (needed by Nov 21 morning for Tier 2A); the remaining TA answers (Q3 pooling, Q4, Q6 quota, Q7 rest, Q8); the user's Claude plan tier and weekly reset day; the 8 practice + 4 reserved dataset choice (or approval of the two picked for Gate 1).
 
 ## Calendar
 
 | Dates | Main device builds | gpu2 (RTX 3060) | Rented GPU | Gate / tag |
 |---|---|---|---|---|
-| Nov 16 | Tier 0 | Job runner tested | Access, if available | Gate 0 |
-| Nov 17–19 | Tier 1 | Clean-clone check at Gate 1 only | Clean-clone check on Linux once available | Gate 1 → `v0.1-floor` (Nov 19) |
-| Nov 20–21 | Tier 2A (**API key needed by Nov 20 morning**) | Floor regression on practice sets | — | Gate 2A → `v0.2a` (Nov 21) |
-| Nov 22–24 | Tier 2B priority subset | Loop on practice sets | Fine-tune benchmarks (if encoders allowed) | Gate 2 → `v0.2` (Nov 24) |
-| Nov 25–26 | Tier 3 essentials + codegen + random-policy and no-diagnostics modes (+ 4.4 portfolio if time) | Fault suite; early ablation arms from tags | Early ablation arms, practice sets | Gate 3 → `v0.3` (Nov 26) |
-| Nov 27 | Fixes from the fault suite only, then **candidate freeze `v1.0` (Nov 27 noon)**; afternoon: tables/figures scripts | Final released-task runs from `v1.0` | Ablations (5 arms), reserved sets once | Gate 4 |
-| Nov 28 | Report (one day), slides, README check on a clean clone | Standby / finishing evidence | Finishing evidence | Gates 5, 6 |
-| Nov 29 | Submit by 18:00 | | | Submission freeze |
+Re-planned 2026-11-17 for the Dec 3 deadline (was: freeze Nov 27, submit Nov 29). Done so far: Tier 0, Tier 1 (`v0.1-floor`), Track A, 3.5–3.7.
 
-Stop lines: Gate 1 not passed by Nov 20 → Tier 2 becomes menu + planner + gate + ledger only. Gate 2A not passed by Nov 23 → skip 2B, go to Tier 3 essentials. Freeze on Nov 27 noon regardless.
-Evidence runs must start from tags before the freeze (gpu2 + rented GPU from Nov 25) so only the final released-task runs and the ablation rerun depend on `v1.0`.
+| Dates | Main device builds | gpu2 (RTX 3060) | Rented GPU (Colab L4) | Gate / tag |
+|---|---|---|---|---|
+| Nov 16–17 | Tier 0, Tier 1, Track A, 3.5–3.7 (done) | Clean-clone check at Gate 1 | Linux clean clone (done) | Gate 1 → `v0.1-floor` (done) |
+| Nov 18–21 | Offline until the API arrives: 4.1 random policy + 4.2 no-diagnostics, 3.1 executor limits; then Tier 2A (S13 rest, S14) (**API key needed by Nov 21 morning**) | Floor regression on practice sets | — | Gate 2A → `v0.2a` (Nov 22) |
+| Nov 22–26 | Tier 2B: S15 schema + prompt hygiene, S16 task-parser cross-check + **pretrained-encoder runners** (P4: DINOv2-S image floor, `embed_*`, `finetune_*` if confirmed) | `hybrid+` loop on practice sets | Encoder / fine-tune benchmarks | Gate 2 → `v0.2` (Nov 26) |
+| Nov 27–29 | Tier 3 rest: fault suite fixes, 3.2 codegen (after 3.1), 4.4 portfolio if time | Fault suite; early ablation arms from tags | Early ablation arms (LLM-free), practice sets | Gate 3 → `v0.3` (Nov 29) |
+| Nov 30 | Fixes from the fault suite only, then **candidate freeze `v1.0` (Nov 30, 18:00)**; tables/figures scripts | Final released-task runs from `v1.0` start that evening | Ablations (5 arms), reserved sets once | Gate 4 |
+| Dec 1 | Tables/figures from finished runs; report draft | Final released-task runs (budget per run, see policy) | Finishing evidence | — |
+| Dec 2 | Report, slides, AI usage statement, unseen-task runbook | Standby / finishing evidence | Finishing evidence | Gates 5, 6 |
+| Dec 3 | README check on a clean clone; **submit by 18:00 Beijing** (deadline 23:59) | | | Submission freeze |
+
+Stop lines: Gate 2A not passed by Nov 24 → skip 2B (encoder runners become P4-only if time), go to Tier 3. Gate 2 not passed by Nov 27 → Tier 3 essentials only (executor limits, fault cases 7–10, 12). **Freeze on Nov 30 at 18:00 regardless.**
+Evidence runs must start from tags before the freeze (gpu2 + rented GPU from Nov 27) so only the final released-task runs and the ablation rerun depend on `v1.0`. Their `--budget-min` is set per run so they finish by Dec 2 morning.
 
 ## Work queue (Claude sessions, from session 6)
 
@@ -95,7 +105,7 @@ The plan is built around the LLM as the planner (`hybrid+`): Track A builds ever
 
 Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, TA answers) and Tier 1 modules 1.2–1.13, Gate 1 (`v0.1-floor`, coupon exception), Linux clean clone (Colab L4), gpu2 practice sets and regression script.
 
-### Track A — no API needed (target Nov 17–19)
+### Track A — no API needed (done Nov 16–17)
 
 - [x] **S6. 1.1 hardware benchmark + 2.4 `menu.py`.** (session 6: done) `bench/day1_benchmark.py` writes `bench/hardware.json` (usable VRAM, RAM, CPU threads, one timed fit per family) on main and on gpu2 (queue job). `menu.py`: Pydantic-typed configs for every family on the menu, shared knobs (class weights, imbalance, threshold tuning, feature ops, seed), `pairwise` wrapper modes, hardware guard = benchmark VRAM minus 1.5 GB. Accept: an invalid config is rejected before any compute; an over-limit config is refused and the refusal logged.
 - [x] **S7. 2.11 `evaluate.py`, full.** (session 7: done) Paired-fold acceptance gate (mean paired difference in the metric's better direction, 80% one-sided t-interval excludes zero), simplest-within-1-SE final pick (linear → gbdt → embed → finetune → stack), holdout check with fallback to the floor if it drops by more than 2 SE, refit on all allowed labelled data. Accept: synthetic leaderboard tests for every branch, including the overfit guard and log loss (lower is better).
@@ -105,27 +115,27 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 - [x] **S11. 2.6 `features.py` + 2.7 remaining detectors.** Typed ops `cross`, `ordinal_map`, `entity_key`, `entity_rate`, `match_lookup`, all fitted in-fold; entity ops only when val entities are seen in train. Detectors: ordinal categories, nested binaries, conflicting duplicates. Accept: hand-written ops on coupon reproduce ~76.4 (LightGBM) as a test of the ops (never used for routing); coupon shows 8 ordinal-looking columns, the 3 distance binaries merged, 43 conflicting groups.
 - [x] **S12 (planner skeleton, still offline).** (session 12: done) 2.10 `planner.py` against the stub LLM. Round loop: compressed state (profile, structure, top-5 leaderboard, last 3 attempts, failed configs, budget left), two proposals per round with evidence and predicted gain, pick by expected gain per minute, `hypotheses.jsonl` closed as confirmed / refuted / inconclusive by the S7 gate, stop rules (two `stop`s, four rejections in a row, 80% time, 90% cost). Accept with the stub: a scripted run logs one accepted and one rejected hypothesis end to end.
 
-### Track B — the LLM in the loop **[API]** (target Nov 20–23)
+### Track B — the LLM in the loop **[API]** (target Nov 21–22)
 
 - [x] **S13a (offline part of S13 + 3.6).** (session 13: done) `superagent run` -> search (LLM planner or no-LLM default ladder) -> final selection (`pick_final` + holdout guard) -> package; floor fallback at every step; invalid key -> valid submission (stub test). 3.6 is done except the live-API check.
 - [ ] **S13. Connect the API (rest).** Wiring done in S13a. Fill `prices.yaml` (model IDs, release dates ≤ 2026-10-21, official Oct 21 prices, DeepSeek off-peak, source URLs). Live smoke test of `llm.py` through the ledger. Wire `superagent run` to the planner (`strategy: hybrid+`); floor stays the fallback. Accept: one live call per role logged with tokens and cost; a cached rerun costs zero.
-- [ ] **S14. 2.13 analyst call + `report.py`; Gate 2A.** One Pro call turns profile + structure into opening hypotheses; one Flash call writes `run_report.md` using only numbers from the logs. Then `hybrid+` on both sample tasks unattended (main + gpu2). Gate 2A: ≥ 1 accepted and ≥ 1 rejected hypothesis per task, ledger tests pass → tag `v0.2a`. **Stop line: Gate 2A not passed by Nov 23 → skip Track C, go to Track D.**
+- [ ] **S14. 2.13 analyst call + `report.py`; Gate 2A.** One Pro call turns profile + structure into opening hypotheses; one Flash call writes `run_report.md` using only numbers from the logs. Then `hybrid+` on both sample tasks unattended (main + gpu2). Gate 2A: ≥ 1 accepted and ≥ 1 rejected hypothesis per task, ledger tests pass → tag `v0.2a`. **Stop line: Gate 2A not passed by Nov 24 → skip Track C, go to Track D.**
 
-### Track C — Tier 2B (target Nov 22–24)
+### Track C — Tier 2B (target Nov 22–26)
 
 - [ ] **S15. 2.8 `schema.py` (S7) + 2.14 prompt hygiene tests** **[API]**. Accept: K7 (coupon-to-venue lookup proposed in ≥ 2 of 3 runs); a grep of prompt templates and outgoing messages finds no task or dataset names.
 - [ ] **S16. 2.3 LLM task-parser cross-check** **[API]**; **2.5 neural runners** (TA allowed pretrained encoders, 2026-11-17). Gate 2 (spec section 6) → tag `v0.2`.
 
-### Track D — Tier 3 hardening (target Nov 24–26)
+### Track D — Tier 3 hardening (3.1 offline from Nov 18; rest Nov 27–29)
 
 - [x] **S17. 3.6 LLM resilience + 3.7 full verify + 3.5 watchdog.** (Done early: 3.6 in S13a, 3.7 + 3.5 in S14a.) Invalid key → valid submission via the no-LLM ladder; verify sums the ledger and re-checks hashes; watchdog restarts a dead run at most three times with no duplicate ledger lines.
 - [ ] **S18. Fault suite on gpu2 (cases 7–10, 12 first), then 3.1 executor limits; 3.2 codegen only after 3.1 passes.** Gate 3: fault cases pass, both sample tasks three times unattended, practice sets valid, K2 recorded → tag `v0.3`.
 
-### Track E — Tier 4 minimum, freeze, evidence, deliverables (Nov 25–29)
+### Track E — Tier 4 minimum, freeze, evidence, deliverables (4.1/4.2 offline from Nov 18; freeze Nov 30; deliverables Dec 1–3)
 
-- [ ] **S19. 4.1 random-policy mode + 4.2 planner-without-diagnostics flag.** Both run both sample tasks to a valid file. Then **freeze `v1.0` on Nov 27 at noon regardless** (4.3–4.7 reported as "not built", with the reason).
-- [ ] **S20. Evidence (Tier 5).** Ablation arms 0, 1, 3, 6, 8 (if built) from tags. LLM-free arms (floor, random policy) and fine-tune benchmarks can run on **Colab L4** (`scripts/colab_clean_clone.py` pattern: git bundle + data in 20 MB parts); LLM arms run only on main/gpu2 because the API key never goes to Colab. Final released-task runs from `v1.0` on gpu2.
-- [ ] **S21. Deliverables (Tier 6).** Report (one day), slides, AI usage statement, README check on a clean clone, unseen-task runbook, mock Q&A. Submit Nov 29 by 18:00.
+- [ ] **S19. 4.1 random-policy mode + 4.2 planner-without-diagnostics flag.** Offline, can go before the API arrives. Both run both sample tasks to a valid file. **Freeze `v1.0` on Nov 30 at 18:00 regardless** (4.3–4.7 not built by then are reported as "not built", with the reason).
+- [ ] **S20. Evidence (Tier 5).** Ablation arms 0, 1, 3, 6, 8 (if built) from tags. LLM-free arms (floor, random policy) and fine-tune benchmarks can run on **Colab L4** (`scripts/colab_clean_clone.py` pattern: git bundle + data in 20 MB parts); LLM arms run only on main/gpu2 because the API key never goes to Colab. Final released-task runs from `v1.0` on gpu2, `--budget-min` chosen per run (time budget policy).
+- [ ] **S21. Deliverables (Tier 6).** Report, slides, AI usage statement, README check on a clean clone, unseen-task runbook (states the unseen-task `--budget-min` rule: within the 24 h window, no human intervention, `--watchdog` on), mock Q&A. Submit Dec 3 by 18:00 Beijing (deadline 23:59).
 
 ### Parallel items (do when unblocked, in whichever session is running)
 
