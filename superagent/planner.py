@@ -1,0 +1,469 @@
+"""Planner, strategies S1 (menu) and S2 (diagnosis-driven hypotheses) (module 2.10).
+
+One round:
+  1. Stop rules, checked first: two `stop` answers, four non-confirmed rounds in a row, 80% of the time budget,
+     the cost governor's planner stop (90% of a cap), or `max_rounds`.
+  2. Compressed state: profile digest, structure summary, top five of the leaderboard (CV on non-holdout folds,
+     val score), last three attempts, failed configs, budget left, and (unless `diagnostics=False`, mode 4.2)
+     the incumbent's diagnostics digest. Nothing computed on the internal holdout reaches the prompt.
+  3. Two independent proposals: two `pro` calls at temperature 0.7 that do not see each other (slot A / slot B
+     in the prompt, which also keeps their cache keys apart). Each proposal cites evidence and predicts a gain
+     (metric units, positive = better, whatever the metric's direction).
+  4. Every proposal passes `menu.admit` (schema, switches, data, hardware) and a duplicate check; refusals become
+     failed configs in the next state. Admitted proposals plus the queue compete on expected gain per minute
+     (predicted gain / menu time estimate); the best runs, the rest wait in the queue (at most QUEUE_MAX).
+  5. The hypothesis is written to `hypotheses.jsonl` as `open`, the experiment runs, and the S7 paired gate
+     against the incumbent closes it: `confirmed` (gate accepts; the candidate becomes the incumbent),
+     `refuted` (mean paired difference <= 0 in the better direction) or `inconclusive` (positive but the 80%
+     lower bound is not above zero, or the run failed).
+
+Files (run dir): `hypotheses.jsonl` (open + close lines per id), `planner/rounds.jsonl` (one line per finished
+round; resume replays it), `planner/queue.json`, `planner/prompts/<round>_<slot>.json` (what the model saw).
+The LLM object only needs `chat(role, messages, *, max_tokens, temperature, purpose, schema)` returning an
+object with `parsed` / `skipped` (superagent.llm.LLMClient). Budget errors from it end the loop.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from pathlib import Path
+from typing import Any, Literal
+
+import numpy as np
+from pydantic import BaseModel, Field, model_validator
+
+from .evaluate import paired_gate
+from .ledger import BudgetExceeded
+from .metrics import get_metric
+from .state import append_jsonl, atomic_write_json, read_jsonl
+
+TEMPERATURE = 0.7
+STOP_ANSWERS = 2          # two `stop` answers end the loop
+MAX_REJECTIONS = 4        # four non-confirmed rounds in a row end the loop
+TIME_FRACTION = 0.80      # stop at 80% of the time budget
+QUEUE_MAX = 3
+MIN_MINUTES = 0.1         # floor on the time estimate in gain per minute
+SLOTS = ("A", "B")
+
+SYSTEM_PROMPT = """You are the planner of an AutoML agent for one classification task.
+Each round you propose ONE next experiment (or stop). Another planner proposes independently; the agent runs the
+proposal with the best predicted gain per minute. A proposal replaces the incumbent only if it wins a paired-fold
+test on the same cross-validation folds, so propose changes you expect to beat the incumbent fold by fold.
+
+Rules:
+- `config` must be one menu config (JSON) from the menu below; `family` selects it. Unknown keys are rejected.
+- Cite concrete evidence from the state (a leaderboard row, a diagnostic slice, a structure hint, a failure).
+- `predicted_gain` is the expected improvement over the incumbent in metric units, positive = better
+  (e.g. 0.005 = half a point of accuracy). Be calibrated: most changes gain little or nothing.
+- Do not repeat a config that is already on the leaderboard or in the failed list.
+- Answer `{"action": "stop", ...}` when you expect no remaining menu config to beat the incumbent.
+
+Reply with only a JSON object:
+{"action": "experiment" | "stop", "config": {...} | null, "hypothesis": "...", "evidence": "...",
+ "predicted_gain": 0.0, "est_minutes": null}
+"""
+
+
+class Proposal(BaseModel):
+    action: Literal["experiment", "stop"]
+    config: dict | None = None
+    hypothesis: str = Field("", max_length=2000)
+    evidence: str = Field("", max_length=2000)
+    predicted_gain: float = 0.0
+    est_minutes: float | None = None
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if self.action == "experiment":
+            if not self.config:
+                raise ValueError("an experiment proposal needs a config")
+            if not self.hypothesis.strip() or not self.evidence.strip():
+                raise ValueError("an experiment proposal needs a hypothesis and evidence")
+        return self
+
+
+def config_key(cfg: dict) -> str:
+    """Identity of a runner config for duplicate checks (name/hypothesis do not count)."""
+    c = {k: v for k, v in cfg.items() if k not in ("name", "hypothesis")}
+    return hashlib.sha256(json.dumps(c, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def normalised_keys(cfg: dict) -> set[str]:
+    """Keys of a config as written and as the menu would hand it to the executor (defaults filled in), so a raw
+    floor config and the same config proposed through the menu count as one."""
+    keys = {config_key(cfg)}
+    from .menu import MenuRejected, parse
+    try:
+        c = parse({k: v for k, v in cfg.items() if k not in ("name", "hypothesis")})
+    except MenuRejected:
+        return keys
+    r = c.to_runner()
+    if c.threshold == "off":
+        r["threshold"] = "off"
+    if c.feature_ops:
+        r["feature_ops"] = [op.model_dump(exclude_none=True) for op in c.feature_ops]
+    keys.add(config_key(r))
+    return keys
+
+
+def menu_digest(switches: dict | None = None) -> str:
+    """Compact text form of the menu schema: one line per field, switched-off families left out."""
+    from .menu import FLOOR_FAMILIES, describe, load_switches
+    switches = load_switches() if switches is None else switches
+    defs = describe()["$defs"]
+
+    def ftype(p: dict) -> str:
+        if "$ref" in p:
+            return p["$ref"].split("/")[-1]
+        if "anyOf" in p:
+            return " | ".join(ftype(x) for x in p["anyOf"])
+        if "enum" in p:
+            return "|".join(map(str, p["enum"]))
+        if "const" in p:
+            return json.dumps(p["const"])
+        if p.get("type") == "array":
+            it = p.get("items", {})
+            inner = "|".join(r["$ref"].split("/")[-1] for r in it.get("oneOf", [])) if "oneOf" in it else ftype(it)
+            return f"list[{inner}]"
+        t = p.get("type", "any")
+        rng = [f"{k}={p[k]}" for k in ("minimum", "maximum", "exclusiveMinimum", "maxItems") if k in p]
+        return t + (f" ({', '.join(rng)})" if rng else "")
+
+    lines = []
+    for name, d in sorted(defs.items()):
+        props = d.get("properties", {})
+        fam = (props.get("family") or {}).get("const") or ((props.get("family") or {}).get("enum") or [None])[0]
+        if fam and fam not in FLOOR_FAMILIES and not switches.get(fam, False):
+            continue
+        head = f"family={fam}" if fam else name
+        fields = []
+        for k, p in props.items():
+            if k in ("name", "hypothesis", "family"):
+                continue
+            s = f"{k}: {ftype(p)}"
+            if "default" in p and p["default"] not in (None, [], {}):
+                s += f" = {json.dumps(p['default'])}"
+            if k in d.get("required", []):
+                s += " (required)"
+            fields.append(s)
+        lines.append(f"{head}: " + "; ".join(fields))
+    return "\n".join(lines)
+
+
+def _short_json(obj: Any, n: int = 400) -> str:
+    s = json.dumps(obj, sort_keys=True, default=str)
+    return s if len(s) <= n else s[: n - 3] + "..."
+
+
+class Planner:
+    def __init__(self, run_dir: Path, llm, *, incumbent: str = "floor", t_budget_min: float = 240.0,
+                 t_start: float | None = None, max_rounds: int = 30, diagnostics: bool = True,
+                 timeout_s: float = 3600.0, hw: dict | None = None, switches: dict | None = None,
+                 clock=time.time, max_tokens: int = 1500):
+        self.run_dir = Path(run_dir)
+        self.dir = self.run_dir / "planner"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.llm = llm
+        self.clock = clock
+        self.t_budget_min = float(t_budget_min)
+        self.t_start = float(t_start) if t_start is not None else clock()
+        self.max_rounds = int(max_rounds)
+        self.diagnostics = diagnostics
+        self.timeout_s = float(timeout_s)
+        self.hw, self.switches = hw, switches
+        self.max_tokens = int(max_tokens)
+
+        from .task import TaskSpec
+        self.spec = TaskSpec.from_json((self.run_dir / "spec.json").read_text(encoding="utf-8"))
+        self.metric = get_metric(self.spec.metric)
+        self.profile = self._read_json("profile.json") or {}
+        self.structure = self._read_json("structure.json") or {}
+
+        # restored from finished rounds (resume)
+        self.incumbent = incumbent
+        self.round = 0
+        self.stop_answers = 0
+        self.rejections = 0
+        self.failed: list[dict] = []
+        self.attempts: list[dict] = []
+        for r in read_jsonl(self.dir / "rounds.jsonl"):
+            self.round = r["round"]
+            self.incumbent = r["incumbent_after"]
+            self.stop_answers = r["stop_answers"]
+            self.rejections = r["rejections"]
+            self.failed.extend(r.get("failed", []))
+            if r.get("attempt"):
+                self.attempts.append(r["attempt"])
+        q = self._read_json("planner/queue.json")
+        self.queue: list[dict] = q if isinstance(q, list) else []
+
+    # ---- helpers ------------------------------------------------------------------------
+    def _read_json(self, rel: str):
+        p = self.run_dir / rel
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+    def _cv(self, exp_id: str) -> dict | None:
+        return self._read_json(f"exps/{exp_id}/cv.json")
+
+    def minutes_used(self) -> float:
+        return (self.clock() - self.t_start) / 60.0
+
+    def minutes_left(self) -> float:
+        """Minutes until the 80% time line."""
+        return TIME_FRACTION * self.t_budget_min - self.minutes_used()
+
+    def _ledger(self):
+        return getattr(self.llm, "ledger", None)
+
+    def leaderboard(self) -> list[dict]:
+        rows = []
+        for d in sorted((self.run_dir / "exps").glob("*")):
+            cv = self._cv(d.name)
+            res = self._read_json(f"exps/{d.name}/result.json") or {}
+            if cv is None or (res and res.get("status") != "ok"):
+                continue
+            cfg = self._read_json(f"exps/{d.name}/config.json") or res.get("config") or {}
+            rows.append({"exp_id": d.name, "family": cfg.get("family"), "cv": round(cv["mean"], 5),
+                         "se": round(cv["se"], 5),
+                         "val": None if cv.get("val_score") is None else round(cv["val_score"], 5),
+                         "minutes": res.get("minutes"), "config": cfg, "incumbent": d.name == self.incumbent})
+        rows.sort(key=lambda r: -self.metric.sign * r["cv"])
+        return rows
+
+    def _executed_keys(self) -> set[str]:
+        keys: set[str] = set()
+        for r in self.leaderboard():
+            keys |= normalised_keys(r["config"])
+        keys |= {f["key"] for f in self.failed if f.get("key")}
+        return keys
+
+    # ---- state --------------------------------------------------------------------------
+    def compressed_state(self) -> dict:
+        from .profile import _structure_digest
+        lb = self.leaderboard()
+        led = self._ledger()
+        budget = {"minutes_left_before_stop": round(self.minutes_left(), 1),
+                  "time_budget_min": self.t_budget_min, "rounds_left": self.max_rounds - self.round,
+                  "non_confirmed_in_a_row": self.rejections}
+        if led is not None:
+            t, a = led.spent()
+            budget.update(cost_fraction=round(float(led.fraction()), 4),
+                          cny_left_task=round(float(led.caps.task - t), 4),
+                          cny_left_attempt=round(float(led.caps.attempt - a), 4))
+        cols = self.profile.get("columns")
+        state = {
+            "task": {"metric": self.metric.name, "greater_is_better": self.metric.sign > 0,
+                     "modality": self.spec.modality, "n_classes": self.spec.n_classes,
+                     "classes": [str(c) for c in self.spec.classes][:20], "rows": self.spec.n_rows,
+                     "feature_cols": self.spec.feature_cols[:60], "text_cols": self.spec.text_cols,
+                     "image_col": self.spec.image_col},
+            "profile": {k: v for k, v in self.profile.items() if k not in ("columns", "structure")},
+            "columns": cols if isinstance(cols, (list, dict)) and len(json.dumps(cols, default=str)) < 6000
+            else (list(cols)[:60] if cols else None),
+            "structure": _structure_digest(self.structure) if self.structure else {},
+            "incumbent": self.incumbent,
+            "leaderboard_top5": [{**r, "config": _short_json(r["config"], 600)} for r in lb[:5]],
+            "last_attempts": self.attempts[-3:],
+            "failed_configs": [{"config": _short_json(f["config"], 300), "stage": f["stage"],
+                                "reason": f["reason"][:300]} for f in self.failed[-8:]],
+            "budget": budget,
+        }
+        if self.diagnostics:
+            state["incumbent_diagnostics"] = self._diagnostics_text()
+        return state
+
+    def _diagnostics_text(self) -> str | None:
+        from .diagnostics import diagnose_experiment, digest
+        p = self.run_dir / "exps" / self.incumbent / "diagnostics.json"
+        try:
+            d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else \
+                diagnose_experiment(self.run_dir, self.incumbent, learning=False)
+            return digest(d)
+        except Exception as e:  # noqa: BLE001 - diagnostics help the planner; their failure must not stop it
+            return f"(diagnostics unavailable: {type(e).__name__}: {str(e)[:200]})"
+
+    def messages(self, state: dict, slot: str) -> list[dict]:
+        user = (f"Proposal slot {slot} of {len(SLOTS)} (independent of the other slot).\n\n"
+                f"MENU (family: field: type = default):\n{menu_digest(self.switches)}\n\n"
+                f"STATE:\n{json.dumps(state, indent=1, default=str)}")
+        return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+
+    # ---- one round ----------------------------------------------------------------------
+    def stop_reason(self) -> str | None:
+        if self.stop_answers >= STOP_ANSWERS:
+            return f"{self.stop_answers} stop answers"
+        if self.rejections >= MAX_REJECTIONS:
+            return f"{self.rejections} non-confirmed rounds in a row"
+        if self.minutes_used() >= TIME_FRACTION * self.t_budget_min:
+            return f"{TIME_FRACTION:.0%} of the time budget used"
+        led = self._ledger()
+        if led is not None and not led.planner_allowed():
+            return f"cost governor: {float(led.fraction()):.1%} of a cap"
+        if self.round >= self.max_rounds:
+            return f"max_rounds {self.max_rounds}"
+        return None
+
+    def _admit(self, prop: Proposal, round_no: int, slot: str, seen: set[str]) -> dict | str:
+        """Return a queue item, or a refusal reason (also recorded as a failed config)."""
+        from .menu import MenuRejected, admit
+        raw = dict(prop.config)
+        raw.setdefault("hypothesis", prop.hypothesis[:2000])
+        try:
+            adm = admit(raw, self.spec, run_dir=self.run_dir, hw=self.hw, switches=self.switches,
+                        profile=self.profile or None)
+        except MenuRejected as e:
+            self.failed.append({"config": prop.config, "stage": e.stage, "reason": e.reason, "round": round_no})
+            return f"menu {e.stage}: {e.reason}"
+        key = config_key(adm.runner)
+        if key in seen:
+            self.failed.append({"config": prop.config, "stage": "duplicate", "key": None,
+                                "reason": "same config already run or queued", "round": round_no})
+            return "duplicate"
+        minutes = adm.estimate.get("minutes")
+        if minutes is None:
+            minutes = prop.est_minutes if prop.est_minutes and prop.est_minutes > 0 else 1.0
+        if minutes > self.minutes_left():
+            self.failed.append({"config": prop.config, "stage": "time", "key": None, "round": round_no,
+                                "reason": f"estimate {minutes:.1f} min > {self.minutes_left():.1f} min left"})
+            return "time"
+        seen.add(key)
+        return {"runner": adm.runner, "key": key, "proposal": prop.model_dump(), "minutes": float(minutes),
+                "ratio": float(prop.predicted_gain) / max(float(minutes), MIN_MINUTES),
+                "proposed_round": round_no, "slot": slot}
+
+    def step(self) -> dict | None:
+        """Run one round; return its record, or None when a stop rule fires (reason in self.stopped)."""
+        reason = self.stop_reason()
+        if reason:
+            self.stopped = reason
+            return None
+        rno = self.round + 1
+        state = self.compressed_state()
+        failed_before = len(self.failed)
+        props: list[dict] = []
+        for slot in SLOTS:
+            msgs = self.messages(state, slot)
+            atomic_write_json(self.dir / "prompts" / f"{rno:02d}_{slot}.json", msgs)
+            try:
+                res = self.llm.chat("pro", msgs, max_tokens=self.max_tokens, temperature=TEMPERATURE,
+                                    purpose="planner", schema=Proposal)
+            except BudgetExceeded as e:  # includes PlannerStopped
+                self.stopped = f"budget: {e}"
+                return None
+            props.append({"slot": slot, "parsed": res.parsed, "skipped": res.skipped, "replay": res.replay,
+                          "error": res.error})
+
+        seen = self._executed_keys() | {q["key"] for q in self.queue}
+        fresh, outcomes = [], []
+        for p in props:
+            prop: Proposal | None = p["parsed"]
+            if prop is None:
+                outcomes.append({"slot": p["slot"], "outcome": "skipped", "error": p["error"]})
+                continue
+            if prop.action == "stop":
+                self.stop_answers += 1
+                outcomes.append({"slot": p["slot"], "outcome": "stop", "evidence": prop.evidence[:300]})
+                continue
+            item = self._admit(prop, rno, p["slot"], seen)
+            if isinstance(item, str):
+                outcomes.append({"slot": p["slot"], "outcome": "refused", "reason": item[:300]})
+            else:
+                fresh.append(item)
+                outcomes.append({"slot": p["slot"], "outcome": "admitted", "ratio": item["ratio"],
+                                 "minutes": item["minutes"]})
+
+        pool = [q for q in self.queue if q["minutes"] <= self.minutes_left()] + fresh
+        pool.sort(key=lambda q: (-q["ratio"], q["proposed_round"], q["slot"]))
+        chosen = pool[0] if pool else None
+        self.queue = pool[1:1 + QUEUE_MAX]
+        atomic_write_json(self.dir / "queue.json", self.queue)
+
+        attempt = None
+        if chosen is None:
+            self.rejections += 1
+        else:
+            attempt = self._run_and_close(chosen, rno)
+        rec = {"round": rno, "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "proposals": outcomes,
+               "chosen": None if chosen is None else {k: chosen[k] for k in ("key", "slot", "proposed_round",
+                                                                              "ratio", "minutes")},
+               "attempt": attempt, "incumbent_after": self.incumbent, "stop_answers": self.stop_answers,
+               "rejections": self.rejections, "failed": self.failed[failed_before:],
+               "queue": [q["key"] for q in self.queue], "minutes_used": round(self.minutes_used(), 2)}
+        self.round = rno
+        append_jsonl(self.dir / "rounds.jsonl", rec)
+        return rec
+
+    def _run_and_close(self, item: dict, rno: int) -> dict:
+        from .executor import run_experiment
+        exp_id = f"p{rno:02d}"
+        prop = item["proposal"]
+        hid = f"h{rno:02d}"
+        hyp_path = self.run_dir / "hypotheses.jsonl"
+        if not any(h.get("id") == hid for h in read_jsonl(hyp_path)):
+            append_jsonl(hyp_path, {"id": hid, "status": "open", "round": rno, "exp_id": exp_id,
+                                    "incumbent": self.incumbent, "hypothesis": prop["hypothesis"],
+                                    "evidence": prop["evidence"], "predicted_gain": prop["predicted_gain"],
+                                    "config": item["runner"], "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
+        prev = self._read_json(f"exps/{exp_id}/result.json")
+        if prev and prev.get("status") == "ok" and config_key(prev.get("config", {})) == item["key"]:
+            res = prev  # resumed after a crash between the run and the round record
+        else:
+            res = run_experiment(self.run_dir, exp_id, item["runner"], timeout_s=self.timeout_s)
+        close = {"id": hid, "exp_id": exp_id, "incumbent": self.incumbent,
+                 "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        attempt = {"round": rno, "exp_id": exp_id, "family": item["runner"].get("family"),
+                   "config": _short_json(item["runner"], 400), "hypothesis": prop["hypothesis"][:300],
+                   "predicted_gain": prop["predicted_gain"], "status": res["status"]}
+        if res["status"] != "ok":
+            err = (res.get("error") or {}).get("message", "")[:300]
+            self.failed.append({"config": item["runner"], "stage": "run", "key": item["key"],
+                                "reason": f"{res['status']}: {err}", "round": rno})
+            close.update(status="inconclusive", reason=f"experiment {res['status']}")
+            attempt["outcome"] = "inconclusive (run failed)"
+            self.rejections += 1
+        else:
+            cand = res["cv"]["fold_scores"]
+            inc = (self._cv(self.incumbent) or {}).get("fold_scores")
+            gate = paired_gate(cand, inc, self.metric)
+            if gate["accept"]:
+                status = "confirmed"
+            elif not np.isfinite(gate["mean_diff"]) or gate["mean_diff"] <= 0:
+                status = "refuted"
+            else:
+                status = "inconclusive"
+            close.update(status=status, gate=gate, observed_gain=gate["mean_diff"],
+                         cv=res["cv"]["mean"], se=res["cv"]["se"])
+            attempt.update(outcome=status, cv=round(res["cv"]["mean"], 5),
+                           observed_gain=round(gate["mean_diff"], 5), gate_lower=round(gate["lower"], 5)
+                           if np.isfinite(gate["lower"]) else None)
+            if status == "confirmed":
+                self.incumbent = exp_id
+                self.rejections = 0
+            else:
+                self.rejections += 1
+        append_jsonl(hyp_path, close)
+        led = self._ledger()
+        if led is not None and hasattr(led, "experiment"):
+            led.experiment({"exp_id": exp_id, "round": rno, "status": res["status"], "hypothesis": hid,
+                            "outcome": close["status"], "minutes": res.get("minutes"),
+                            "cv": (res.get("cv") or {}).get("mean")})
+        self.attempts.append(attempt)
+        return attempt
+
+    def run(self) -> dict:
+        self.stopped = None
+        while self.step() is not None:
+            pass
+        out = {"incumbent": self.incumbent, "rounds": self.round, "stop_reason": self.stopped,
+               "hypotheses": hypotheses(self.run_dir), "minutes_used": round(self.minutes_used(), 2)}
+        atomic_write_json(self.dir / "summary.json", out)
+        return out
+
+
+def hypotheses(run_dir: Path) -> list[dict]:
+    """Merge the open and close lines of hypotheses.jsonl into one record per id (latest status wins)."""
+    out: dict[str, dict] = {}
+    for h in read_jsonl(Path(run_dir) / "hypotheses.jsonl"):
+        out.setdefault(h["id"], {}).update(h)
+    return list(out.values())
