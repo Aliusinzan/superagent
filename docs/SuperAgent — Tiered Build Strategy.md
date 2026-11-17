@@ -191,7 +191,7 @@ Tier 0 is everything that needs a human, an administrator prompt or an outside a
 
 ### Decisions to get today
 
-- [ ] **Confirm the submission deadline.** Every date in this document assumes Dec 3, 23:59, taken from the Nov 6 plan.
+- [x] **Confirm the submission deadline.** Every date in this document assumes Dec 3, 23:59, taken from the Nov 6 plan. **TA answer 2026-11-17 (email): Dec 3, 2026, 23:59 Beijing time.**
 - [ ] **Send the six TA questions** in section 13. The answer on pretrained encoders decides which model families Tier 2 builds.
 - [ ] **Confirm official prices as of Oct 21** on the DeepSeek and Alibaba Cloud pricing pages, and write them into `prices.yaml` with the page address and date.
 - [ ] **Get the API key and model names** from the HKUST(GZ) platform, and check that the usage page shows token counts you can reconcile against.
@@ -589,7 +589,7 @@ Run the unseen task on the main device alone. A run that depends on the SSH link
 
 ### Recovery is the program's job
 
-The operator should never decide which result to submit. The frozen program therefore carries its own rules: the watchdog retries at most three times; if the loop cannot continue, the selection stage runs on whatever candidates exist; and `final/predictions.csv` is always the file the selection rule designated, with the floor as its fallback. The "on a crash" step above is allowed only if the TA confirms that restarting the same command is not intervention. If the answer is no, the watchdog's three automatic retries are the only recovery.
+The operator should never decide which result to submit. The frozen program therefore carries its own rules: the watchdog retries at most three times; if the loop cannot continue, the selection stage runs on whatever candidates exist; and `final/predictions.csv` is always the file the selection rule designated, with the floor as its fallback. The "on a crash" step above is allowed only if the TA confirms that restarting the same command is not intervention. If the answer is no, the watchdog's three automatic retries are the only recovery. **TA answer 2026-11-17 (email): the unseen task must be completed without human intervention, so the "on a crash" step is not allowed; the watchdog's three retries are the only recovery.**
 
 If the course GPU is cleared for the unseen task and guaranteed for the full window, running there is an option, since Linux gives the stronger sandbox. Decide this before the submission freeze and rehearse it once. Do not decide on the day.
 
@@ -739,22 +739,25 @@ Risks the course GPU adds: the instance may be unavailable when you need it, its
 
 ### For the TA
 
-- [ ] Do pretrained non-LLM models (DeBERTa, DINOv2, CLIP, TabPFN) count as allowed inside the classifier, or is the Qwen and DeepSeek restriction total? **2026-11-16:** course text says "SuperAgents may only use Qwen or DeepSeek models"; may be read as total. Still open.
+- [x] Do pretrained non-LLM models (DeBERTa, DINOv2, CLIP, TabPFN) count as allowed inside the classifier, or is the Qwen and DeepSeek restriction total? **2026-11-16:** course text says "SuperAgents may only use Qwen or DeepSeek models"; may be read as total. **TA answer 2026-11-17 (email): allowed.** General-purpose pretrained encoders such as BGE, DeBERTa, DINOv2 and CLIP may be used for downstream classification. TabPFN was not named; fine-tuning was not addressed explicitly.
 - [x] Which price is "official standard" where peak and off-peak rates exist? **Answered 2026-11-16:** official Qwen/DeepSeek API prices as of Oct 21, 2026 (not platform prices); DeepSeek off-peak allowed regardless of call time; no cache discounts, promotions or free credits; usage is spot-checked.
 - [ ] May train and val be pooled for cross-validation and the final refit?
 - [ ] Does LLM annotation of test inputs, after the model is locked, count as using the test set?
-- [ ] Does a human restart after a power or network failure count as intervention?
+- [x] Does a human restart after a power or network failure count as intervention? **TA answer 2026-11-17 (email): yes in effect: the unseen task must be completed without human intervention; clarifications are sent to all groups.**
 - [ ] Which model identifiers does the campus platform expose, how large is the usage quota, and how are tokens for locally run Qwen embedding models priced? **Partly answered 2026-11-16:** quantized/local models are priced at their original model's official price. Identifiers and quota still open.
 
 Added in this revision:
 
 - [ ] Does the RMB 20 limit cover repeated runs of the same task, and do ablation or development runs count toward it? **Partly answered 2026-11-16:** RMB 20 per evaluation task included in the final report; development/ablation runs still open.
 - [ ] May reported results, and the unseen-task run, be produced on the course-provided GPU?
-- [ ] What is our section's exact submission deadline? The assignment defines it relative to the first class of the final week.
+- [x] What is our section's exact submission deadline? The assignment defines it relative to the first class of the final week. **TA answer 2026-11-17 (email): Dec 3, 2026, 23:59 Beijing time.**
+- [x] (Asked 2026-11-17) Which validation split will the unseen task use? **TA answer 2026-11-17 (email): no guaranteed split type; the agent chooses the validation strategy from the task and data.**
+- [x] (Asked 2026-11-17) Is the F1/MCC threshold tuned on the test set by the scorer? **TA answer 2026-11-17 (email): no; thresholds may be tuned on train/val/OOF predictions only and must be fixed before test evaluation.**
+- [x] (Asked 2026-11-17) Is there a runtime limit on the unseen task? **TA answer 2026-11-17 (email): 24 hours for the unseen task; no separate runtime limit; the existing resource constraints still apply.**
 
 ### For you
 
-- [ ] Is Dec 3 the real submission deadline?
+- [x] Is Dec 3 the real submission deadline? **TA answer 2026-11-17 (email): yes, Dec 3, 23:59 Beijing time.**
 - [ ] Do your teammates have Claude plans of their own, and which modules would each take?
 - [ ] Which device is the main one for the unseen task, and is it the one with the RTX 3070?
 

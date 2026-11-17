@@ -1,7 +1,7 @@
-# PLAN.md — build queue (compressed for a Nov 29 deadline)
+# PLAN.md — build queue (compressed to Nov 29; official deadline Dec 3 23:59 Beijing)
 
 Spec for every module (interface, design choices, acceptance test): `docs/SuperAgent — Tiered Build Strategy.md`, sections 4–10.
-The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, submit by 18:00**. If it turns out to be Nov 30, the extra day goes to evidence and the report, not to new features.
+**Deadline confirmed by the TA (2026-11-17): Dec 3, 2026, 23:59 Beijing time.** The calendar below still runs to the earlier Nov 29 assumption; whether to keep it as a buffer or re-spread the extra four days is a user decision (see Open questions).
 
 ## Current status (update at the end of every session)
 
@@ -12,10 +12,20 @@ The deadline moved from Dec 3 to **Nov 29 or 30**. This plan assumes **Nov 29, s
 
 **Open questions (raise with the user at session start; carry forward until resolved):**
 - **Pro and Flash model choice (user, needed by Nov 20 for Tier 2A).** Course rule: any Qwen or DeepSeek model released on or before 2026-10-21, any provider or local, priced at official list prices as of that date. Plan defines roles only (`config.yaml` `pro: null`, `flash: null`). Offered: look up candidates with release dates and Oct 21 prices from the official pricing pages, then fill `prices.yaml`.
-- **TA Q1, possibly stricter now.** "SuperAgents may only use Qwen or DeepSeek models" may cover every model, not just the LLM; that reading excludes DINOv2, DeBERTa, CLIP, TabPFN (Qwen3-Embedding stays allowed). Ask the TA. Pretrained families stay off until answered.
+- **Calendar after the deadline answer (user).** Deadline is Dec 3 23:59 Beijing, not Nov 29. Keep the Nov 27 `v1.0` freeze and Nov 29 submission as a buffer, or move the freeze and gates later (the extra days could go to Tier 2B encoder runners, now allowed). Calendar unchanged until decided.
+- **Unseen-task time budget (user).** TA: 24 hours for the unseen task, no separate runtime limit, resource constraints still apply. `config.yaml` `t_budget_min` is 240 (per attempt). Decide the unseen-task budget (e.g. pass `--budget-min` on the day) and whether to raise the default.
 - **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
 - **Governor threshold basis (user, raised 2026-11-17, S9).** Pro→Flash at 75% and planner stop at 90% currently use the larger of task fraction (spent / ¥17) and attempt fraction (spent / ¥12), so one attempt near its ¥12 cap triggers them even with task budget left. Alternative: task fraction only, as `config.yaml` describes. Confirm or change (`Ledger.fraction()` in `superagent/ledger.py`).
-- **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q5 (human restart), Q6 rest (quota), Q8 (course GPU), Q9 (exact deadline):** unanswered. Q2 answered (pricing; see `prices.yaml`).
+- **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q6 rest (quota), Q8 (course GPU):** unanswered. Q3 still blocks the coupon open targets (`BLOCKED.md`).
+
+**TA answers received 2026-11-17 (email from the TA, Chengwei; general rule restated: model, algorithm, validation and settings must be chosen by the agent from the task, data and feedback, never hard-coded per task or dataset):**
+- **Q9 deadline:** Dec 3, 2026, 23:59 Beijing time.
+- **Q1 pretrained encoders: allowed.** General-purpose pretrained encoders such as BGE, DeBERTa, DINOv2 and CLIP may be used for downstream classification. Unblocks P4 and the S16 neural runners (2.5). TabPFN (a pretrained classifier, not an encoder) was not named; treat as unconfirmed.
+- **Q5 human restart: no.** The unseen task must be completed without human intervention; clarifications go to all groups. So the watchdog's three automatic retries are the only crash recovery (spec section "Recovery is the program's job"); the operator's "on a crash" step is not allowed.
+- **Validation split (new):** no guaranteed split type for the unseen task; the agent chooses from the data. Matches the current structure-driven fold choice (grouped vs stratified in `folds.py`).
+- **Threshold (new):** thresholds may be tuned on train/val/OOF predictions, never the test set, and must be fixed before test evaluation. Matches the current design (threshold chosen on OOF, packaged with the model).
+- **Runtime (new):** 24 hours for the unseen task, no separate runtime limit; existing resource constraints (RMB 20 per task) still apply.
+- Q2 answered earlier (pricing; see `prices.yaml`).
 
 **As of 2026-11-17, session 14:** S14a done (3.7 full verify + 3.5 watchdog, from S17; S17 now complete with 3.6 from S13a). `superagent verify` runs every check and reports all problems: input manifest, `final/hashes.json` (written by `package`), packaged exp = selected exp, rows/IDs/labels, standalone predict.py, task ledger (sum per attempt, both caps, duplicate lines, double billing, orphans; path from the search result `llm.ledger`), duplicate experiments.jsonl lines. `superagent/watchdog.py`: heartbeat thread (`heartbeat.json`, 30 s), run lock, `watch.json` restart command, `superagent watchdog <run>` = one check (finished / alive / restarted / gave_up after 3), `superagent run --watchdog` schedules it every 10 min (schtasks or crontab; removed at finish). Planner rounds are resumable mid-experiment without new LLM calls (`inflight.json`); close/experiment lines idempotent. Acceptance: CLI killed during a planner experiment -> watchdog restart -> only `search` re-ran, no duplicate ledger lines, verify ok (test); real headlines ladder run killed during l02 -> `superagent watchdog` restart -> finished, `8E27FF4BCD179009`, verify ok. **254 tests pass.** Note: scheduled restarts get a fresh environment, so `SA_LLM_API_KEY` / base URL must be user environment variables (setx) for the watchdog to restart an LLM run.
 
@@ -104,7 +114,7 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 ### Track C — Tier 2B (target Nov 22–24)
 
 - [ ] **S15. 2.8 `schema.py` (S7) + 2.14 prompt hygiene tests** **[API]**. Accept: K7 (coupon-to-venue lookup proposed in ≥ 2 of 3 runs); a grep of prompt templates and outgoing messages finds no task or dataset names.
-- [ ] **S16. 2.3 LLM task-parser cross-check** **[API]**; **2.5 neural runners** **[TA]** only if the TA allows pretrained encoders. Gate 2 (spec section 6) → tag `v0.2`.
+- [ ] **S16. 2.3 LLM task-parser cross-check** **[API]**; **2.5 neural runners** (TA allowed pretrained encoders, 2026-11-17). Gate 2 (spec section 6) → tag `v0.2`.
 
 ### Track D — Tier 3 hardening (target Nov 24–26)
 
@@ -122,7 +132,7 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 - [ ] **P1 [TA pooling].** `pool_val` in `make_folds` (val joins the fold pool and the final refit); rerun coupon (expect ~75.4) and close the open target. If the TA says no: restate the Gate 1 coupon target as "within 1 point of 75.8 trained on train only" (74.88 passes), per `BLOCKED.md`.
 - [x] **P2 dropped (user, 2026-11-16).** No scheduled nightly task and no `nightly.ps1` after every module. Run it on gpu2 only at a gate or tag (`v0.2a`, `v0.2`, `v0.3`, `v1.0`) or before a large run that depends on the clean clone.
 - [ ] **P3 [user].** Choose the 8 practice + 4 reserved datasets (Gate 3 needs all 8); add them to `scripts/fetch_practice.py`.
-- [ ] **P4 [TA Q1].** If pretrained encoders are allowed: DINOv2-S image floor, `embed_*` and `finetune_*` families on (config flags), fine-tune benchmarks on gpu2 / Colab L4.
+- [ ] **P4 [TA Q1: allowed, 2026-11-17].** Pretrained encoders are allowed, so: DINOv2-S image floor, `embed_*` families on (config flags). The question asked about frozen encoders as feature extractors; the answer ("general-purpose pretrained encoders ... for downstream classification") reads as covering fine-tuning too, but that is not explicit: `finetune_*` and its benchmarks on gpu2 / Colab L4 after a one-line confirmation, or treat as allowed (user call).
 
 ### Machines
 

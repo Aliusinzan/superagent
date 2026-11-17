@@ -483,3 +483,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S14a pushed; session 14 ends at the S14a boundary
 - Commit 5764d1e pushed to origin and gpu2; gpu2 pulled (at 5764d1e). No gpu2 nightly (not a gate). Next session: S13 rest if the API details have arrived, else 4.1 + 4.2 or 3.1 offline.
+
+### 2026-11-17 — TA answers recorded (user forwarded the TA's email reply)
+- Answered: Q9 deadline = Dec 3, 2026, 23:59 Beijing; Q1 general-purpose pretrained encoders (BGE, DeBERTa, DINOv2, CLIP) allowed for downstream classification (TabPFN not named, fine-tuning not explicit); Q5 the unseen task must run without human intervention (watchdog's 3 retries are the only recovery); new: no guaranteed validation split (agent chooses), thresholds tuned on train/val/OOF only and fixed before test (matches evaluate.py), 24 h for the unseen task with no separate runtime limit (resource caps still apply). TA restated: no per-task/dataset hard-coding.
+- Still open: Q3 pooling (coupon targets stay blocked), Q4, Q6 rest, Q7 rest, Q8.
+- PLAN.md: answers block under Open questions; P4 and S16 2.5 unblocked; two new user decisions (calendar vs the Dec 3 deadline; unseen-task time budget vs `t_budget_min` 240). Spec section 13 checklist and "Recovery is the program's job" updated. No code change.
