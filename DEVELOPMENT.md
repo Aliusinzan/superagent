@@ -574,3 +574,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — 3.2 checks: full suite
 - **Full suite: 297 passed, 1 skipped** (firewall-only test) in 7.6 min. No real-task runs: codegen is reached only through the hybrid+ planner, which needs the API; ladder/random/floor paths are unchanged (build() only branches on a `generated` key), covered by the suite.
+
+### 2026-11-17 — 3.2 committed and pushed
+- Commit 8be4efb pushed to origin and gpu2; gpu2 pulled (at 8be4efb). No gpu2 nightly (not a gate). Session 18 ends at the 3.2 boundary. Next: S13 rest if API details arrive, else P4 fine-tuning (user call), 3.3 loader synthesis or offline fault-suite cases.
