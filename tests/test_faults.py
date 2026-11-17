@@ -44,3 +44,41 @@ def test_oom_retry_config_uses_family_defaults_and_only_known_params():
 def test_llm_error_transient_flag():
     from superagent.llm import LLMError
     assert LLMError("x").transient is False and LLMError("x", transient=True).transient is True
+
+
+def test_csv_repairs_trailing_delimiters_and_bom(tmp_path):
+    from superagent.task import _read_table
+    p = tmp_path / "train.csv"
+    p.write_text("﻿id,x,label\n1,0.5,pos,\n2,0.25,neg,\n3,0.75,pos,\n", encoding="utf-8")
+    w = []
+    df = _read_table(p, warnings=w)
+    assert list(df.columns) == ["id", "x", "label"] and df["label"].tolist() == ["pos", "neg", "pos"]
+    assert "trailing delimiter on the data rows ignored" in w[0]
+    q = tmp_path / "val.tsv"
+    q.write_text("id\tx\tlabel\t\n1\t0.5\tpos\t\n", encoding="utf-8")
+    w = []
+    assert list(_read_table(q, warnings=w).columns) == ["id", "x", "label"] and "empty column" in w[0]
+    clean = tmp_path / "clean.csv"
+    clean.write_text("id,x\n1,2\n", encoding="utf-8")
+    w = []
+    _read_table(clean, warnings=w)
+    assert w == []
+
+
+def test_leak_strength_flags_a_label_coded_number_not_a_continuous_feature():
+    import numpy as np
+    import pandas as pd
+    from superagent.profile import _neighbour_agreement
+    rng = np.random.default_rng(0)
+    y = pd.Series(rng.integers(0, 2, 400))
+    x = pd.Series(rng.normal(size=400) + 0.8 * y)
+    leak = pd.Series(y * 10**6 + rng.permutation(400))
+    assert _neighbour_agreement(leak, y) > 0.95
+    assert _neighbour_agreement(x, y) < 0.5
+
+
+def test_macro_f1_score_phrase_is_macro():
+    from superagent.metrics import find_metric_in_text
+    assert find_metric_in_text("evaluated by the macro F1 score")[0] == "f1_macro"
+    assert find_metric_in_text("weighted F1-score")[0] == "f1_weighted"
+    assert find_metric_in_text("report the F1 score") == ["f1"]

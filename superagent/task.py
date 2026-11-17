@@ -194,13 +194,45 @@ def _sniff_sep(path: Path) -> str:
     return best if counts[best] > 0 else ","
 
 
+_UNNAMED = re.compile(r"Unnamed: \d+")
+
+
+def _read_delimited(path: Path, sep: str, warnings: list[str] | None = None, **kw) -> pd.DataFrame:
+    """Delimited text with the repairs of fault case 1. Byte-order mark: utf-8-sig. A trailing delimiter on the
+    data rows would make pandas take the first column as the index and shift every value one column left;
+    `index_col=False` keeps the columns in place and ignores the empty extra field. A trailing delimiter on the
+    header gives an all-empty `Unnamed: k` column, which is dropped."""
+    df = pd.read_csv(path, sep=sep, encoding="utf-8-sig", index_col=False, **kw)
+    bad = [c for c in df.columns if _UNNAMED.fullmatch(str(c)) and (kw.get("nrows") == 0 or df[c].isna().all())]
+    if bad:
+        df = df.drop(columns=bad)
+    if warnings is not None:
+        fixes = [f"empty column(s) from a trailing delimiter dropped {bad}"] if bad else []
+        if _trailing_delimiter(path, sep):
+            fixes.append("trailing delimiter on the data rows ignored")
+        if fixes:
+            warnings.append(f"{path.name}: repaired: " + "; ".join(fixes))
+    return df
+
+
+def _trailing_delimiter(path: Path, sep: str, n: int = 50) -> bool:
+    import csv
+    with open(path, encoding="utf-8-sig", errors="replace", newline="") as f:
+        rows = [r for _, r in zip(range(n + 1), csv.reader(f, delimiter=sep))]
+    data = [r for r in rows[1:] if r]
+    if not data:
+        return False
+    w = len(rows[0])
+    return sum(len(r) == w + 1 and r[-1].strip() == "" for r in data) >= 0.8 * len(data)
+
+
 def _columns_of(path: Path) -> list[str]:
     """Column names only, without reading any rows (used on test files that may contain labels)."""
     ext = path.suffix.lower()
     if ext in {".csv", ".txt"}:
-        return list(pd.read_csv(path, sep=_sniff_sep(path), encoding="utf-8-sig", nrows=0).columns)
+        return list(_read_delimited(path, _sniff_sep(path), nrows=0).columns)
     if ext == ".tsv":
-        return list(pd.read_csv(path, sep="\t", encoding="utf-8-sig", nrows=0).columns)
+        return list(_read_delimited(path, "\t", nrows=0).columns)
     if ext in {".parquet", ".pq"}:
         import pyarrow.parquet as pq
         return list(pq.read_schema(path).names)
@@ -210,15 +242,14 @@ def _columns_of(path: Path) -> list[str]:
     return []
 
 
-def _read_table(path: Path, drop_cols: set[str] | None = None) -> pd.DataFrame:
-    """Read a feature table. Columns in drop_cols are never read (used to keep test labels out)."""
+def _read_table(path: Path, drop_cols: set[str] | None = None, warnings: list[str] | None = None) -> pd.DataFrame:
+    """Read a feature table. Columns in drop_cols are never read (used to keep test labels out). Repairs made to a
+    malformed delimited file are appended to `warnings`."""
     ext = path.suffix.lower()
     drop_cols = drop_cols or set()
     usecols = (lambda c: c not in drop_cols) if drop_cols else None
-    if ext in {".csv", ".txt"}:
-        return pd.read_csv(path, sep=_sniff_sep(path), encoding="utf-8-sig", usecols=usecols)
-    if ext == ".tsv":
-        return pd.read_csv(path, sep="\t", encoding="utf-8-sig", usecols=usecols)
+    if ext in {".csv", ".txt", ".tsv"}:
+        return _read_delimited(path, "\t" if ext == ".tsv" else _sniff_sep(path), warnings, usecols=usecols)
     if ext in {".parquet", ".pq"}:
         import pyarrow.parquet as pq
         cols = [c for c in pq.read_schema(path).names if c not in drop_cols]
@@ -231,8 +262,8 @@ def _read_table(path: Path, drop_cols: set[str] | None = None) -> pd.DataFrame:
     raise TaskContractError(f"no reader for {path.name}")
 
 
-def _read_labels(path: Path) -> pd.Series:
-    df = _read_table(path)
+def _read_labels(path: Path, warnings: list[str] | None = None) -> pd.Series:
+    df = _read_table(path, warnings=warnings)
     if df.shape[1] == 1:
         return df.iloc[:, 0]
     named = [c for c in df.columns if str(c).lower() in TARGET_NAME_HINTS]
@@ -424,7 +455,7 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
     sources["test_label_file_ignored"] = "y" in by_split.get("test", {})
 
     separate_labels = "y" in by_split["train"]
-    train_X = _read_table(by_split["train"]["X"][0])
+    train_X = _read_table(by_split["train"]["X"][0], warnings=warnings)
     raw_cols = list(train_X.columns)
 
     # column names for header-less arrays
@@ -442,14 +473,14 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
     if separate_labels:
         target_name = "label"
         frames = {"train": train_X.rename(columns=rename)}
-        frames["train"][TARGET_COL] = _read_labels(by_split["train"]["y"][0]).to_numpy()
+        frames["train"][TARGET_COL] = _read_labels(by_split["train"]["y"][0], warnings).to_numpy()
         if "val" in by_split and "X" in by_split["val"]:
-            v = _read_table(by_split["val"]["X"][0]).rename(columns=rename)
+            v = _read_table(by_split["val"]["X"][0], warnings=warnings).rename(columns=rename)
             if "y" not in by_split["val"]:
                 raise TaskContractError("validation features without validation labels")
-            v[TARGET_COL] = _read_labels(by_split["val"]["y"][0]).to_numpy()
+            v[TARGET_COL] = _read_labels(by_split["val"]["y"][0], warnings).to_numpy()
             frames["val"] = v
-        frames["test"] = _read_table(by_split["test"]["X"][0]).rename(columns=rename)
+        frames["test"] = _read_table(by_split["test"]["X"][0], warnings=warnings).rename(columns=rename)
     else:
         target_name = _target_from_readme(readme, raw_cols)
         if target_name is None:
@@ -465,9 +496,9 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
             warnings.append(f"target not stated; guessed {target_name!r}")
         frames = {"train": train_X.rename(columns={target_name: TARGET_COL})}
         if "val" in by_split and "X" in by_split["val"]:
-            frames["val"] = _read_table(by_split["val"]["X"][0]).rename(columns={target_name: TARGET_COL})
+            frames["val"] = _read_table(by_split["val"]["X"][0], warnings=warnings).rename(columns={target_name: TARGET_COL})
         # the test target column is never read
-        frames["test"] = _read_table(by_split["test"]["X"][0], drop_cols={target_name, TARGET_COL})
+        frames["test"] = _read_table(by_split["test"]["X"][0], drop_cols={target_name, TARGET_COL}, warnings=warnings)
 
     sources["layout"] = "tables_separate_labels" if separate_labels else "tables"
     inputs = _inputs_from_readme(readme, [c for c in frames["train"].columns if c != TARGET_COL])

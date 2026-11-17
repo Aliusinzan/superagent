@@ -104,6 +104,9 @@ _ALIASES: dict[str, str] = {
     "cohen's kappa": "cohen_kappa", "cohen kappa": "cohen_kappa", "kappa": "cohen_kappa", "cohen_kappa": "cohen_kappa",
     "quadratic weighted kappa": "quadratic_kappa", "qwk": "quadratic_kappa", "quadratic kappa": "quadratic_kappa",
 }
+# "macro F1 score": without these, "f1 score" (as long as "macro f1") could be matched first and win (fault case 5).
+_ALIASES.update({f"{a}{s}": n for a, n in list(_ALIASES.items())
+                 if n in ("f1_macro", "f1_micro", "f1_weighted") and a.endswith("f1") for s in (" score", "-score")})
 
 
 def get_metric(name: str) -> Metric:

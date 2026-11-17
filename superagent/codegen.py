@@ -382,6 +382,15 @@ def dry_run(attempt_dir: Path, timeout_s: float = DRY_RUN_S, mem_cap_gb: float |
 
 # ----------------------------------------------------------------------------- the attempt loop (parent)
 
+def _record(run_dir: Path, rec: dict) -> None:
+    """One line per attempt in codegen/attempts.jsonl and in the run log (stdout)."""
+    from .state import append_jsonl
+    append_jsonl(run_dir / "codegen" / "attempts.jsonl", rec)
+    err = f": {str(rec.get('error'))[:160]}" if rec.get("error") else ""
+    print(f"[{time.strftime('%H:%M:%S')}] codegen {rec.get('exp_id')} attempt {rec.get('attempt')} "
+          f"({rec.get('kind')}): {rec.get('stage')} {rec.get('outcome')}{err}", flush=True)
+
+
 class CodeAnswer(BaseModel):
     code: str = Field(..., min_length=10, max_length=20000)
     rationale: str = Field("", max_length=2000)
@@ -521,7 +530,7 @@ class Codegen:
             if source is None:
                 rec.update(stage="llm", outcome="no_code", error=(error or "")[:500])
                 attempts.append(rec)
-                append_jsonl(self.run_dir / "codegen" / "attempts.jsonl", rec)
+                _record(self.run_dir, rec)
                 break
             (adir / "code.py").write_text(source, encoding="utf-8")
             rec["code_sha"] = _code_sha(source)
@@ -557,13 +566,13 @@ class Codegen:
                 rec.update(stage="gate", outcome="accepted" if accepted else "not_better",
                            cv=res["cv"]["mean"], gate=gate)
                 attempts.append(rec)
-                append_jsonl(self.run_dir / "codegen" / "attempts.jsonl", rec)
+                _record(self.run_dir, rec)
                 atomic_write_json(adir / "outcome.json", rec)
                 break
             rec.update(stage=fail["stage"], outcome="rejected", error=fail["error"][:1500],
                        traceback=_trace(fail["traceback"]))
             attempts.append(rec)
-            append_jsonl(self.run_dir / "codegen" / "attempts.jsonl", rec)
+            _record(self.run_dir, rec)
             atomic_write_json(adir / "outcome.json", rec)
             if n == self.max_repairs:
                 break

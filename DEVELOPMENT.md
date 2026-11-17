@@ -617,3 +617,20 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S18 (cases 7-10, 12) committed and pushed
 - Commit 0c345a8 pushed to origin and gpu2; gpu2 pulled (at 0c345a8). Session 20 ends at this module boundary. Next: S13 rest if API details arrive, else fault cases 1-6, 11, 13, 14 or P4 fine-tuning (user call).
+
+### 2026-11-17 — Session 21 start; S18 fault suite (offline cases 1-6, 11, 13, 14)
+- Session start: open targets carried (coupon floor 74.63 vs 75.8, coupon ops 75.29 vs ~76.4, both on TA Q3; headlines stack MET 70.97, awaiting the user's OK to close); open questions unchanged (Pro/Flash by Nov 21 morning, TA Q7 rest, governor basis, TA Q3/Q4/Q6/Q8, fine-tuning ruling). No SA_LLM_* in the environment -> offline path: the remaining fault cases.
+
+### 2026-11-17 — S18 work: fault cases 1, 5, 6, 11, 13, 14 (quick mode, main); fixes found by the cases
+- `faults/suite.py`: cases 1 (malformed CSV), 5 (1:200 imbalance, macro-F1), 6 (leak column), 11 (generated code loops forever), 13 (paired-input task), 14 (labels in separate files, entities shared across splits). Wrapper takes `config` section overrides (case 11 turns `planner.codegen` on). Harness fix: `--out` resolved to an absolute path (a relative one broke the subprocess, whose cwd is the case folder); summary.json carries the harness error.
+- Case 1 found a real reader bug: a trailing comma on every data row made pandas take the first column as the index and shift every value one column left (labels became NaN, all rows dropped -> "fewer than two classes"). `task._read_delimited`: utf-8-sig, `index_col=False`, drops all-empty `Unnamed: k` columns (trailing delimiter on the header); repairs are named in spec warnings ("train.csv: repaired: trailing delimiter on the data rows ignored"), which the load stage logs. Delimiter still sniffed per file (train comma, val tab, test semicolon in the case).
+- Case 6 found a real profiler bug: `leak_suspects` treated every distinct value of a numeric column with <= 1000 values as its own category, so any continuous column on a small task had normalized MI 1.0 (x1, x2 flagged). Now numeric columns with > 50 values use the chance-corrected agreement of each row's label with its sorted neighbour's (~1 for a label-coded number, ~0.1 for an ordinary feature); categorical keep MI. New `cli.drop_leaks` (profile stage): suspects with strength >= 0.95 are removed from spec.json `feature_cols` (data files keep them; `sources.dropped_leak_columns`, warning, log line "leak suspect 'ref_code' ... dropped from the inputs"); never the last input. The planner still sees them in the profile.
+- Case 5 found a metric parse bug: "evaluated by the macro F1 score" parsed as `f1` (binary F1), because "f1 score" and "macro f1" are equally long and "f1 score" matched first. Added "<qualifier> f1 score/-score" aliases. Floor stage summary now carries the tuned decision (threshold t 0.06 on the case). Test predictions 3 rare of 3000 (about 15 true), test macro-F1 0.750.
+- Case 11: codegen attempts now also print one line each to the run log ("codegen p01 attempt 0 (make_features): dry_run rejected: killed at the 60 s dry-run limit"). Endless loop killed at 60.02 s, repair accepted by the dry run, gate not_better.
+- Case 13: pair_tfidf floor, antisymmetric, grouped folds (pair members recur). Case 14: separate label files loaded in row order, stratified folds.
+- Results (quick, main): all six recovery (0.37, 0.48, 0.33, 1.26, 0.53, 0.38 min).
+- Unit tests: CSV repairs, leak strength, macro F1 phrase.
+- Real tasks unchanged (`--strategy floor`): coupon `8E1BF5D7041C4CAE`, headlines `8E27FF4BCD179009`, both spec.json identical to S20, 0 leak suspects; practice beans (accuracy) and fake_job_postings (f1_macro) specs unchanged, no leak drops.
+
+### 2026-11-17 — S18 (cases 1, 5, 6, 11, 13, 14) checks: full suite
+- **Full suite: 338 passed, 1 skipped** (firewall-only test) in 13.8 min, including the 11 quick fault cases. No gpu2 nightly or full-mode fault run (not a gate).

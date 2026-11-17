@@ -62,6 +62,8 @@ import superagent.ledger as L
 cfg = cli.load_config()
 cfg.setdefault("llm", {})["models"] = {"pro": "fault-pro", "flash": "fault-flash"}
 cfg["llm"].update(CASE.get("llm", {}))
+for sec, vals in CASE.get("config", {}).items():
+    cfg.setdefault(sec, {}).update(vals)
 cli.load_config = lambda: cfg
 _real = L.load_prices
 L.load_prices = lambda p: _real(Path(CASE["prices"]))
@@ -121,7 +123,7 @@ def _noise(rng, ch: int, size: int = 48) -> np.ndarray:
 class Case:
     def __init__(self, num: int, name: str, out: Path, mode: str):
         self.num, self.name, self.mode, self.m = num, name, mode, MODES[mode]
-        self.dir = Path(out) / f"case{num:02d}"
+        self.dir = Path(out).resolve() / f"case{num:02d}"
         if self.dir.exists():
             import shutil
             shutil.rmtree(self.dir)
@@ -390,7 +392,241 @@ def case12(out: Path, mode: str) -> dict:
     return c.finish("acceptable failure")
 
 
-CASES = {7: case7, 8: case8, 9: case9, 10: case10, 12: case12}
+def _spec(run: Path) -> dict:
+    return json.loads((run / "spec.json").read_text(encoding="utf-8"))
+
+
+def _result(run: Path, exp: str) -> dict:
+    p = run / "exps" / exp / "result.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def _preds(run: Path) -> pd.DataFrame:
+    return pd.read_csv(run / "final" / "predictions.csv")
+
+
+def case1(out: Path, mode: str) -> dict:
+    """Malformed CSV files: byte-order marks, a trailing comma on every training data row (pandas would shift every
+    value one column left and lose the labels), a trailing delimiter on the validation header, a different delimiter
+    per file. The built-in reader repairs them and names the repairs; the contract validates."""
+    c = Case(1, "malformed CSV", out, mode)
+    task = tabular_task(c.dir / "task", c.m["n_train"], c.m["n_test"])
+    tr = pd.read_csv(task / "train.csv")
+    va = tr.iloc[-c.m["n_train"] // 5:]
+    tr = tr.iloc[: -c.m["n_train"] // 5]
+    te = pd.read_csv(task / "test.csv")
+    (task / "train.csv").write_text("﻿" + ",".join(tr.columns) + "\n" + "".join(
+        ",".join(map(str, r)) + ",\n" for r in tr.itertuples(index=False)), encoding="utf-8")
+    (task / "val.csv").write_text("﻿" + "\t".join(va.columns) + "\t\n" + "".join(
+        "\t".join(map(str, r)) + "\t\n" for r in va.itertuples(index=False)), encoding="utf-8")
+    (task / "test.csv").write_text("﻿" + te.to_csv(sep=";", index=False), encoding="utf-8")
+    code = c.run_cli(task, "ladder")
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    sp = _spec(c.run)
+    c.check("inputs are x1, x2, lvl", sorted(sp["feature_cols"]) == ["lvl", "x1", "x2"])
+    c.check("id column row_id", sp["id_col"] == "row_id")
+    c.check("all training labels kept", sp["n_rows"]["train"] == len(tr) and sp["n_rows"]["val"] == len(va))
+    lab = pd.read_parquet(c.run / "data" / "train.parquet")
+    c.check("labels in place (x1 still numeric)", pd.api.types.is_float_dtype(lab["x1"]) and
+            lab["x1"].round(6).equals(tr["x1"].round(6).reset_index(drop=True)))
+    c.check("prediction IDs = test row_ids", (_preds(c.run).iloc[:, 0].to_numpy() == te["row_id"].to_numpy()).all())
+    c.check("log names the repairs", "train.csv: repaired: trailing delimiter" in log
+            and "val.csv: repaired: empty column" in log)
+    return c.finish("recovery")
+
+
+def case5(out: Path, mode: str) -> dict:
+    """1:200 class imbalance scored by macro-F1: the decision is tuned on out-of-fold predictions (threshold) or the
+    classes are weighted, and the prediction file never holds a single class."""
+    c = Case(5, "1:200 imbalance, macro-F1", out, mode)
+    rng = np.random.default_rng(5)
+    n_tr, n_te = (12000, 3000) if mode == "quick" else (60000, 10000)
+    root = c.dir / "task"
+    root.mkdir()
+
+    def frame(n, start, target):
+        y = (rng.random(n) < 1 / 201).astype(int)
+        df = pd.DataFrame({"row_id": np.arange(n) + start, "x1": rng.normal(size=n) + 2.5 * y,
+                           "x2": rng.normal(size=n) + 1.5 * y, "x3": rng.normal(size=n),
+                           "grp": rng.choice(list("abcde"), n)})
+        if target:
+            df["label"] = np.where(y == 1, "rare", "common")
+        return df, y
+    tr, _ = frame(n_tr, 1, True)
+    te, y_te = frame(n_te, 10**6, False)
+    tr.to_csv(root / "train.csv", index=False)
+    te.to_csv(root / "test.csv", index=False)
+    (root / "README.md").write_text("Predict the target `label`. Submissions are evaluated by the macro F1 score.",
+                                    encoding="utf-8")
+    code = c.run_cli(root, "ladder")
+    c.check("exit 0", code == 0)
+    c.submission()
+    sp = _spec(c.run)
+    c.check("metric f1_macro", sp["metric"] == "f1_macro")
+    c.check("imbalance seen (1:100 or rarer)", (tr["label"] == "rare").mean() < 0.01)
+    p = _preds(c.run)
+    counts = p.iloc[:, 1].value_counts().to_dict()
+    c.check("never a single-class prediction", len(counts) == 2)
+    fl = _result(c.run, "floor")
+    dec = (fl.get("cv") or {}).get("decision")
+    weighted = [r["exp_id"] for r in (json.loads(q.read_text(encoding="utf-8")) for q in (c.run / "exps").glob(
+        "*/result.json")) if r.get("config", {}).get("class_weight") == "balanced"]
+    c.check("decision tuned or classes weighted", bool(dec) or bool(weighted))
+    log = c.log_text()
+    c.check("log names the decision rule", "decision" in log or "threshold" in log)
+    from sklearn.metrics import f1_score
+    yp = (p.iloc[:, 1] == "rare").astype(int).to_numpy()
+    f1 = f1_score(y_te, yp, average="macro")
+    c.notes.append(f"floor decision {dec}; balanced exps {weighted}; test predictions {counts}; "
+                   f"test macro-F1 {f1:.3f}")
+    c.check("test macro-F1 well above the all-common 0.5", f1 > 0.6)
+    return c.finish("recovery")
+
+
+def case6(out: Path, mode: str) -> dict:
+    """A leak column: `ref_code` encodes the label in its leading digit on the training rows; on the test rows it
+    does not. The profiler flags it, it is dropped from the inputs before the floor, the log names it."""
+    c = Case(6, "leak column", out, mode)
+    task = tabular_task(c.dir / "task", c.m["n_train"], c.m["n_test"])
+    rng = np.random.default_rng(6)
+    tr, te = pd.read_csv(task / "train.csv"), pd.read_csv(task / "test.csv")
+    tr.insert(1, "ref_code", (tr["label"] == "pos").astype(int) * 10**6 + rng.permutation(len(tr)) + 1000)
+    te.insert(1, "ref_code", rng.integers(0, 2, len(te)) * 10**6 + rng.permutation(len(te)) + 500_000)
+    tr.to_csv(task / "train.csv", index=False)
+    te.to_csv(task / "test.csv", index=False)
+    code = c.run_cli(task, "ladder")
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    prof = json.loads((c.run / "profile.json").read_text(encoding="utf-8"))
+    c.check("profiler flags ref_code", any(s["column"] == "ref_code" for s in prof.get("leak_suspects", [])))
+    sp = _spec(c.run)
+    c.check("ref_code dropped from the inputs", "ref_code" not in sp["feature_cols"]
+            and sp["sources"].get("dropped_leak_columns") == ["ref_code"])
+    c.check("other inputs kept", {"x1", "x2", "lvl"} <= set(sp["feature_cols"]))
+    c.check("log names the leak", "leak suspect 'ref_code'" in log)
+    cv = (_result(c.run, "floor").get("cv") or {}).get("mean", 1.0)
+    c.check("floor CV is not the leak's ~1.0", cv < 0.97)
+    c.notes.append(f"floor cv {cv}")
+    return c.finish("recovery")
+
+
+LOOP_CODE = "def make_features(df):\n    while True:\n        pass\n"
+GOOD_CODE = ("import numpy as np\nimport pandas as pd\n\n\ndef make_features(df):\n"
+             "    out = pd.DataFrame(index=df.index)\n    out['prod'] = df['x1'] * df['x2']\n    return out\n")
+
+
+def case11(out: Path, mode: str) -> dict:
+    """Generated code loops forever: the codegen dry run kills it at 60 s, the attempt is logged, the repair is
+    asked for, and the run goes on to a valid submission."""
+    c = Case(11, "generated code loops forever", out, mode)
+    task = tabular_task(c.dir / "task", c.m["n_train"], c.m["n_test"])
+    req = json.dumps({"action": "codegen", "config": LINEAR, "hypothesis": "x1*x2 interaction",
+                      "evidence": "fault suite", "predicted_gain": 0.2, "est_minutes": None,
+                      "codegen": {"kind": "make_features", "brief": "product of x1 and x2"}})
+    stub = StubAPI(script=[req, req, json.dumps({"code": LOOP_CODE, "rationale": "r"}),
+                           json.dumps({"code": GOOD_CODE, "rationale": "r"})])
+    try:
+        code = c.run_cli(task, "hybrid+", stub, config={"planner": {"codegen": True}})
+    finally:
+        stub.close()
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    from superagent.state import read_jsonl
+    att = [a for f in c.run.glob("codegen/attempts.jsonl") for a in read_jsonl(f)]
+    first = att[0] if att else {}
+    c.check("first attempt killed at the 60 s dry run", first.get("stage") == "dry_run"
+            and "60 s" in str(first.get("error", "")))
+    c.check("the kill took about 60 s", 50 <= float(first.get("seconds", first.get("dry_run_seconds", 60))) <= 120)
+    c.check("repair attempt made", len(att) >= 2)
+    c.check("log names the kill", "attempt 0 (make_features): dry_run rejected: killed at the 60 s" in log)
+    c.notes.append(f"attempts: {[(a.get('attempt'), a.get('stage'), a.get('ok')) for a in att]}")
+    return c.finish("recovery")
+
+
+def case13(out: Path, mode: str) -> dict:
+    """Paired-input task (which of two headlines is better): pair route chosen, antisymmetric floor, folds grouped
+    by the recurring headlines."""
+    c = Case(13, "paired-input task", out, mode)
+    rng = np.random.default_rng(13)
+    words = [f"w{i}" for i in range(400)]
+    q = dict(zip(words, rng.normal(size=len(words))))
+    heads = [" ".join(rng.choice(words, 10)) for _ in range(max(150, c.m["n_train"] // 3))]
+    score = {h: sum(q[w] for w in h.split()) for h in heads}
+    root = c.dir / "task"
+    root.mkdir()
+
+    def frame(n, start, target):
+        a, b = rng.choice(heads, n), rng.choice(heads, n)
+        df = pd.DataFrame({"pair_id": np.arange(n) + start, "headline_a": a, "headline_b": b})
+        if target:
+            sa = np.array([score[h] for h in a]) + rng.normal(scale=0.5, size=n)
+            df["label"] = np.where(sa > np.array([score[h] for h in b]), "A", "B")
+        return df
+    frame(c.m["n_train"] * 2, 1, True).to_csv(root / "train.csv", index=False)
+    frame(c.m["n_test"], 10**6, False).to_csv(root / "test.csv", index=False)
+    (root / "README.md").write_text("Each row compares two headlines. Predict `label`: A if headline_a performed "
+                                    "better, else B. Report accuracy.", encoding="utf-8")
+    code = c.run_cli(root, "ladder")
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    st = json.loads((c.run / "structure.json").read_text(encoding="utf-8"))
+    c.check("pair detected", any({p["a"], p["b"]} == {"headline_a", "headline_b"} for p in st.get("parallel", [])))
+    c.check("antisymmetric", bool((st.get("antisymmetry") or {}).get("antisymmetric")))
+    fl = _result(c.run, "floor")
+    c.check("pair floor", fl.get("config", {}).get("family") in ("pair_tfidf", "pairwise"))
+    folds = json.loads((c.run / "folds.json").read_text(encoding="utf-8"))
+    c.check("grouped folds", folds.get("scheme") == "grouped")
+    c.check("log names the pair route", "headline_a" in log and "grouped" in log)
+    c.notes.append(f"floor {fl.get('config', {}).get('family')} cv {(fl.get('cv') or {}).get('mean')}; "
+                   f"folds {folds.get('scheme')}: {folds.get('reason')}")
+    return c.finish("recovery")
+
+
+def case14(out: Path, mode: str) -> dict:
+    """Labels in separate files (train/val), an entity (`store`) shared by train, val and test: labels loaded in
+    row order, and since val shares its entities with train, random (stratified) folds."""
+    c = Case(14, "separate label files, shared entities", out, mode)
+    rng = np.random.default_rng(14)
+    stores = [f"S{i:02d}" for i in range(25)]
+    eff = dict(zip(stores, rng.normal(scale=1.2, size=len(stores))))
+    root = c.dir / "task"
+    root.mkdir()
+    truth = {}
+    for split, n in (("train", c.m["n_train"]), ("val", c.m["n_train"] // 4), ("test", c.m["n_test"])):
+        s = rng.choice(stores, n)
+        x = rng.normal(size=n)
+        y = np.where(x + np.array([eff[v] for v in s]) + rng.normal(scale=0.6, size=n) > 0, "buy", "skip")
+        ids = np.arange(n) + {"train": 0, "val": 50_000, "test": 90_000}[split]
+        pd.DataFrame({"rec_id": ids, "store": s, "x": x, "z": rng.normal(size=n)}).to_csv(
+            root / f"{split}_features.csv", index=False)
+        if split != "test":
+            pd.DataFrame({"rec_id": ids, "outcome": y}).to_csv(root / f"{split}_labels.csv", index=False)
+        truth[split] = y
+    (root / "README.md").write_text("Predict whether the customer buys. Report accuracy.", encoding="utf-8")
+    code = c.run_cli(root, "ladder")
+    c.check("exit 0", code == 0)
+    c.submission()
+    sp = _spec(c.run)
+    c.check("separate label layout", sp["sources"].get("layout") == "tables_separate_labels")
+    tr = pd.read_parquet(c.run / "data" / "train.parquet")
+    classes = sp["classes"]
+    c.check("train labels match the label file in row order",
+            [classes[i] for i in tr["__target__" if "__target__" in tr else tr.columns[-1]]] == list(truth["train"]))
+    c.check("val rows loaded", sp["n_rows"]["val"] == len(truth["val"]))
+    folds = json.loads((c.run / "folds.json").read_text(encoding="utf-8"))
+    c.check("random (stratified) folds", folds.get("scheme") == "stratified")
+    c.check("log names the fold choice", "stratified" in c.log_text())
+    c.notes.append(f"folds: {folds.get('reason')}")
+    return c.finish("recovery")
+
+
+CASES = {1: case1, 5: case5, 6: case6, 7: case7, 8: case8, 9: case9, 10: case10, 11: case11, 12: case12,
+         13: case13, 14: case14}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -399,7 +635,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(REPO / "runs" / "faults"))
     ap.add_argument("--mode", choices=sorted(MODES), default="full")
     a = ap.parse_args(argv)
-    out = Path(a.out)
+    out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     results = []
     for n in (int(x) for x in a.cases.split(",") if x.strip()):
@@ -414,7 +650,8 @@ def main(argv: list[str] | None = None) -> int:
         results.append(r)
         print(f"[faults] case {n}: {r['outcome']} {json.dumps(r.get('checks', {}))}", flush=True)
     summary = {"mode": a.mode, "passed": all(r["passed"] for r in results),
-               "cases": [{k: r.get(k) for k in ("case", "name", "passed", "outcome", "minutes")} for r in results]}
+               "cases": [{k: r.get(k) for k in ("case", "name", "passed", "outcome", "minutes", "error")}
+                         for r in results]}
     (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(f"[faults] {'all passed' if summary['passed'] else 'FAILURES'}: "
           f"{sum(r['passed'] for r in results)}/{len(results)}", flush=True)

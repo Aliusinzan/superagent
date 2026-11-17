@@ -96,16 +96,34 @@ def leak_suspects(lt: LoadedTask) -> list[dict]:
         if c in sp.text_cols or c == sp.image_col:
             continue
         s = tr[c]
-        if s.nunique() > 1000 and pd.api.types.is_numeric_dtype(s):
-            x = pd.qcut(s.rank(method="first"), 50, labels=False)
-        else:
-            x = s
-        x = x.astype(object).where(x.notna(), "<NA>").astype(str)
-        mi = mutual_info_score(y, x) / max(h_y, 1e-12)
         idlike = s.nunique() > 0.9 * len(s) or bool(re.search(r"(^|_)(id|idx|index|key)$", str(c).lower()))
+        if pd.api.types.is_numeric_dtype(s) and s.nunique() > 50:
+            # many distinct numbers: every value its own category would give MI = H(y) for any continuous column.
+            # Strength = chance-corrected agreement of each row's label with its neighbour's in sorted order:
+            # ~1 when the value orders the labels into a few pure runs (a leak), near 0 for an ordinary feature.
+            strength = _neighbour_agreement(s, y)
+            if strength > 0.95:
+                out.append({"column": c, "neighbour_agreement": round(strength, 3), "strength": round(strength, 3),
+                            "id_like": idlike})
+            continue
+        x = s.astype(object).where(s.notna(), "<NA>").astype(str)
+        mi = mutual_info_score(y, x) / max(h_y, 1e-12)
         if mi > 0.95 or (idlike and mi > 0.5 and s.nunique() < 0.9 * len(s)):
-            out.append({"column": c, "normalized_mi": round(float(mi), 3), "id_like": idlike})
+            out.append({"column": c, "normalized_mi": round(float(mi), 3), "strength": round(float(mi), 3),
+                        "id_like": idlike})
     return out
+
+
+def _neighbour_agreement(s: pd.Series, y: pd.Series) -> float:
+    ok = s.notna().to_numpy()
+    if ok.sum() < 20:
+        return 0.0
+    order = np.argsort(s.to_numpy()[ok], kind="stable")
+    ys = y.to_numpy()[ok][order]
+    agree = float(np.mean(ys[1:] == ys[:-1]))
+    p = np.bincount(ys) / len(ys)
+    chance = float(np.sum(p ** 2))
+    return max(0.0, (agree - chance) / max(1e-12, 1 - chance))
 
 
 def _structure_digest(st: dict) -> dict:

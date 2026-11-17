@@ -191,6 +191,31 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     return out
 
 
+LEAK_MI = 0.95  # normalized mutual information above which a column is taken to determine the label
+
+
+def drop_leaks(run_dir: Path, prof: dict) -> list[str]:
+    """Fault case 6: a column that (nearly) determines the label on the training rows is a leak suspect, most often
+    an ID or key assigned with the label. Its relation is not expected to hold on new rows, so it is taken out of the
+    model inputs before the floor (spec.json feature_cols; the data files keep it). The planner still sees it in
+    the profile's `leak_suspects` and may argue for it. Never drops the last input."""
+    from .task import TaskSpec
+    spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+    sus = [s for s in prof.get("leak_suspects", []) if s.get("strength", s.get("normalized_mi", 0)) >= LEAK_MI
+           and s["column"] in spec.feature_cols]
+    drop = [s["column"] for s in sus]
+    if not drop or len(drop) >= len(spec.feature_cols):
+        return []
+    spec.feature_cols = [c for c in spec.feature_cols if c not in drop]
+    spec.sources["dropped_leak_columns"] = drop
+    spec.warnings.append(f"leak suspects dropped from the inputs: {drop}")
+    (run_dir / "spec.json").write_text(spec.to_json(), encoding="utf-8")
+    for s in sus:
+        _log(f"profile: leak suspect {s['column']!r} (label strength {s['strength']}, "
+             f"id-like {s['id_like']}) dropped from the inputs")
+    return drop
+
+
 def _better_exp(run_dir: Path, a: str, b: str) -> str:
     """The better of two finished experiments by CV mean (a on a tie or when either score is missing). Keeps the
     planner's and the ladder's incumbents consistent when the search switches between them."""
@@ -310,7 +335,11 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     def s_profile():
         p = profile(lt(), structure())
         atomic_write_json(run_dir / "profile.json", p)
-        return {"leak_suspects": len(p.get("leak_suspects", []))}
+        out = {"leak_suspects": len(p.get("leak_suspects", []))}
+        dropped = drop_leaks(run_dir, p)
+        if dropped:
+            out["dropped_leak_columns"] = dropped
+        return out
 
     def s_seal():
         return seal(lt(), run_dir)
@@ -338,7 +367,8 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
             raise CliError(f"floor experiment {res['status']}: {err[:500]}")
         cv = res["cv"]
         return {"exp_id": FLOOR_EXP, "family": cfg["family"], "metric": cv["metric"], "cv": cv["mean"],
-                "se": cv["se"], "val": cv.get("val_score"), "minutes": res["minutes"]}
+                "se": cv["se"], "val": cv.get("val_score"), "minutes": res["minutes"],
+                **({"decision": cv["decision"]} if cv.get("decision") else {})}
 
     def s_search():
         return search(run_dir, task_dir, cfg, strategy, route_floor(spec(), structure()),
