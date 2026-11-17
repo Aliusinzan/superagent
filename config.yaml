@@ -19,6 +19,9 @@ vram_guard_gb_fallback:
   main: 13.0                 # measured 2026-11-16: RTX 3070 16 GB, usable 14.92, guard 13.42
   gpu2: 9.5
 
+executor:
+  mem_cap_frac: 0.75         # Job Object cap on each experiment's committed memory, fraction of physical RAM (3.1)
+
 # Families switched off until the TA confirms pretrained (non-LLM) encoders are allowed.
 families:
   gbdt: true

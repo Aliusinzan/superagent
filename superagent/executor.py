@@ -11,7 +11,12 @@ and the parent writes exps/<id>/result.json with status ok | failed:oom | failed
 
 A CUDA out-of-memory error is retried once with the batch halved and gradient accumulation doubled
 (only when the config has `batch_size`); a second OOM is `failed:oom`. A job past its timeout is killed
-together with its child processes.
+together with every process it started.
+
+Limits (module 3.1, `sandbox.py`): the worker runs in its experiment folder, under a Job Object memory cap
+(an allocation past it fails -> `failed:memory`, not retried), with no network (in-process guard, offline hubs,
+no secrets in its environment; a firewall rule on the sandbox interpreter when installed). What was active is
+recorded in result.json under "sandbox".
 
 Orphans: the worker watches the PID of the process that started it (env SA_OWNER_PID) and exits when that
 process dies, so killing the CLI cannot leave a worker writing into exps/<id>/. As a second guard, the parent
@@ -31,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 EXIT_OOM = 3
+EXIT_MEMORY = 5
 _META_KEYS = {"plugin"}  # executor-only keys, removed before the config reaches pipelines.build
 
 
@@ -38,15 +44,9 @@ def _is_oom(exc: BaseException) -> bool:
     return type(exc).__name__ == "OutOfMemoryError" or "out of memory" in str(exc).lower()
 
 
-def _kill_tree(proc: subprocess.Popen) -> None:
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
-    else:
-        proc.kill()
-    try:
-        proc.wait(timeout=30)
-    except subprocess.TimeoutExpired:
-        proc.kill()
+def _is_ram_exhausted(exc: BaseException) -> bool:
+    """Host memory (the job cap), as opposed to GPU memory: MemoryError, numpy's _ArrayMemoryError, bad_alloc."""
+    return isinstance(exc, MemoryError) or "bad_alloc" in str(exc) or "unable to allocate" in str(exc).lower()
 
 
 def _kill_stale_worker(exp_dir: Path) -> bool:
@@ -103,7 +103,7 @@ def _watch_owner() -> None:
 
 
 def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 3600,
-                   oom_retries: int = 1) -> dict:
+                   oom_retries: int = 1, mem_cap_gb: float | None = None) -> dict:
     """Run one experiment in a subprocess; return (and write) its result.json. A stack (a logistic regression
     over finished members' saved predictions) runs in-process."""
     if config.get("family") == "stack":
@@ -122,14 +122,14 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
         for f in ("error.json", "cv.json"):
             (exp_dir / f).unlink(missing_ok=True)
         atomic_write_json(exp_dir / "config.json", config)
-        status = _spawn(exp_dir, timeout_s)
+        status, sandbox = _spawn(exp_dir, timeout_s, mem_cap_gb)
         attempts.append({"attempt": attempt, "status": status, "config": config})
         if status != "failed:oom" or "batch_size" not in config or attempt == oom_retries:
             break
         config["batch_size"] = max(1, int(config["batch_size"]) // 2)
         config["grad_accum"] = int(config.get("grad_accum", 1)) * 2
     result = {"exp_id": exp_id, "status": status, "minutes": round((time.time() - t0) / 60, 3),
-              "attempts": attempts, "config": config}
+              "attempts": attempts, "config": config, "sandbox": sandbox}
     if status == "ok":
         result["cv"] = json.loads((exp_dir / "cv.json").read_text(encoding="utf-8"))
     elif (exp_dir / "error.json").exists():
@@ -138,25 +138,31 @@ def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 
     return result
 
 
-def _spawn(exp_dir: Path, timeout_s: float) -> str:
+def _spawn(exp_dir: Path, timeout_s: float, mem_cap_gb: float | None = None) -> tuple[str, dict]:
+    from .sandbox import Sandbox
     env = dict(os.environ, PYTHONIOENCODING="utf-8", SA_OWNER_PID=str(os.getpid()))
+    box = Sandbox(mem_cap_gb=mem_cap_gb)
     with open(exp_dir / "log.txt", "a", encoding="utf-8") as log:
         log.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
         log.flush()
-        proc = subprocess.Popen([sys.executable, "-m", "superagent.executor", str(exp_dir)], stdout=log,
-                                stderr=subprocess.STDOUT, env=env, cwd=str(Path(__file__).resolve().parents[1]))
+        proc = box.popen(["-m", "superagent.executor", str(exp_dir.resolve())], cwd=exp_dir, stdout=log, env=env)
         (exp_dir / "worker.pid").write_text(str(proc.pid), encoding="utf-8")
         try:
             code = proc.wait(timeout=timeout_s)
         except subprocess.TimeoutExpired:
-            _kill_tree(proc)
+            box.kill_tree()
             log.write(f"--- killed at timeout {timeout_s}s\n")
-            return "failed:timeout"
+            code = None
         finally:
+            box.close()
             (exp_dir / "worker.pid").unlink(missing_ok=True)
+        report = box.report()
+        log.write(f"--- sandbox {json.dumps(report)}\n")
+    if code is None:
+        return "failed:timeout", report
     if code == 0 and (exp_dir / "cv.json").exists():
-        return "ok"
-    return "failed:oom" if code == EXIT_OOM else "failed:error"
+        return "ok", report
+    return {EXIT_OOM: "failed:oom", EXIT_MEMORY: "failed:memory"}.get(code, "failed:error"), report
 
 
 # ----------------------------------------------------------------------------- worker side
@@ -219,11 +225,11 @@ def worker(exp_dir: Path) -> int:
         print(f"[worker] CV {res['mean']:.4f} ± {res['se']:.4f}, val {res.get('val_score')}", flush=True)
         return 0
     except BaseException as e:  # noqa: BLE001 - every failure must be recorded
-        oom = _is_oom(e)
-        atomic_write_json(exp_dir / "error.json", {"kind": "oom" if oom else "error", "type": type(e).__name__,
+        kind = "oom" if _is_oom(e) else "memory" if _is_ram_exhausted(e) else "error"
+        atomic_write_json(exp_dir / "error.json", {"kind": kind, "type": type(e).__name__,
                                                    "message": str(e)[:2000], "traceback": traceback.format_exc()[-4000:]})
         traceback.print_exc()
-        return EXIT_OOM if oom else 1
+        return {"oom": EXIT_OOM, "memory": EXIT_MEMORY}.get(kind, 1)
 
 
 if __name__ == "__main__":
