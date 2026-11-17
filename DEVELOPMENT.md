@@ -515,3 +515,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S19 done; commit + push
 - Commit eac23cb pushed to origin and gpu2; gpu2 pulled (at eac23cb). No gpu2 nightly (not a gate). Session 15 ends at the S19 boundary. Next session: S13 rest if the API details have arrived, else 3.1 executor limits or P4 offline.
+
+### 2026-11-17 — PLAN.md restored
+- VS Code saved a stale session-10 buffer of PLAN.md over the committed file (no user edits in it). Restored from eac23cb with the user's approval (git checkout). Keep PLAN.md closed in the editor while a session writes it.
