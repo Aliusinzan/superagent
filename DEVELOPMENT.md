@@ -421,3 +421,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Regression test `test_coupon_hand_ops_beat_the_floor` (detector ordinals + lookup + 2 crosses vs floor, run protocol): floor pinned at 74.63 ± 0.2, ops must beat it. First version demanded >= 75.0 and failed at 74.93 (the op-order effect); relaxed to "beats the floor by >= 0.2".
 - **Full suite: 228 passed** (2.6 min). Floors unchanged: fresh `superagent run` reproduces coupon `8E1BF5D7041C4CAE`, headlines `8E27FF4BCD179009`; the new profile shows 8 ordinal candidates, the distance chain and noise floor 0.53%.
 - Acceptance: detectors pass; ops score target missed after three attempts -> BLOCKED.md, added to PLAN.md open targets (unblock = TA pooling answer or restate as "ops beat the floor").
+
+### 2026-11-17 — S11 pushed; session 11 ends at the S11 boundary
+- Commit b0ddf53 pushed to origin and gpu2. No gpu2 nightly (not a gate). Next session: S12 (planner skeleton against the stub LLM).
