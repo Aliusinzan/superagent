@@ -42,6 +42,23 @@ def _col_profile(s: pd.Series, y: pd.Series, is_text: bool) -> dict:
     return d
 
 
+SUBWORDS_PER_WORD = 1.3            # typical WordPiece / BPE expansion of English whitespace words
+MAX_LEN_STEPS = (256, 512, 1024, 2048, 4096, 8192)
+
+
+def text_truncation(tr: pd.DataFrame, text_cols: list[str]) -> dict:
+    """Encoder input length chosen from the data: the smallest step that holds the 95th-percentile row in
+    subword tokens (one text column; a joined row for several), 256 at least, 8192 at most. An encoder with a
+    shorter position limit clamps it further (encoders.max_tokens); longer rows keep their head."""
+    words = sum(tr[c].fillna("").astype(str).str.split().str.len() for c in text_cols)
+    side = max(float(tr[c].fillna("").astype(str).str.split().str.len().quantile(0.95)) for c in text_cols)
+    need = int(np.ceil(float(words.quantile(0.95)) * SUBWORDS_PER_WORD))
+    need_side = int(np.ceil(side * SUBWORDS_PER_WORD))
+    pick = lambda n: next((m for m in MAX_LEN_STEPS if m >= n), MAX_LEN_STEPS[-1])  # noqa: E731
+    return {"tokens_p95": need, "max_len": pick(need), "tokens_p95_per_column": need_side,
+            "max_len_per_column": pick(need_side), "basis": f"p95 words x {SUBWORDS_PER_WORD} subwords"}
+
+
 def profile(lt: LoadedTask, structure: dict | None = None) -> dict:
     sp, tr = lt.spec, lt.train
     y = tr[TARGET_COL]
@@ -55,6 +72,7 @@ def profile(lt: LoadedTask, structure: dict | None = None) -> dict:
         "warnings": sp.warnings,
     }
     if sp.text_cols:
+        out["text_truncation"] = text_truncation(tr, sp.text_cols)
         samples = {}
         for i, cls in enumerate(sp.classes):
             rows = tr[y == i].head(3)

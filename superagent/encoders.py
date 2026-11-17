@@ -30,11 +30,13 @@ import numpy as np
 # mean-pooled DeBERTa is a weak frozen sentence embedder; it belongs to finetune_text (not built).
 # id -> kind (text | image), loader, pooling, params in millions, default input size / max_len, prefix
 REGISTRY: dict[str, dict] = {
-    "BAAI/bge-small-en-v1.5": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 33},
-    "BAAI/bge-m3": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 568},
+    "BAAI/bge-small-en-v1.5": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 33,
+                               "max_tokens": 512},
+    "BAAI/bge-m3": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 568, "max_tokens": 8192},
     "intfloat/e5-base-v2": {"kind": "text", "loader": "hf_text", "pool": "mean", "params_m": 110,
-                            "prefix": "query: "},
-    "Qwen/Qwen3-Embedding-0.6B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 596},
+                            "prefix": "query: ", "max_tokens": 512},
+    "Qwen/Qwen3-Embedding-0.6B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 596,
+                                  "max_tokens": 8192},
     "facebook/dinov2-small": {"kind": "image", "loader": "dinov2", "params_m": 22},
     "facebook/dinov2-base": {"kind": "image", "loader": "dinov2", "params_m": 86},
     "openai/clip-vit-base-patch16": {"kind": "image", "loader": "clip", "params_m": 86},
@@ -249,12 +251,21 @@ def _key(s: str) -> bytes:
 
 # ----------------------------------------------------------------------------- text
 
+def max_tokens(model_id: str, requested: int | None = None) -> int:
+    """The encoder's position limit, or the requested input length if shorter (a longer one would index past
+    the position table)."""
+    lim = int(info(model_id).get("max_tokens", 512))
+    return lim if requested is None else min(int(requested), lim)
+
+
 def embed_texts(model_id: str, texts: list[str], max_len: int = 256, batch_size: int = 64,
                 device: str = "auto") -> np.ndarray:
     meta = info(model_id)
     if meta["kind"] != "text":
         raise ValueError(f"{model_id} is an image encoder")
+    max_len = max_tokens(model_id, max_len)
     texts = ["" if t is None else str(t) for t in texts]
+    cut = max_len * 16  # characters: far beyond max_len subwords, so the tokenizer never walks a whole long document
 
     def compute(idx: list[int]) -> np.ndarray:
         import torch
@@ -264,7 +275,7 @@ def embed_texts(model_id: str, texts: list[str], max_len: int = 256, batch_size:
         out = []
         with torch.inference_mode(), torch.autocast(dev.type, dtype=torch.float16, enabled=dev.type == "cuda"):
             for s in range(0, len(idx), batch_size):
-                batch = [pre + texts[i] for i in idx[s:s + batch_size]]
+                batch = [pre + texts[i][:cut] for i in idx[s:s + batch_size]]
                 enc = tok(batch, padding=True, truncation=True, max_length=max_len, return_tensors="pt").to(dev)
                 h = net(**enc).last_hidden_state.float()
                 if meta["pool"] == "cls":
@@ -295,15 +306,16 @@ def _image_key(path: str) -> bytes:
 def _load_image(path: str, size: int) -> np.ndarray:
     """Shorter side resized to `size` (bicubic), centre crop size x size; unreadable -> black."""
     from PIL import Image
+
+    from .imgread import open_rgb
     try:
-        with Image.open(path) as im:
-            im = im.convert("RGB")
-            w, h = im.size
-            r = size / min(w, h)
-            im = im.resize((max(size, round(w * r)), max(size, round(h * r))), Image.BICUBIC)
-            w, h = im.size
-            left, top = (w - size) // 2, (h - size) // 2
-            return np.asarray(im.crop((left, top, left + size, top + size)), dtype=np.uint8)
+        im = open_rgb(path)
+        w, h = im.size
+        r = size / min(w, h)
+        im = im.resize((max(size, round(w * r)), max(size, round(h * r))), Image.BICUBIC)
+        w, h = im.size
+        left, top = (w - size) // 2, (h - size) // 2
+        return np.asarray(im.crop((left, top, left + size, top + size)), dtype=np.uint8)
     except Exception:  # noqa: BLE001
         return np.zeros((size, size, 3), np.uint8)
 

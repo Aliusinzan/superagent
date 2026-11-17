@@ -506,6 +506,51 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
                    feature_cols=inputs)
 
 
+def _screen_images(train, val, test, col, id_col, warnings, sources):
+    """Decode every image once. Unreadable training / validation images are skipped (rows dropped, named);
+    unreadable test images keep their rows (the packaged predictor gives them the training majority class and
+    lists them in final/unreadable_test_rows.json). Mixed modes and sizes are reported: every reader forces
+    three channels (imgread.to_rgb) and resizes per model."""
+    from .imgread import scan
+    report, modes, sizes = {}, {}, set()
+
+    def screen(df, split):
+        res = scan(df[col].astype(str))
+        for r in res:
+            if r is not None:
+                modes[r["mode"]] = modes.get(r["mode"], 0) + 1
+                sizes.add((r["w"], r["h"]))
+        bad = np.array([r is None for r in res], dtype=bool)
+        if bad.any():
+            names = [Path(str(p)).name for p in df.loc[bad, col]]
+            report[split] = {"n": int(bad.sum()), "first": (names if split != "test" else (
+                df.loc[bad, id_col].tolist() if id_col else np.flatnonzero(bad).tolist()))[:200]}
+            shown = ", ".join(names[:10]) + (" ..." if len(names) > 10 else "")
+            if split == "test":
+                warnings.append(f"test: {int(bad.sum())} of {len(df)} images unreadable; rows kept, predicted as "
+                                f"the training majority class (unreadable_test_rows.json): {shown}")
+            else:
+                warnings.append(f"{split}: {int(bad.sum())} of {len(df)} images unreadable, skipped: {shown}")
+        return bad
+
+    bad = screen(train, "train")
+    if bad.all():
+        raise TaskContractError("no training image could be read")
+    train = train[~bad].reset_index(drop=True)
+    if val is not None:
+        val = val[~screen(val, "val")].reset_index(drop=True)
+    screen(test, "test")
+    if set(modes) - {"RGB"}:
+        warnings.append("images: modes " + ", ".join(f"{m} {n}" for m, n in sorted(modes.items()))
+                        + "; all read as 3-channel RGB")
+    if len(sizes) > 1:
+        ws, hs = [s[0] for s in sizes], [s[1] for s in sizes]
+        warnings.append(f"images: {len(sizes)} sizes, {min(ws)}-{max(ws)} x {min(hs)}-{max(hs)} px; "
+                        "resized per model")
+    sources["images"] = {"modes": modes, "n_sizes": len(sizes), "unreadable": report}
+    return train, val
+
+
 def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feature_cols=None) -> LoadedTask:
     train = frames["train"]
     if train[TARGET_COL].isna().any():
@@ -528,6 +573,11 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
     if missing_in_test:
         raise TaskContractError(f"feature columns missing from test: {missing_in_test}")
 
+    img_col = "__path__" if "__path__" in feature_cols else next(
+        (c for c in feature_cols if _is_image_col(train[c])), None)
+    if img_col is not None:
+        train, val = _screen_images(train, val, test, img_col, id_col, warnings, sources)
+
     labels = pd.concat([train[TARGET_COL], val[TARGET_COL]] if val is not None else [train[TARGET_COL]])
     classes = sorted(pd.unique(labels).tolist(), key=lambda v: (str(type(v)), v))
     if len(classes) < 2:
@@ -544,9 +594,7 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
             raise TaskContractError(f"validation labels not seen in training: {sorted(unseen)[:5]}")
         val[TARGET_COL] = val[TARGET_COL].map(idx).astype(int)
 
-    image_col = "__path__" if "__path__" in feature_cols else None
-    if image_col is None:
-        image_col = next((c for c in feature_cols if _is_image_col(train[c])), None)
+    image_col = img_col
     text_cols = [c for c in feature_cols if c != image_col and _is_text_col(train[c])]
     other = [c for c in feature_cols if c != image_col and c not in text_cols]
     if image_col:

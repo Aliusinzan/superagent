@@ -637,3 +637,27 @@ Original format line:, then what was done, the outcome, and any decisions made.
 
 ### 2026-11-17 — S18 (cases 1, 5, 6, 11, 13, 14) committed and pushed
 - Commit e7715fb pushed to origin and gpu2; gpu2 pulled (at e7715fb). No gpu2 nightly (not a gate). PLAN.md "Current status" updated. Session 21 ends at this module boundary. Next: S13 rest if API details arrive, else fault cases 2, 3, 4.
+
+### 2026-11-17 — Session 22 start; S18 fault suite (offline cases 2, 3, 4)
+- Session start: open targets carried (coupon floor 74.63 vs 75.8, coupon ops 75.29 vs ~76.4, both on TA Q3; headlines stack MET 70.97, awaiting the user's OK to close); open questions unchanged (Pro/Flash by Nov 21 morning, TA Q7 rest, governor basis, TA Q3/Q4/Q6/Q8, fine-tuning ruling). No SA_LLM_* in the environment -> offline path: fault cases 2, 3, 4.
+
+### 2026-11-17 — S18 work: fault case 4 (corrupt / greyscale / mixed-size images)
+- Before: unreadable images silently became black arrays in every reader (training and test alike); no list, no skip; PIL's `convert("RGB")` clips 16-bit greyscale (I;16) to white.
+- `superagent/imgread.py` (new, vendored with solutions): `to_rgb` (16-bit / float rescaled by range; RGBA / LA / palette with transparency composited on white; everything else `convert("RGB")`), `open_rgb` (full decode, raises), `scan` (mode + size or None per path; threads), `readable`. `pipelines._load_rgb` (image_hist, image_cnn) and `encoders._load_image` (embed_image) read through it.
+- `task._screen_images` (in `_finish`, so the generated-loader path gets it too): every image decoded once at load. Unreadable train/val images: rows dropped, warning names them; all training images unreadable -> contract error. Unreadable test images: rows kept, warning; spec `sources.images` = modes, number of sizes, unreadable counts/first 200. Warnings for non-RGB modes ("all read as 3-channel RGB") and mixed sizes.
+- Packaging: image tasks' meta.json gains `image_col` + `majority_class` (training labels, ties -> first class); `predict_core` re-checks readability and gives unreadable test rows the majority class (standalone predict.py does the same, byte-identical); `final/unreadable_test_rows.json` (n, ids, predicted, rule), hashed with the final files.
+- `cli` load stage logs every spec warning on its own line (the stage summary line is cut short; case 4's mode warning was lost).
+- `faults/suite.py` case 4: 32 train + 50 test noise images, every image resized to a random 28-79 px size, modes L / RGBA / P / I;16 / JPEG mixed in; 2 train (blue, incl. a truncated JPEG) + 2 test corrupt (truncated / garbage / empty). Quick, main: **recovery, 1.7 min**: 30 of 32 train kept, log names blue001.png / blue005.jpg, modes "I;16 12, L 11, P 12, RGB 31, RGBA 12; all read as 3-channel RGB", 75 sizes; 50 predictions; unreadable_test_rows.json = t001.jpg, t002.png, both "red" (majority); floor embed_image CV 0.80; verify ok. First attempt: harness error (Pillow 13 refuses `fromarray(..., mode="I;16")`; mode now inferred from uint16).
+- Unit test `test_imgread_forces_three_channels_and_flags_undecodable_files`.
+- Real tasks unchanged (`--strategy floor`, runs/s22_*): coupon `8E1BF5D7041C4CAE`, headlines `8E27FF4BCD179009`, specs identical to S21; beans floor CV 93.79, OOF and test labels identical to p4_beans, unreadable_test_rows.json n=0, verify ok (beans solution meta.json changes: image_col + majority_class).
+
+### 2026-11-17 — S18 work: fault case 3 (5,000-token documents)
+- Before: text encoders always read 256 tokens (runner default) whatever the data; a requested `max_len` above the encoder's position table (bge-small / e5: 512; the menu admits up to 8192) would index past it and crash; the tokenizer walked every full document.
+- `profile.text_truncation` (profile.json `text_truncation`): p95 row length in subword tokens (whitespace words x 1.3; joined text columns, and per column for pair sides) -> smallest of 256/512/.../8192 that holds it. Profile stage logs "profile: text encoder input N tokens (p95 row ~M subword tokens; per column K); longer rows keep their head" and puts `text_max_len` in the stage summary.
+- `encoders.max_tokens` + registry `max_tokens` (bge-small 512, e5-base 512, bge-m3 8192, Qwen3-Embedding 8192): `embed_texts` clamps `max_len` to it (cache key uses the clamped length) and cuts each text to 16 x max_len characters before tokenizing (no effect on short texts). Menu time/VRAM estimate uses the clamped length.
+- Ladder: `default_ladder(..., profile=None)`; text rungs (`embed_text`, `pair_diff_embed` base) take `max_len` from the profile, clamped to the rung encoder, only when > 256 (short-text tasks keep identical rung configs; headlines: p95 49 tokens -> 256, no key added). `ladder_planner` reads profile.json.
+- `faults/suite.py` case 3: 400 train / 50 test documents of 4,500-5,500 words, class cues spread through the text. Quick, main: **recovery, 4.5 min**: profile p95 7,041 tokens -> 8192, log line present, embed_text rung max_len 512 (clamped), status ok, no OOM / memory failure anywhere, tfidf floor CV 1.0, verify ok.
+- Unit test `test_text_truncation_from_profile_clamped_by_the_rung_encoder`.
+
+### 2026-11-17 — S18 (cases 3, 4) checks: full suite
+- **Full suite: 342 passed, 1 skipped** (firewall-only test) in 19.2 min, including the 13 quick fault cases. No gpu2 nightly or full-mode fault run (not a gate).

@@ -83,9 +83,11 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     (sol / "model").mkdir(parents=True, exist_ok=True)
     shutil.copy2(exp / "model.pkl", sol / "model" / "model.pkl")
     _ship_encoders(sol / "model")
-    atomic_write_json(sol / "meta.json", {"target": spec["target"], "classes": spec["classes"],
-                                          "feature_cols": spec["feature_cols"], "id_col": spec["id_col"],
-                                          "metric": spec["metric"], "exp_id": exp_id})
+    meta = {"target": spec["target"], "classes": spec["classes"], "feature_cols": spec["feature_cols"],
+            "id_col": spec["id_col"], "metric": spec["metric"], "exp_id": exp_id}
+    if spec.get("image_col"):  # fallback label for test images that cannot be decoded
+        meta.update(image_col=spec["image_col"], majority_class=_majority_class(run_dir, spec))
+    atomic_write_json(sol / "meta.json", meta)
     _vendor(sol / "superagent", result["config"].get("plugin"))
     atomic_write_text(sol / "predict.py", PREDICT_PY)
 
@@ -94,6 +96,8 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     n = predict_file(sol, test_path, pred)
     if n != json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))["test_rows"]:
         raise PackageError(f"prediction rows {n} != test rows")
+    if spec.get("image_col"):
+        _write_unreadable(final, meta, test_path)
 
     # standalone check: fresh process, cwd outside the repo so only the vendored code is importable
     check = final / "predictions_standalone.csv"
@@ -114,10 +118,32 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     return info
 
 
+def _majority_class(run_dir: Path, spec: dict):
+    import pandas as pd
+    from .task import TARGET_COL
+    y = pd.read_parquet(Path(run_dir) / "data" / "train.parquet", columns=[TARGET_COL])[TARGET_COL]
+    counts = y.value_counts()
+    return spec["classes"][int(counts[counts == counts.max()].index.min())]  # ties: the first class
+
+
+def _write_unreadable(final: Path, meta: dict, test_path: Path) -> None:
+    """final/unreadable_test_rows.json: the test IDs whose image could not be decoded (kept, majority class)."""
+    import numpy as np
+    from .predict_core import _read_test, unreadable_mask
+    test = _read_test(test_path)
+    bad = unreadable_mask(meta, test)
+    ids = test.loc[bad, meta["id_col"]].tolist() if meta.get("id_col") else np.flatnonzero(bad).tolist()
+    atomic_write_json(final / "unreadable_test_rows.json",
+                      {"n": len(ids), "ids": ids, "predicted": meta["majority_class"],
+                       "rule": "unreadable test image: row kept, training majority class"})
+
+
 def _final_files(run_dir: Path) -> list[Path]:
     """predictions.csv and every solution file (bytecode caches excluded: Python rewrites them)."""
     final = Path(run_dir) / "final"
     files = [final / "predictions.csv"]
+    if (final / "unreadable_test_rows.json").exists():
+        files.append(final / "unreadable_test_rows.json")
     files += sorted(f for f in (final / "solution").rglob("*")
                     if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc")
     return files

@@ -43,9 +43,21 @@ def predict_frame(solution_dir: Path, test: pd.DataFrame) -> pd.DataFrame:
         proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
     idx = apply_decision(proba, bundle.get("decision"))
     labels = np.asarray(meta["classes"], dtype=object)[idx]
+    bad = unreadable_mask(meta, test)
+    if bad.any():  # unreadable test images keep their rows and get the training majority class
+        labels[bad] = meta["majority_class"]
     id_col = meta.get("id_col")
     ids = test[id_col].to_numpy() if id_col and id_col in test.columns else np.arange(len(test))
     return pd.DataFrame({id_col or "id": ids, meta["target"]: labels})
+
+
+def unreadable_mask(meta: dict, test: pd.DataFrame) -> np.ndarray:
+    """Rows whose image cannot be decoded (image tasks with a stored majority class only)."""
+    col = meta.get("image_col")
+    if not col or col not in test.columns or meta.get("majority_class") is None:
+        return np.zeros(len(test), dtype=bool)
+    from .imgread import readable
+    return ~readable(test[col].astype(str))
 
 
 def predict_file(solution_dir: Path, test_path: Path, out_path: Path) -> int:

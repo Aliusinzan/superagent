@@ -705,10 +705,9 @@ class _SpecView:
 # ----------------------------------------------------------------------------- image (no pretrained weights)
 
 def _load_rgb(path: str, size: int):
-    from PIL import Image
+    from ..imgread import open_rgb
     try:
-        with Image.open(path) as im:
-            return np.asarray(im.convert("RGB").resize((size, size)), dtype=np.float32) / 255.0, True
+        return np.asarray(open_rgb(path).resize((size, size)), dtype=np.float32) / 255.0, True
     except Exception:
         return np.zeros((size, size, 3), np.float32), False
 

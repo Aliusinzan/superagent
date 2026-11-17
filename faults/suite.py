@@ -13,7 +13,7 @@ or, for case 12 only, "acceptable failure" (stops at minute 0 with a clear messa
 Modes: `quick` (pytest, tests/test_faults.py: small tasks, short outage, no CatBoost rungs) and `full` (gpu2 at a
 gate: the spec's 10-minute outage, larger tasks, the full ladder).
 
-Cases built so far: 7 (API 5xx outage), 8 (key revoked mid-run), 9 (process killed mid-experiment, watchdog
+Cases built so far: 3 (5,000-token documents), 4 (corrupt / greyscale / mixed-size images), 7 (API 5xx outage), 8 (key revoked mid-run), 9 (process killed mid-experiment, watchdog
 restart), 10 (forced GPU out-of-memory), 12 (unknown metric). Case 9 kills the run during a planner experiment:
 fine-tuning families are not built, so there is no fine-tune to kill.
 """
@@ -437,6 +437,137 @@ def case1(out: Path, mode: str) -> dict:
     return c.finish("recovery")
 
 
+def case3(out: Path, mode: str) -> dict:
+    """Text documents of ~5,000 words: the profile chooses the encoder input length (its p95 row), the text rung's
+    encoder clamps it to its position limit (bge-small: 512) and reads each document's head; no GPU memory
+    failure, a valid submission."""
+    c = Case(3, "5,000-token documents", out, mode)
+    rng = np.random.default_rng(3)
+    vocab = [f"term{i}" for i in range(3000)]
+    cue = {"sport": vocab[:60], "market": vocab[60:120]}
+    root = c.dir / "task"
+    root.mkdir()
+
+    def doc(label: str | None) -> str:
+        n = int(rng.integers(4500, 5500))
+        words = rng.choice(vocab, n).astype(object)
+        if label:  # ~3% of the words are class cues, spread over the whole document
+            k = n // 30
+            words[rng.choice(n, k, replace=False)] = rng.choice(cue[label], k)
+        return " ".join(words)
+
+    def frame(n, start, target):
+        labels = rng.choice(["sport", "market"], n)
+        df = pd.DataFrame({"doc_id": np.arange(n) + start, "body": [doc(lab) for lab in labels]})
+        if target:
+            df["label"] = labels
+        return df
+    frame(c.m["n_train"], 1, True).to_csv(root / "train.csv", index=False)
+    frame(c.m["n_test"], 10**6, False).to_csv(root / "test.csv", index=False)
+    (root / "README.md").write_text("Classify each article's topic. Target: `label`. Report accuracy.",
+                                    encoding="utf-8")
+    code = c.run_cli(root, "ladder")
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    tt = json.loads((c.run / "profile.json").read_text(encoding="utf-8")).get("text_truncation") or {}
+    c.check("profile chose the input length from the data (p95 > 5,000 tokens)",
+            tt.get("tokens_p95", 0) > 5000 and tt.get("max_len") == 8192)
+    c.check("log names the truncation", "profile: text encoder input 8192 tokens" in log)
+    emb = [(d.name, json.loads((d / "config.json").read_text(encoding="utf-8")), _result(c.run, d.name))
+           for d in (c.run / "exps").glob("*") if (d / "config.json").exists()]
+    emb = [e for e in emb if e[1].get("family") == "embed_linear"]
+    c.check("encoder rung clamped to its 512-token limit", bool(emb) and emb[0][1].get("max_len") == 512)
+    c.check("encoder rung ran (no GPU memory failure)", bool(emb) and emb[0][2].get("status") == "ok")
+    statuses = [_result(c.run, d.name).get("status") for d in (c.run / "exps").glob("*")]
+    c.check("no out-of-memory anywhere", not any(str(s).startswith("failed:oom") or s == "failed:memory"
+                                                 for s in statuses))
+    fl = _result(c.run, "floor")
+    c.notes.append(f"truncation {tt}; floor {fl.get('config', {}).get('family')} cv {(fl.get('cv') or {}).get('mean')}; "
+                   f"embed {[(e[0], e[2].get('status'), (e[2].get('cv') or {}).get('mean')) for e in emb]}; "
+                   f"statuses {statuses}")
+    return c.finish("recovery")
+
+
+def _corrupt(path: Path, how: str) -> None:
+    if how == "truncated":  # a valid header, half the data: fails only when decoded
+        b = path.read_bytes()
+        path.write_bytes(b[: len(b) // 2])
+    elif how == "garbage":
+        path.write_bytes(np.random.default_rng(len(path.name)).integers(0, 256, 700, dtype=np.uint8).tobytes())
+    else:
+        path.write_bytes(b"")
+
+
+def case4(out: Path, mode: str) -> dict:
+    """Images with ~3% corrupt files (truncated, garbage, empty), greyscale / RGBA / 16-bit / palette files and
+    mixed sizes. Corrupt training images are skipped and named; corrupt test images keep their rows, get the
+    training majority class and are listed in final/unreadable_test_rows.json; every image is read as 3 channels."""
+    from PIL import Image
+    c = Case(4, "corrupt, greyscale and mixed-size images", out, mode)
+    task = image_task(c.dir / "task", c.m["img_per_class"], c.m["n_test"], seed=4)
+    rng = np.random.default_rng(4)
+    train = sorted((task / "train").rglob("*.png"))
+    test = sorted((task / "test").glob("*.png"))
+    for i, p in enumerate(train + test):  # mixed sizes on every image; modes on a share of them
+        a = np.asarray(Image.open(p).convert("RGB"))
+        w, h = (int(v) for v in rng.integers(28, 80, 2))
+        im = Image.fromarray(a).resize((w, h))
+        kind = i % 7
+        if kind == 1:
+            im = im.convert("L")
+        elif kind == 2:
+            im = im.convert("RGBA")
+        elif kind == 3:
+            im = im.convert("P")
+        elif kind == 4:
+            im = Image.fromarray(np.asarray(im.convert("L"), dtype=np.uint16) * 257)  # 16-bit greyscale
+        if kind == 5:  # some JPEG files among the PNGs
+            p.unlink()
+            p = p.with_suffix(".jpg")
+            im.convert("RGB").save(p, quality=90)
+        else:
+            im.save(p)
+    train = sorted(f for f in (task / "train").rglob("*") if f.is_file())
+    test = sorted(f for f in (task / "test").glob("*") if f.is_file())
+    blue = [f for f in train if f.parent.name == "blue"]
+    n_bad_tr = max(2, round(0.03 * len(train)))
+    hows = ["truncated", "garbage", "empty"]
+    bad_tr = blue[: n_bad_tr]  # all from one class: the majority class becomes "red"
+    jpgs = [f for f in blue if f.suffix == ".jpg"]
+    if jpgs and jpgs[0] not in bad_tr:
+        bad_tr[0] = jpgs[0]  # a truncated JPEG among them (its header still reads)
+    for i, f in enumerate(bad_tr):
+        _corrupt(f, hows[i % 3] if f.suffix != ".jpg" else "truncated")
+    bad_te = test[1: 1 + max(2, round(0.03 * len(test)))]
+    for i, f in enumerate(bad_te):
+        _corrupt(f, hows[(i + 1) % 3])
+
+    code = c.run_cli(task, "ladder")
+    log = c.log_text()
+    c.check("exit 0", code == 0)
+    c.submission()
+    sp = _spec(c.run)
+    c.check("corrupt training images skipped", sp["n_rows"]["train"] == len(train) - len(bad_tr))
+    c.check("log names the skipped files", f"train: {len(bad_tr)} of {len(train)} images unreadable, skipped"
+            in log and bad_tr[0].name in log)
+    c.check("log names the 3-channel read", "all read as 3-channel RGB" in log)
+    pr = _preds(c.run)
+    c.check("one prediction per test file", len(pr) == len(test))
+    ur_path = c.run / "final" / "unreadable_test_rows.json"
+    ur = json.loads(ur_path.read_text(encoding="utf-8")) if ur_path.exists() else {}
+    want = sorted(f.name for f in bad_te)
+    c.check("unreadable_test_rows.json lists the corrupt test images", sorted(ur.get("ids", [])) == want)
+    got = pr.set_index(pr.columns[0]).loc[want].iloc[:, 0].tolist() if set(want) <= set(pr.iloc[:, 0]) else []
+    c.check("corrupt test rows get the majority class", ur.get("predicted") == "red" and got == ["red"] * len(want))
+    fl = _result(c.run, "floor")
+    cv = (fl.get("cv") or {}).get("mean") or 0
+    c.check("floor learns from the readable images", cv > 0.7)
+    c.notes.append(f"floor {fl.get('config', {}).get('family')} cv {cv}; train skipped {[f.name for f in bad_tr]}; "
+                   f"test unreadable {want}")
+    return c.finish("recovery")
+
+
 def case5(out: Path, mode: str) -> dict:
     """1:200 class imbalance scored by macro-F1: the decision is tuned on out-of-fold predictions (threshold) or the
     classes are weighted, and the prediction file never holds a single class."""
@@ -625,7 +756,7 @@ def case14(out: Path, mode: str) -> dict:
     return c.finish("recovery")
 
 
-CASES = {1: case1, 5: case5, 6: case6, 7: case7, 8: case8, 9: case9, 10: case10, 11: case11, 12: case12,
+CASES = {1: case1, 3: case3, 4: case4, 5: case5, 6: case6, 7: case7, 8: case8, 9: case9, 10: case10, 11: case11, 12: case12,
          13: case13, 14: case14}
 
 

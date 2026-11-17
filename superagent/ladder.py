@@ -31,7 +31,16 @@ TEXT_RUNG_ENCODER = "BAAI/bge-small-en-v1.5"
 IMAGE_RUNG_ENCODERS = ["facebook/dinov2-base", "openai/clip-vit-base-patch16", "timm/convnext_tiny.fb_in22k_ft_in1k"]
 
 
-def default_ladder(spec, structure: dict, floor_cfg: dict) -> list[dict]:
+def _text_len(profile: dict | None, per_column: bool) -> dict:
+    """Encoder input length for the text rungs, from the profile (profile.text_truncation), clamped to the rung
+    encoder's position limit. Nothing (the runner default, 256) when the profile's choice is not longer."""
+    from .encoders import max_tokens
+    tt = (profile or {}).get("text_truncation") or {}
+    n = int(tt.get("max_len_per_column" if per_column else "max_len") or 0)
+    return {"max_len": max_tokens(TEXT_RUNG_ENCODER, n)} if n > 256 else {}
+
+
+def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> list[dict]:
     """Fixed rungs for the floor's route. Configs are raw menu configs (the planner admits them)."""
     fam = floor_cfg.get("family")
     rungs: list[tuple[str, dict]] = []
@@ -46,14 +55,15 @@ def default_ladder(spec, structure: dict, floor_cfg: dict) -> list[dict]:
                                       "text_repr": "stats",
                                       "base": {"family": "gbdt", "n_estimators": 300, "learning_rate": 0.05}}),
             ("pair_diff_embed", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
-                                 "base": {"family": "embed_linear", "model": TEXT_RUNG_ENCODER}}),
+                                 "base": {"family": "embed_linear", "model": TEXT_RUNG_ENCODER,
+                                          **_text_len(profile, True)}}),
         ]
     elif fam == "tfidf_linear":
         rungs = [
             ("tfidf_word", {"family": "tfidf_linear", "word_ngrams": [1, 2], "char_ngrams": None}),
             ("tfidf_char", {"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": [2, 5]}),
             ("tfidf_balanced", {"family": "tfidf_linear", "class_weight": "balanced"}),
-            ("embed_text", {"family": "embed_linear", "model": TEXT_RUNG_ENCODER}),
+            ("embed_text", {"family": "embed_linear", "model": TEXT_RUNG_ENCODER, **_text_len(profile, False)}),
         ]
     elif fam == "gbdt":
         ords = [{"op": "ordinal_map", "col": o["column"], "order": o["order"]}
@@ -177,7 +187,9 @@ def ladder_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_m
     spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
     st_path = run_dir / "structure.json"
     structure = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
-    rungs = default_ladder(spec, structure, floor_cfg)
+    pr_path = run_dir / "profile.json"
+    prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
+    rungs = default_ladder(spec, structure, floor_cfg, prof)
     prop = LadderProposer(run_dir, rungs, get_metric(spec.metric).sign)
     pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
                  max_rounds=len(rungs) + 3, diagnostics=False, timeout_s=timeout_s, slots=("A",),

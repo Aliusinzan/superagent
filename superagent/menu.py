@@ -687,7 +687,9 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
         params = c.size_m()
         L, h = _transformer_shape(params)
         if f == "embed_linear":
-            tokens = min(c.max_len, max(8, int(_text_chars(spec, profile, [cfg.a] if pairwise else None) / 4)))
+            from .encoders import REGISTRY
+            cap = min(c.max_len, int(REGISTRY.get(c.model, {}).get("max_tokens", c.max_len)))  # encoder clamps
+            tokens = min(cap, max(8, int(_text_chars(spec, profile, [cfg.a] if pairwise else None) / 4)))
             per_row_units = params * tokens / 128
         else:
             tokens = (c.size // 14) ** 2 + 1

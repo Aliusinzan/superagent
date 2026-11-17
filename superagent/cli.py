@@ -321,6 +321,8 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         t = lt()
         validate_contract(t.spec, t.train, t.val, t.test)
         (run_dir / "spec.json").write_text(t.spec.to_json(), encoding="utf-8")
+        for w in t.spec.warnings:  # one line each: the stage summary line is cut short
+            _log(f"load: {w}")
         return {"modality": t.spec.modality, "metric": t.spec.metric, "n_classes": t.spec.n_classes,
                 "n_rows": t.spec.n_rows, "warnings": t.spec.warnings}
 
@@ -336,6 +338,11 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         p = profile(lt(), structure())
         atomic_write_json(run_dir / "profile.json", p)
         out = {"leak_suspects": len(p.get("leak_suspects", []))}
+        if p.get("text_truncation"):
+            tt = p["text_truncation"]
+            out["text_max_len"] = tt["max_len"]
+            _log(f"profile: text encoder input {tt['max_len']} tokens (p95 row ~{tt['tokens_p95']} subword tokens; "
+                 f"per column {tt['max_len_per_column']}); longer rows keep their head")
         dropped = drop_leaks(run_dir, p)
         if dropped:
             out["dropped_leak_columns"] = dropped
