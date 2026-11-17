@@ -25,6 +25,10 @@ def register(name: str):
 
 def build(config: dict, spec) -> Any:
     fam = config["family"]
+    if config.get("generated"):  # one gated generated function (codegen.py, 3.2) around a tabular pipeline
+        from ..codegen import GeneratedModel
+        inner = {k: v for k, v in config.items() if k not in {"generated", "name", "hypothesis", "threshold"}}
+        return GeneratedModel(spec, config["generated"], inner)
     if config.get("feature_ops"):  # typed feature ops (features.py) wrap the tabular pipeline, fitted in-fold
         from ..features import FeaturedModel
         inner = {k: v for k, v in config.items() if k not in {"feature_ops", "name", "hypothesis", "threshold"}}

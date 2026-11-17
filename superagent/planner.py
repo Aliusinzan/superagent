@@ -20,6 +20,12 @@ One round:
 Files (run dir): `hypotheses.jsonl` (open + close lines per id), `planner/rounds.jsonl` (one line per finished
 round; resume replays it), `planner/inflight.json` (the decided round whose experiment is running; a
 resume finishes it without new LLM calls), `planner/queue.json`, `planner/prompts/<round>_<slot>.json` (what the model saw).
+
+Codegen (3.2, restricted until K2): with `codegen` on (config.yaml `planner.codegen`), a proposal may be
+`{"action": "codegen", "config": <tabular base config>, "codegen": {"kind": "make_features"|"augment",
+"brief": "..."}}`. The base config passes the menu; the round then runs `codegen.Codegen.attempt` (its own gates
+and repairs) and the result is gated against the incumbent like any experiment. At most `codegen_max` codegen
+rounds per run.
 The LLM object only needs `chat(role, messages, *, max_tokens, temperature, purpose, schema)` returning an
 object with `parsed` / `skipped` (superagent.llm.LLMClient). Budget errors from it end the loop.
 """
@@ -47,6 +53,8 @@ MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the sa
 QUEUE_MAX = 3
 MIN_MINUTES = 0.1         # floor on the time estimate in gain per minute
 SLOTS = ("A", "B")
+CODEGEN_MAX = 3           # codegen rounds per run while the hatch is restricted (K2 not yet decided)
+CODEGEN_EXTRA_MIN = 2.0   # dry runs and repairs on top of the base config's estimate
 
 SYSTEM_PROMPT = """You are the planner of an AutoML agent for one classification task.
 Each round you propose ONE next experiment (or stop). Another planner proposes independently; the agent runs the
@@ -67,9 +75,25 @@ Reply with only a JSON object:
 """
 
 
+CODEGEN_PROMPT = """
+Codegen (restricted, at most {left} more this run): when no menu config can express a needed transformation,
+answer {{"action": "codegen", "config": <a tabular base config: gbdt | mixed_gbdt | linear>,
+"codegen": {{"kind": "make_features" | "augment", "brief": "<what the function must compute and why>"}}, ...}}.
+make_features(df) returns new per-row columns (each row from that row alone; no label); augment(X, y) adds
+training rows. Another model then writes the function; it must pass parse, import, sandboxed dry-run and output
+checks, then the same paired-fold test. Prefer menu configs and feature_ops when they can express the idea.
+"""
+
+
+class CodegenRequest(BaseModel):
+    kind: Literal["make_features", "augment"]
+    brief: str = Field(..., min_length=1, max_length=2000)
+
+
 class Proposal(BaseModel):
-    action: Literal["experiment", "stop"]
+    action: Literal["experiment", "stop", "codegen"]
     config: dict | None = None
+    codegen: CodegenRequest | None = None
     hypothesis: str = Field("", max_length=2000)
     evidence: str = Field("", max_length=2000)
     predicted_gain: float = 0.0
@@ -77,7 +101,9 @@ class Proposal(BaseModel):
 
     @model_validator(mode="after")
     def _complete(self):
-        if self.action == "experiment":
+        if self.action == "codegen" and self.codegen is None:
+            raise ValueError("a codegen proposal needs a codegen request {kind, brief}")
+        if self.action in ("experiment", "codegen"):
             if not self.config:
                 raise ValueError("an experiment proposal needs a config")
             if not self.hypothesis.strip() or not self.evidence.strip():
@@ -164,7 +190,7 @@ class Planner:
                  timeout_s: float = 3600.0, hw: dict | None = None, switches: dict | None = None,
                  clock=time.time, max_tokens: int = 1500, slots: tuple[str, ...] = SLOTS,
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
-                 hyp_prefix: str = "h"):
+                 hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None):
         self.run_dir = Path(run_dir)
         self.dir = self.run_dir / subdir
         self.slots = tuple(slots)
@@ -183,6 +209,10 @@ class Planner:
         self.timeout_s = float(timeout_s)
         self.hw, self.switches = hw, switches
         self.max_tokens = int(max_tokens)
+        pcfg = _planner_config()
+        self.codegen = bool(pcfg.get("codegen", False)) if codegen is None else bool(codegen)
+        self.codegen_max = int(pcfg.get("codegen_max", CODEGEN_MAX)) if codegen_max is None else int(codegen_max)
+        self.codegen_used = 0
 
         from .task import TaskSpec
         self.spec = TaskSpec.from_json((self.run_dir / "spec.json").read_text(encoding="utf-8"))
@@ -205,6 +235,8 @@ class Planner:
             self.failed.extend(r.get("failed", []))
             if r.get("attempt"):
                 self.attempts.append(r["attempt"])
+                if r["attempt"].get("codegen"):
+                    self.codegen_used += 1
         q = self._read_json(f"{subdir}/queue.json")
         self.queue: list[dict] = q if isinstance(q, list) else []
 
@@ -293,11 +325,15 @@ class Planner:
         except Exception as e:  # noqa: BLE001 - diagnostics help the planner; their failure must not stop it
             return f"(diagnostics unavailable: {type(e).__name__}: {str(e)[:200]})"
 
+    def codegen_left(self) -> int:
+        return max(0, self.codegen_max - self.codegen_used) if self.codegen else 0
+
     def messages(self, state: dict, slot: str) -> list[dict]:
+        system = SYSTEM_PROMPT + (CODEGEN_PROMPT.format(left=self.codegen_left()) if self.codegen_left() else "")
         user = (f"Proposal slot {slot} of {len(self.slots)} (independent of the other slot).\n\n"
                 f"MENU (family: field: type = default):\n{menu_digest(self.switches)}\n\n"
                 f"STATE:\n{json.dumps(state, indent=1, default=str)}")
-        return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+        return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     # ---- one round ----------------------------------------------------------------------
     def stop_reason(self) -> str | None:
@@ -319,13 +355,26 @@ class Planner:
         from .menu import MenuRejected, admit
         raw = dict(prop.config)
         raw.setdefault("hypothesis", prop.hypothesis[:2000])
+        cg = prop.codegen.model_dump() if prop.action == "codegen" and prop.codegen else None
+        if cg is not None:
+            from .codegen import TABULAR_FAMILIES
+            reason = None
+            if not self.codegen:
+                reason = "codegen is switched off"
+            elif self.codegen_left() - sum(1 for q in self.queue if q.get("codegen")) <= 0:
+                reason = f"codegen limit reached ({self.codegen_max} per run)"
+            elif raw.get("family") not in TABULAR_FAMILIES:
+                reason = f"codegen needs a tabular base config {TABULAR_FAMILIES}, not {raw.get('family')!r}"
+            if reason:
+                self.failed.append({"config": prop.config, "stage": "codegen", "reason": reason, "round": round_no})
+                return f"codegen: {reason}"
         try:
             adm = admit(raw, self.spec, run_dir=self.run_dir, hw=self.hw, switches=self.switches,
                         profile=self.profile or None)
         except MenuRejected as e:
             self.failed.append({"config": prop.config, "stage": e.stage, "reason": e.reason, "round": round_no})
             return f"menu {e.stage}: {e.reason}"
-        key = config_key(adm.runner)
+        key = config_key(adm.runner if cg is None else {**adm.runner, "codegen": cg})
         if key in seen:
             self.failed.append({"config": prop.config, "stage": "duplicate", "key": None,
                                 "reason": "same config already run or queued", "round": round_no})
@@ -333,14 +382,19 @@ class Planner:
         minutes = adm.estimate.get("minutes")
         if minutes is None:
             minutes = prop.est_minutes if prop.est_minutes and prop.est_minutes > 0 else 1.0
+        if cg is not None:
+            minutes = float(minutes) + CODEGEN_EXTRA_MIN
         if minutes > self.minutes_left():
             self.failed.append({"config": prop.config, "stage": "time", "key": None, "round": round_no,
                                 "reason": f"estimate {minutes:.1f} min > {self.minutes_left():.1f} min left"})
             return "time"
         seen.add(key)
-        return {"runner": adm.runner, "key": key, "proposal": prop.model_dump(), "minutes": float(minutes),
+        item = {"runner": adm.runner, "key": key, "proposal": prop.model_dump(), "minutes": float(minutes),
                 "ratio": float(prop.predicted_gain) / max(float(minutes), MIN_MINUTES),
                 "proposed_round": round_no, "slot": slot}
+        if cg is not None:
+            item["codegen"] = cg
+        return item
 
     def step(self) -> dict | None:
         """Run one round; return its record, or None when a stop rule fires (reason in self.stopped)."""
@@ -437,7 +491,10 @@ class Planner:
                                     "evidence": prop["evidence"], "predicted_gain": prop["predicted_gain"],
                                     "config": item["runner"], "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
         prev = self._read_json(f"exps/{exp_id}/result.json")
-        if prev and prev.get("status") == "ok" and config_key(prev.get("config", {})) == item["key"]:
+        cg_info = None
+        if item.get("codegen"):
+            res, cg_info = self._run_codegen(item, exp_id, rno, hid)
+        elif prev and prev.get("status") == "ok" and config_key(prev.get("config", {})) == item["key"]:
             res = prev  # resumed after a crash between the run and the round record
         else:
             res = run_experiment(self.run_dir, exp_id, item["runner"], timeout_s=self.timeout_s)
@@ -446,6 +503,8 @@ class Planner:
         attempt = {"round": rno, "exp_id": exp_id, "family": item["runner"].get("family"),
                    "config": _short_json(item["runner"], 400), "hypothesis": prop["hypothesis"][:300],
                    "predicted_gain": prop["predicted_gain"], "status": res["status"]}
+        if cg_info is not None:
+            attempt["codegen"] = {k: cg_info.get(k) for k in ("kind", "attempts", "final_stage", "accepted")}
         if res["status"] != "ok":
             err = (res.get("error") or {}).get("message", "")[:300]
             self.failed.append({"config": item["runner"], "stage": "run", "key": item["key"],
@@ -485,6 +544,20 @@ class Planner:
         self.attempts.append(attempt)
         return attempt
 
+    def _run_codegen(self, item: dict, exp_id: str, rno: int, hid: str) -> tuple[dict, dict]:
+        """One codegen round: the gated attempt loop (codegen.py). An LLM or budget error is a failed attempt."""
+        from .codegen import Codegen
+        cg = item["codegen"]
+        try:
+            out = Codegen(self.run_dir, self.llm, timeout_s=self.timeout_s).attempt(
+                cg["kind"], cg["brief"], item["runner"], exp_id=exp_id, incumbent=self.incumbent,
+                extra_record={"round": rno, "hypothesis": hid})
+            return out["result"], out["codegen"]
+        except Exception as e:  # noqa: BLE001 - the round fails, the loop goes on (stop rules decide)
+            msg = f"{type(e).__name__}: {str(e)[:500]}"
+            res = {"exp_id": exp_id, "status": "failed:codegen", "error": {"kind": "codegen", "message": msg}}
+            return res, {"kind": cg["kind"], "attempts": 0, "final_stage": "error", "accepted": False, "error": msg}
+
     def run(self) -> dict:
         self.stopped = None
         while self.step() is not None:
@@ -496,6 +569,14 @@ class Planner:
                "minutes_used": round(self.minutes_used(), 2)}
         atomic_write_json(self.dir / "summary.json", out)
         return out
+
+
+def _planner_config() -> dict:
+    p = Path(__file__).resolve().parents[1] / "config.yaml"
+    if not p.exists():
+        return {}
+    import yaml
+    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("planner") or {}
 
 
 def hypotheses(run_dir: Path) -> list[dict]:

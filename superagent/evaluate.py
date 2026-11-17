@@ -115,6 +115,8 @@ UNKNOWN_RANK = 3.5       # generated / plugin families: above finetune, below st
 
 def complexity(config: dict) -> float:
     fam = config.get("family")
+    if config.get("generated"):
+        return UNKNOWN_RANK
     if fam == "pairwise":
         return complexity(config.get("base") or {})
     return float(COMPLEXITY.get(fam, UNKNOWN_RANK))
