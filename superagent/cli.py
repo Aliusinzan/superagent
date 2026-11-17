@@ -1,8 +1,16 @@
 """Command line entry point (module 1.13). One command per action, no prompts.
 
-    superagent run <task_dir> --out <run_dir> [--timeout-min M]
+    superagent run <task_dir> --out <run_dir> [--timeout-min M] [--strategy S] [--budget-min B]
         Stages (each recorded in run/state.json; a re-run resumes after the last finished stage):
-        load -> structure -> profile -> seal -> folds -> floor -> package
+        load -> structure -> profile -> seal -> folds -> floor -> search -> select -> package
+        search, by strategy (default from config.yaml):
+          hybrid+  LLM planner (needs models in config.yaml, their prices in prices.yaml, and the base URL and key
+                   environment variables named in config.yaml `llm`); when the LLM is unavailable or fails, the no-LLM default ladder takes over
+          ladder   the default ladder only (no LLM calls)
+          floor    no search
+        select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
+        The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
+        the floor's submission.
     superagent verify <run_dir>
         Manifest hashes unchanged, standalone predict.py re-run byte-identical to final/predictions.csv,
         row count and ID order match the sealed test features.
@@ -32,7 +40,109 @@ def _log(msg: str) -> None:
 
 # ----------------------------------------------------------------------------- run
 
-def run(task_dir: Path, run_dir: Path, timeout_min: float = 120) -> dict:
+STRATEGIES = ("hybrid+", "ladder", "floor")
+
+
+def load_config() -> dict:
+    import yaml
+
+    from .menu import CONFIG_YAML
+    return yaml.safe_load(CONFIG_YAML.read_text(encoding="utf-8")) or {}
+
+
+def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
+    """(LLMClient, None) or (None, reason). Builds nothing that sends a request; a bad key shows on the first call.
+
+    Task ledger and response cache live in <ledger root>/<task folder name>/ so every attempt, restart and
+    repetition of a task shares one ledger (root: env SA_LEDGER_ROOT, else <run_dir>/../ledgers)."""
+    import os
+
+    from .ledger import Caps, Ledger, load_prices
+    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient
+    from .menu import ROOT
+
+    llm = cfg.get("llm") or {}
+    models = llm.get("models") or {}
+    if not models.get("pro") or not models.get("flash"):
+        return None, "no pro/flash models in config.yaml"
+    prices = load_prices(ROOT / "prices.yaml")
+    missing = [m for m in (models["pro"], models["flash"]) if m not in prices]
+    if missing:
+        return None, f"no price in prices.yaml for {missing}"
+    env = [llm.get("base_url_env", BASE_URL_ENV), llm.get("api_key_env", API_KEY_ENV)]
+    unset = [e for e in env if not os.environ.get(e)]
+    if unset:
+        return None, f"environment variables not set: {unset}"
+    root = Path(os.environ.get("SA_LEDGER_ROOT") or (run_dir.parent / "ledgers"))
+    tdir = root / task_dir.name
+    ledger = Ledger(tdir, attempt, prices, Caps.from_config(cfg), run_dir=run_dir)
+    return LLMClient.from_config(cfg, ledger, tdir / "cache"), None
+
+
+def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: dict, *, t_start: float,
+           budget_min: float, timeout_s: float, attempt: str) -> dict:
+    """The search stage. Never raises for an LLM problem: it falls through to the ladder, then to the floor."""
+    from .ladder import ladder_planner
+    from .planner import Planner
+
+    out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None}
+    if strategy == "floor":
+        return out
+
+    def brief(s: dict) -> dict:
+        hs = s.get("hypotheses") or []
+        return {"rounds": s["rounds"], "stop_reason": s["stop_reason"], "incumbent": s["incumbent"],
+                "llm_error": s.get("llm_error"), "minutes_used": s["minutes_used"],
+                "confirmed": sum(h.get("status") == "confirmed" for h in hs),
+                "refuted": sum(h.get("status") == "refuted" for h in hs),
+                "inconclusive": sum(h.get("status") == "inconclusive" for h in hs)}
+
+    use_ladder = strategy == "ladder"
+    if strategy == "hybrid+":
+        try:
+            client, reason = build_llm(cfg, task_dir, run_dir, attempt)
+        except Exception as e:  # noqa: BLE001 - a broken LLM setup must not stop the run
+            client, reason = None, f"{type(e).__name__}: {str(e)[:300]}"
+        out["llm"] = {"available": client is not None, "reason": reason}
+        if client is None:
+            _log(f"search: LLM unavailable ({reason}); default ladder instead")
+            use_ladder = True
+        else:
+            try:
+                s = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min, t_start=t_start,
+                            timeout_s=timeout_s).run()
+                out["planner"] = brief(s)
+                out["incumbent"] = s["incumbent"]
+                if s.get("llm_error"):
+                    _log(f"search: LLM failed ({s['llm_error'][:120]}); default ladder continues")
+                    use_ladder = True
+            except Exception as e:  # noqa: BLE001
+                out["planner"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+                _log(f"search: planner failed ({out['planner']['error'][:120]}); default ladder continues")
+                use_ladder = True
+    if use_ladder:
+        try:
+            s = ladder_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
+                               t_start=t_start, timeout_s=timeout_s).run()
+            out["ladder"] = brief(s)
+            out["incumbent"] = s["incumbent"]
+        except Exception as e:  # noqa: BLE001
+            out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+    return out
+
+
+def _package_current(st) -> bool:
+    """The finished package stage holds the selected experiment (or the floor after a failed package of it)."""
+    packaged = (st.result("package") or {}).get("exp_id")
+    final = (st.result("select") or {}).get("final", FLOOR_EXP)
+    if packaged == final:
+        return True
+    return packaged == FLOOR_EXP and any(e.get("event") == "package_fallback" and e.get("exp_id") == final
+                                         for e in st.data.get("events", []))
+
+
+def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str | None = None,
+        budget_min: float | None = None) -> dict:
     from . import folds as F
     from .evaluate import route_floor
     from .executor import run_experiment
@@ -50,6 +160,16 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120) -> dict:
     if prev is not None and prev != str(task_dir):
         raise CliError(f"{run_dir} belongs to another task ({prev}); use a new --out folder")
     st.set("task_dir", str(task_dir))
+    cfg = load_config()
+    strategy = strategy or st.get("strategy") or cfg.get("strategy", "hybrid+")
+    if strategy not in STRATEGIES:
+        raise CliError(f"unknown strategy {strategy!r}; one of {STRATEGIES}")
+    st.set("strategy", strategy)
+    budget_min = float(budget_min if budget_min is not None
+                       else st.get("budget_min") or (cfg.get("budget") or {}).get("t_budget_min", 240))
+    st.set("budget_min", budget_min)
+    if st.get("t_start") is None:  # the time budget runs from the first attempt; a resume continues the clock
+        st.set("t_start", time.time())
 
     cache: dict = {}
 
@@ -106,12 +226,37 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120) -> dict:
         return {"exp_id": FLOOR_EXP, "family": cfg["family"], "metric": cv["metric"], "cv": cv["mean"],
                 "se": cv["se"], "val": cv.get("val_score"), "minutes": res["minutes"]}
 
+    def s_search():
+        return search(run_dir, task_dir, cfg, strategy, route_floor(spec(), structure()),
+                      t_start=float(st.get("t_start")), budget_min=budget_min, timeout_s=timeout_min * 60,
+                      attempt=f"{run_dir.name}-a{st.get('attempts')}")
+
+    def s_select():
+        from .selection import final_selection
+        try:
+            sel = final_selection(run_dir, FLOOR_EXP)
+        except Exception as e:  # noqa: BLE001 - the floor is always packageable
+            return {"final": FLOOR_EXP, "pick": None, "error": f"{type(e).__name__}: {str(e)[:500]}"}
+        ho = sel.get("holdout") or {}
+        return {"final": sel["final"], "pick": sel["pick"], "candidates": [c["name"] for c in sel["candidates"]],
+                "fallback": bool(ho.get("fallback")), "reason": sel["pick_final"]["reason"]}
+
     def s_package():
-        return package(run_dir, st.result("floor")["exp_id"])
+        final = st.result("select")["final"]
+        if final != FLOOR_EXP:
+            try:
+                return package(run_dir, final)
+            except Exception as e:  # noqa: BLE001
+                st.event("package_fallback", exp_id=final, error=f"{type(e).__name__}: {str(e)[:500]}")
+                _log(f"package of {final} failed ({type(e).__name__}); packaging the floor")
+        return package(run_dir, FLOOR_EXP)
 
     stages = [("load", s_load), ("structure", s_structure), ("profile", s_profile), ("seal", s_seal),
-              ("folds", s_folds), ("floor", s_floor), ("package", s_package)]
+              ("folds", s_folds), ("floor", s_floor), ("search", s_search), ("select", s_select),
+              ("package", s_package)]
     for name, fn in stages:
+        if name == "package" and st.done(name) and not _package_current(st):
+            st.data["stages"].pop(name)  # packaged before the current selection (e.g. an older run folder)
         if st.done(name):
             _log(f"{name}: done earlier, skipped")
             continue
@@ -183,20 +328,27 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("task_dir", type=Path)
     r.add_argument("--out", type=Path, required=True, help="run folder")
     r.add_argument("--timeout-min", type=float, default=120, help="per-experiment timeout in minutes")
+    r.add_argument("--strategy", choices=STRATEGIES, default=None,
+                   help="search strategy (default: config.yaml; a resumed run keeps its strategy)")
+    r.add_argument("--budget-min", type=float, default=None,
+                   help="wall-clock budget in minutes (default: config.yaml budget.t_budget_min)")
     v = sub.add_parser("verify", help="pre-submission check of a finished run folder")
     v.add_argument("run_dir", type=Path)
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
         try:
-            res = run(a.task_dir, a.out, a.timeout_min)
+            res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min)
         except Exception as e:  # noqa: BLE001 - one clear line for the user; details are in state.json
             print(f"superagent run failed: {type(e).__name__}: {e}", file=sys.stderr)
             return 1
         fl = res["floor"]
-        val = "n/a" if fl["val"] is None else f"{fl['val']:.4f}"
-        print(f"done: {fl['family']} CV {fl['cv']:.4f} +/- {fl['se']:.4f} ({fl['metric']}), val {val}; "
-              f"predictions: {Path(a.out) / 'final' / 'predictions.csv'}")
+        exp = res["package"]["exp_id"]
+        cv = json.loads((Path(a.out) / "exps" / exp / "cv.json").read_text(encoding="utf-8"))
+        fam = json.loads((Path(a.out) / "exps" / exp / "result.json").read_text(encoding="utf-8"))["config"]["family"]
+        val = "n/a" if cv.get("val_score") is None else f"{cv['val_score']:.4f}"
+        print(f"done: {exp} ({fam}) CV {cv['mean']:.4f} +/- {cv['se']:.4f} ({fl['metric']}), val {val}; "
+              f"floor CV {fl['cv']:.4f}; predictions: {Path(a.out) / 'final' / 'predictions.csv'}")
         return 0
 
     problems = verify(a.run_dir)

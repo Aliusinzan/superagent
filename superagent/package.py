@@ -111,7 +111,7 @@ def run_report(run_dir: Path, exp_id: str, result: dict, spec: dict, info: dict)
     lines = [
         f"# Run report: {Path(spec['task_dir']).name}",
         "",
-        f"Generated {time.strftime('%Y-%m-%d %H:%M:%S')} by SuperAgent (Tier 1 floor, no LLM).",
+        f"Generated {time.strftime('%Y-%m-%d %H:%M:%S')} by SuperAgent.",
         "",
         "## Task",
         f"- Modality: {spec['modality']}; target `{spec['target']}`; {len(spec['classes'])} classes; metric `{spec['metric']}`",
@@ -134,4 +134,21 @@ def run_report(run_dir: Path, exp_id: str, result: dict, spec: dict, info: dict)
         f"- Predictions: {info['rows']} rows; standalone `predict.py` output byte-identical: {info['standalone_identical']}",
         "",
     ]
+    sel_path = run_dir / "selection.json"
+    if sel_path.exists():
+        sel = json.loads(sel_path.read_text(encoding="utf-8"))
+        ho = sel.get("holdout") or {}
+        lines += ["## Final selection",
+                  "- Candidates (floor + gate-confirmed): " + ", ".join(
+                      f"`{c['name']}` {c['family']} {c['cv_mean']:.4f} ± {c['cv_se']:.4f}" for c in sel["candidates"]),
+                  f"- Simplest within one SE: `{sel['pick']}` ({sel['pick_final']['reason']})"]
+        if ho.get("error"):
+            lines.append(f"- Holdout check: {ho['reason']} ({ho['error']})")
+        elif ho:
+            lines.append(f"- Holdout check: pick {ho['holdout']:.4f} (CV {ho['cv_mean']:.4f}, drop {ho['drop']:.4f}, "
+                         f"guard {ho['threshold']:.4f}); floor {ho.get('floor_holdout', float('nan')):.4f}; "
+                         f"{ho['reason']}")
+        else:
+            lines.append("- Holdout check: not needed (the pick is the floor)")
+        lines += [f"- Packaged: `{exp_id}`", ""]
     return "\n".join(lines)

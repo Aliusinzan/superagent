@@ -160,9 +160,17 @@ class Planner:
     def __init__(self, run_dir: Path, llm, *, incumbent: str = "floor", t_budget_min: float = 240.0,
                  t_start: float | None = None, max_rounds: int = 30, diagnostics: bool = True,
                  timeout_s: float = 3600.0, hw: dict | None = None, switches: dict | None = None,
-                 clock=time.time, max_tokens: int = 1500):
+                 clock=time.time, max_tokens: int = 1500, slots: tuple[str, ...] = SLOTS,
+                 max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
+                 hyp_prefix: str = "h"):
         self.run_dir = Path(run_dir)
-        self.dir = self.run_dir / "planner"
+        self.dir = self.run_dir / subdir
+        self.slots = tuple(slots)
+        self.max_rejections = int(max_rejections)
+        self.exp_prefix, self.hyp_prefix = exp_prefix, hyp_prefix
+        self.subdir = subdir
+        self.llm_error: str | None = None
+        self.stopped: str | None = None
         self.dir.mkdir(parents=True, exist_ok=True)
         self.llm = llm
         self.clock = clock
@@ -195,7 +203,7 @@ class Planner:
             self.failed.extend(r.get("failed", []))
             if r.get("attempt"):
                 self.attempts.append(r["attempt"])
-        q = self._read_json("planner/queue.json")
+        q = self._read_json(f"{subdir}/queue.json")
         self.queue: list[dict] = q if isinstance(q, list) else []
 
     # ---- helpers ------------------------------------------------------------------------
@@ -284,7 +292,7 @@ class Planner:
             return f"(diagnostics unavailable: {type(e).__name__}: {str(e)[:200]})"
 
     def messages(self, state: dict, slot: str) -> list[dict]:
-        user = (f"Proposal slot {slot} of {len(SLOTS)} (independent of the other slot).\n\n"
+        user = (f"Proposal slot {slot} of {len(self.slots)} (independent of the other slot).\n\n"
                 f"MENU (family: field: type = default):\n{menu_digest(self.switches)}\n\n"
                 f"STATE:\n{json.dumps(state, indent=1, default=str)}")
         return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
@@ -293,7 +301,7 @@ class Planner:
     def stop_reason(self) -> str | None:
         if self.stop_answers >= STOP_ANSWERS:
             return f"{self.stop_answers} stop answers"
-        if self.rejections >= MAX_REJECTIONS:
+        if self.rejections >= self.max_rejections:
             return f"{self.rejections} non-confirmed rounds in a row"
         if self.minutes_used() >= TIME_FRACTION * self.t_budget_min:
             return f"{TIME_FRACTION:.0%} of the time budget used"
@@ -342,7 +350,7 @@ class Planner:
         state = self.compressed_state()
         failed_before = len(self.failed)
         props: list[dict] = []
-        for slot in SLOTS:
+        for slot in self.slots:
             msgs = self.messages(state, slot)
             atomic_write_json(self.dir / "prompts" / f"{rno:02d}_{slot}.json", msgs)
             try:
@@ -350,6 +358,10 @@ class Planner:
                                     purpose="planner", schema=Proposal)
             except BudgetExceeded as e:  # includes PlannerStopped
                 self.stopped = f"budget: {e}"
+                return None
+            except Exception as e:  # noqa: BLE001 - API down, revoked key, ...: end the loop cleanly (3.6)
+                self.llm_error = f"{type(e).__name__}: {str(e)[:300]}"
+                self.stopped = f"llm error: {self.llm_error}"
                 return None
             props.append({"slot": slot, "parsed": res.parsed, "skipped": res.skipped, "replay": res.replay,
                           "error": res.error})
@@ -396,9 +408,9 @@ class Planner:
 
     def _run_and_close(self, item: dict, rno: int) -> dict:
         from .executor import run_experiment
-        exp_id = f"p{rno:02d}"
+        exp_id = f"{self.exp_prefix}{rno:02d}"
         prop = item["proposal"]
-        hid = f"h{rno:02d}"
+        hid = f"{self.hyp_prefix}{rno:02d}"
         hyp_path = self.run_dir / "hypotheses.jsonl"
         if not any(h.get("id") == hid for h in read_jsonl(hyp_path)):
             append_jsonl(hyp_path, {"id": hid, "status": "open", "round": rno, "exp_id": exp_id,
@@ -456,7 +468,10 @@ class Planner:
         while self.step() is not None:
             pass
         out = {"incumbent": self.incumbent, "rounds": self.round, "stop_reason": self.stopped,
-               "hypotheses": hypotheses(self.run_dir), "minutes_used": round(self.minutes_used(), 2)}
+               "llm_error": self.llm_error,
+               "hypotheses": [h for h in hypotheses(self.run_dir)
+                              if str(h.get("exp_id", "")).startswith(self.exp_prefix)],
+               "minutes_used": round(self.minutes_used(), 2)}
         atomic_write_json(self.dir / "summary.json", out)
         return out
 

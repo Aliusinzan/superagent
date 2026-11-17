@@ -29,9 +29,9 @@ def _state(run):
 
 def test_run_verify_resume_tamper(tmp_path, capsys):
     task, run = _task(tmp_path / "task"), tmp_path / "run"
-    assert main(["run", str(task), "--out", str(run), "--timeout-min", "5"]) == 0
+    assert main(["run", str(task), "--out", str(run), "--timeout-min", "5", "--strategy", "floor"]) == 0
     st = _state(run)
-    assert all(s["status"] == "done" for s in st["stages"].values()) and len(st["stages"]) == 7
+    assert all(s["status"] == "done" for s in st["stages"].values()) and len(st["stages"]) == 9
     pred = pd.read_csv(run / "final" / "predictions.csv")
     assert len(pred) == 60 and set(pred["outcome"]) <= {"yes", "no"}
     for f in ("spec.json", "structure.json", "profile.json", "folds.json", "manifest.json", "final/run_report.md"):
@@ -44,7 +44,7 @@ def test_run_verify_resume_tamper(tmp_path, capsys):
     capsys.readouterr()
     assert main(["run", str(task), "--out", str(run)]) == 0
     out = capsys.readouterr().out
-    assert out.count("done earlier, skipped") == 6 and "package ..." in out
+    assert out.count("done earlier, skipped") == 8 and "package ..." in out
     assert _state(run)["attempts"] == 2
     assert main(["verify", str(run)]) == 0
 
@@ -64,7 +64,7 @@ def test_run_verify_resume_tamper(tmp_path, capsys):
 
 def test_verify_detects_changed_input(tmp_path, capsys):
     task, run = _task(tmp_path / "task", n_train=200, n_test=30), tmp_path / "run"
-    assert main(["run", str(task), "--out", str(run), "--timeout-min", "5"]) == 0
+    assert main(["run", str(task), "--out", str(run), "--timeout-min", "5", "--strategy", "floor"]) == 0
     (task / "test.csv").write_text((task / "test.csv").read_text(encoding="utf-8") + "\n", encoding="utf-8")
     assert main(["verify", str(run)]) == 1
     assert "changed: test.csv" in capsys.readouterr().err

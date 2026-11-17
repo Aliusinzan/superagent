@@ -36,6 +36,8 @@ from .ledger import Ledger, PlannerStopped, estimate_prompt_tokens
 from .state import atomic_write_json
 
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
+BASE_URL_ENV = "SA_LLM_BASE_URL"   # default names; config.yaml `llm` may rename them
+API_KEY_ENV = "SA_LLM_API_KEY"
 
 
 class LLMError(RuntimeError):
