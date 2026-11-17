@@ -460,3 +460,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Coupon (5 min total): floor 74.63; ladder floor+ordinals 74.87 inconclusive (+0.23), LightGBM native 74.26 refuted, XGBoost 74.63 inconclusive (0.0), CatBoost 73.87 refuted (4.0 min), linear 66.89 refuted, **stack 75.13 confirmed (+0.49, kept by its own gate)**. Selection: floor is simpler and within one SE (0.0062) of the stack -> floor packaged; predictions `8E1BF5D7041C4CAE` (unchanged). Coupon open target still short (75.13 even if the stack shipped).
 - Headlines (2 min search): floor 67.15; pairwise difference tfidf 66.14, siamese 60.98, stats gbdt 57.07, stack 67.11 (keep=false): all refuted -> floor packaged, `8E27FF4BCD179009` (unchanged). The pair ladder is weaker than the S10 word/char/hand members; a better pair ladder is a possible follow-up, not needed for 3.6.
 - Not done (needs the API, S13 rest): `prices.yaml`, live smoke test per role, cached rerun at zero cost, a hybrid+ run with the live planner.
+
+### 2026-11-17 — S13a pushed; session 13 ends at the S13a boundary
+- Commit 3785254 pushed to origin and gpu2; gpu2 pulled. No gpu2 nightly (not a gate). Next session: S13 rest if the API details have arrived, else 3.7 + 3.5 or 4.1 + 4.2 offline.
