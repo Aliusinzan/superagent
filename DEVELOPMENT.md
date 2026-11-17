@@ -614,3 +614,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-17 — S18 checks: full suite
 - First full run stopped at `test_llm_ledger::test_no_api_call_outside_llm_py`: `faults/suite.py` named the API key env variable literally. Fixed by importing `API_KEY_ENV` / `BASE_URL_ENV` from `superagent.llm` (guard unchanged). `config.yaml` gains `llm.outage_retry_min: 5`.
 - **Full suite: 329 passed, 1 skipped** (firewall-only test) in 10.5 min (includes the five quick fault cases). No gpu2 nightly or full-mode fault run (not a gate yet).
+
+### 2026-11-17 — S18 (cases 7-10, 12) committed and pushed
+- Commit 0c345a8 pushed to origin and gpu2; gpu2 pulled (at 0c345a8). Session 20 ends at this module boundary. Next: S13 rest if API details arrive, else fault cases 1-6, 11, 13, 14 or P4 fine-tuning (user call).
