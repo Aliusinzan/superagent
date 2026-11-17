@@ -91,10 +91,44 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     if not identical:
         raise PackageError("standalone predict.py output differs from predictions.csv")
     check.unlink()
+    write_hashes(run_dir)
     info = {"exp_id": exp_id, "rows": n, "standalone_identical": True,
             "standalone_seconds": round(time.time() - t0, 1)}
     atomic_write_text(final / "run_report.md", run_report(run_dir, exp_id, result, spec, info))
     return info
+
+
+def _final_files(run_dir: Path) -> list[Path]:
+    """predictions.csv and every solution file (bytecode caches excluded: Python rewrites them)."""
+    final = Path(run_dir) / "final"
+    files = [final / "predictions.csv"]
+    files += sorted(f for f in (final / "solution").rglob("*")
+                    if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc")
+    return files
+
+
+def write_hashes(run_dir: Path) -> dict:
+    """SHA-256 of the submission files -> final/hashes.json (re-checked by `superagent verify`)."""
+    from .seal import sha256_file
+    final = Path(run_dir) / "final"
+    h = {f.relative_to(final).as_posix(): sha256_file(f) for f in _final_files(run_dir)}
+    atomic_write_json(final / "hashes.json", h)
+    return h
+
+
+def check_hashes(run_dir: Path) -> list[str]:
+    """Problems: a submission file changed, appeared or disappeared since packaging."""
+    from .seal import sha256_file
+    final = Path(run_dir) / "final"
+    hp = final / "hashes.json"
+    if not hp.exists():
+        return ["missing: final/hashes.json (package again)"]
+    want = json.loads(hp.read_text(encoding="utf-8"))
+    now = {f.relative_to(final).as_posix(): f for f in _final_files(run_dir)}
+    out = [f"changed after packaging: final/{k}" for k in sorted(want) if k in now and sha256_file(now[k]) != want[k]]
+    out += [f"missing since packaging: final/{k}" for k in sorted(set(want) - set(now))]
+    out += [f"added after packaging: final/{k}" for k in sorted(set(now) - set(want))]
+    return out
 
 
 def run_report(run_dir: Path, exp_id: str, result: dict, spec: dict, info: dict) -> str:

@@ -18,7 +18,8 @@ One round:
      lower bound is not above zero, or the run failed).
 
 Files (run dir): `hypotheses.jsonl` (open + close lines per id), `planner/rounds.jsonl` (one line per finished
-round; resume replays it), `planner/queue.json`, `planner/prompts/<round>_<slot>.json` (what the model saw).
+round; resume replays it), `planner/inflight.json` (the decided round whose experiment is running; a
+resume finishes it without new LLM calls), `planner/queue.json`, `planner/prompts/<round>_<slot>.json` (what the model saw).
 The LLM object only needs `chat(role, messages, *, max_tokens, temperature, purpose, schema)` returning an
 object with `parsed` / `skipped` (superagent.llm.LLMClient). Budget errors from it end the loop.
 """
@@ -347,6 +348,9 @@ class Planner:
             self.stopped = reason
             return None
         rno = self.round + 1
+        inflight = self._read_json(f"{self.subdir}/inflight.json")
+        if isinstance(inflight, dict) and inflight.get("round") == rno:
+            return self._finish_round(rno, inflight)  # resumed mid-round: no new LLM calls for this round
         state = self.compressed_state()
         failed_before = len(self.failed)
         props: list[dict] = []
@@ -389,14 +393,27 @@ class Planner:
         pool.sort(key=lambda q: (-q["ratio"], q["proposed_round"], q["slot"]))
         chosen = pool[0] if pool else None
         self.queue = pool[1:1 + QUEUE_MAX]
-        atomic_write_json(self.dir / "queue.json", self.queue)
-
-        attempt = None
         if chosen is None:
             self.rejections += 1
-        else:
-            attempt = self._run_and_close(chosen, rno)
-        rec = {"round": rno, "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "proposals": outcomes,
+        # the round's decision is on disk before its experiment runs, so a resume after a crash finishes this
+        # round instead of asking the LLM again (the prompt carries the clock, so it would miss the cache)
+        inflight = {"round": rno, "outcomes": outcomes, "chosen": chosen, "queue": self.queue,
+                    "stop_answers": self.stop_answers, "rejections": self.rejections,
+                    "failed": self.failed[failed_before:]}
+        atomic_write_json(self.dir / "inflight.json", inflight)
+        atomic_write_json(self.dir / "queue.json", self.queue)
+        return self._finish_round(rno, inflight)
+
+    def _finish_round(self, rno: int, inflight: dict) -> dict:
+        self.queue = inflight["queue"]
+        self.stop_answers = inflight["stop_answers"]
+        self.rejections = inflight["rejections"]
+        new_failed = list(inflight["failed"])
+        failed_before = len(self.failed)
+        self.failed.extend(new_failed)
+        chosen = inflight["chosen"]
+        attempt = None if chosen is None else self._run_and_close(chosen, rno)
+        rec = {"round": rno, "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "proposals": inflight["outcomes"],
                "chosen": None if chosen is None else {k: chosen[k] for k in ("key", "slot", "proposed_round",
                                                                               "ratio", "minutes")},
                "attempt": attempt, "incumbent_after": self.incumbent, "stop_answers": self.stop_answers,
@@ -404,6 +421,7 @@ class Planner:
                "queue": [q["key"] for q in self.queue], "minutes_used": round(self.minutes_used(), 2)}
         self.round = rno
         append_jsonl(self.dir / "rounds.jsonl", rec)
+        (self.dir / "inflight.json").unlink(missing_ok=True)
         return rec
 
     def _run_and_close(self, item: dict, rno: int) -> dict:
@@ -454,9 +472,12 @@ class Planner:
                 self.rejections = 0
             else:
                 self.rejections += 1
-        append_jsonl(hyp_path, close)
+        # a crash after these lines but before the round record re-runs this method: never write them twice
+        if not any(h.get("id") == hid and h.get("status") != "open" for h in read_jsonl(hyp_path)):
+            append_jsonl(hyp_path, close)
         led = self._ledger()
-        if led is not None and hasattr(led, "experiment"):
+        if led is not None and hasattr(led, "experiment") and not any(
+                r.get("exp_id") == exp_id for r in read_jsonl(self.run_dir / "experiments.jsonl")):
             led.experiment({"exp_id": exp_id, "round": rno, "status": res["status"], "hypothesis": hid,
                             "outcome": close["status"], "minutes": res.get("minutes"),
                             "cv": (res.get("cv") or {}).get("mean")})

@@ -86,6 +86,8 @@ class State:
         if self.done(name):
             return self.result(name)
         self.data["stages"][name] = {"status": "running", "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        runs = self.data.setdefault("stage_runs", {})  # how often each stage started (resume audit, 3.5)
+        runs[name] = int(runs.get(name, 0)) + 1
         self.save()
         t0 = time.time()
         res = fn()

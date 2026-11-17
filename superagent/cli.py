@@ -11,9 +11,14 @@
         select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
         The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
         the floor's submission.
+        --watchdog: also schedule `superagent watchdog <run_dir>` every 10 minutes (removed when the run finishes).
     superagent verify <run_dir>
-        Manifest hashes unchanged, standalone predict.py re-run byte-identical to final/predictions.csv,
-        row count and ID order match the sealed test features.
+        Input manifest hashes unchanged, final/hashes.json (predictions + solution files) unchanged, the packaged
+        experiment is the selected one, standalone predict.py re-run byte-identical to final/predictions.csv,
+        row count and ID order match the sealed test features, the task ledger sums within the caps with no
+        duplicate lines.
+    superagent watchdog <run_dir> [--install | --uninstall]
+        One check: a dead run (stale heartbeat, process gone) is re-issued, at most three times (watchdog.py).
 
 Exit code 0 = success, 1 = a check or stage failed (message on stderr).
 """
@@ -28,6 +33,7 @@ import time
 from pathlib import Path
 
 FLOOR_EXP = "floor"
+RESTART_PREFIX = [sys.executable, "-m", "superagent"]  # how the watchdog re-issues `run` (tests override it)
 
 
 class CliError(RuntimeError):
@@ -103,7 +109,8 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             client, reason = build_llm(cfg, task_dir, run_dir, attempt)
         except Exception as e:  # noqa: BLE001 - a broken LLM setup must not stop the run
             client, reason = None, f"{type(e).__name__}: {str(e)[:300]}"
-        out["llm"] = {"available": client is not None, "reason": reason}
+        out["llm"] = {"available": client is not None, "reason": reason,
+                      "ledger": str(client.ledger.path) if client is not None else None}
         if client is None:
             _log(f"search: LLM unavailable ({reason}); default ladder instead")
             use_ladder = True
@@ -143,6 +150,25 @@ def _package_current(st) -> bool:
 
 def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str | None = None,
         budget_min: float | None = None) -> dict:
+    """Run (or resume) every stage. Holds the run folder: a second live process is refused, and a heartbeat
+    thread keeps <run_dir>/heartbeat.json fresh for the watchdog."""
+    from .watchdog import Heartbeat, run_lock
+
+    task_dir = Path(task_dir).resolve()
+    run_dir = Path(run_dir).resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    run_lock(run_dir)
+    hb = Heartbeat(run_dir).start()
+    try:
+        out = _run(task_dir, run_dir, timeout_min, strategy, budget_min)
+    except BaseException:
+        hb.stop("failed")
+        raise
+    hb.stop("finished")
+    return out
+
+
+def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None, budget_min: float | None) -> dict:
     from . import folds as F
     from .evaluate import route_floor
     from .executor import run_experiment
@@ -153,8 +179,6 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
     from .structure import detect_structure
     from .task import TARGET_COL, TaskSpec, load_task, validate_contract
 
-    task_dir = Path(task_dir).resolve()
-    run_dir = Path(run_dir).resolve()
     st = State.load_or_new(run_dir)
     prev = st.get("task_dir")
     if prev is not None and prev != str(task_dir):
@@ -275,37 +299,54 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
 
 def verify(run_dir: Path) -> list[str]:
     """Return a list of problems (empty = submission files are consistent)."""
+    return verify_report(run_dir)[0]
+
+
+def verify_report(run_dir: Path) -> tuple[list[str], dict]:
+    """(problems, info). Module 3.7: every check runs; one problem never hides another."""
     import pandas as pd
 
+    from .package import check_hashes
     from .seal import check_manifest, load_sealed_test
 
     run_dir = Path(run_dir).resolve()
     final = run_dir / "final"
     pred_path = final / "predictions.csv"
     sol = final / "solution"
-    for p in (run_dir / "manifest.json", run_dir / "sealed" / "test_X.parquet", pred_path, sol / "predict.py"):
+    info: dict = {}
+    for p in (run_dir / "manifest.json", run_dir / "sealed" / "test_X.parquet", pred_path, sol / "predict.py",
+              sol / "meta.json"):
         if not p.exists():
-            return [f"missing: {p.relative_to(run_dir)}"]
+            return [f"missing: {p.relative_to(run_dir)}"], info
     problems = check_manifest(run_dir)
+    problems += check_hashes(run_dir)
 
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     meta = json.loads((sol / "meta.json").read_text(encoding="utf-8"))
-    pred = pd.read_csv(pred_path)
+    info["exp_id"] = meta.get("exp_id")
+    problems += _check_selection(run_dir, meta.get("exp_id"))
+    try:
+        pred = pd.read_csv(pred_path)
+    except Exception as e:  # noqa: BLE001 - an unreadable file is a finding, not a crash
+        pred = None
+        problems.append(f"final/predictions.csv unreadable: {type(e).__name__}: {str(e)[:200]}")
     test = load_sealed_test(run_dir)
-    if len(pred) != manifest["test_rows"] or len(pred) != len(test):
-        problems.append(f"row count: predictions {len(pred)}, manifest {manifest['test_rows']}, sealed {len(test)}")
-    id_col = meta.get("id_col")
-    want_cols = [id_col or "id", meta["target"]]
-    if list(pred.columns) != want_cols:
-        problems.append(f"columns {list(pred.columns)} != {want_cols}")
-    elif len(pred) == len(test):
-        want_ids = test[id_col] if id_col and id_col in test.columns else pd.Series(range(len(test)))
-        got = pred[want_cols[0]].astype(str).to_numpy()
-        if not (got == want_ids.astype(str).to_numpy()).all():
-            problems.append("ID order differs from the sealed test features")
-        bad = set(pred[meta["target"]].astype(str)) - {str(c) for c in meta["classes"]}
-        if bad:
-            problems.append(f"unknown labels in predictions: {sorted(bad)[:5]}")
+    if pred is not None:
+        if len(pred) != manifest["test_rows"] or len(pred) != len(test):
+            problems.append(f"row count: predictions {len(pred)}, manifest {manifest['test_rows']}, "
+                            f"sealed {len(test)}")
+        id_col = meta.get("id_col")
+        want_cols = [id_col or "id", meta["target"]]
+        if list(pred.columns) != want_cols:
+            problems.append(f"columns {list(pred.columns)} != {want_cols}")
+        elif len(pred) == len(test):
+            want_ids = test[id_col] if id_col and id_col in test.columns else pd.Series(range(len(test)))
+            got = pred[want_cols[0]].astype(str).to_numpy()
+            if not (got == want_ids.astype(str).to_numpy()).all():
+                problems.append("ID order differs from the sealed test features")
+            bad = set(pred[meta["target"]].astype(str)) - {str(c) for c in meta["classes"]}
+            if bad:
+                problems.append(f"unknown labels in predictions: {sorted(bad)[:5]}")
 
     with tempfile.TemporaryDirectory(prefix="sa_verify_") as td:
         out = Path(td) / "pred.csv"
@@ -316,7 +357,91 @@ def verify(run_dir: Path) -> list[str]:
             problems.append(f"standalone predict.py failed: {proc.stderr[-1000:]}")
         elif out.read_bytes() != pred_path.read_bytes():
             problems.append("standalone predict.py output differs from final/predictions.csv")
-    return problems
+
+    lp, li = _check_ledger(run_dir)
+    problems += lp
+    info["ledger"] = li
+    return problems, info
+
+
+def _check_selection(run_dir: Path, exp_id: str | None) -> list[str]:
+    """The packaged experiment is the one the selection stage designated (or the floor after a failed package)."""
+    sp = run_dir / "state.json"
+    if not sp.exists():
+        return []  # a folder packaged by hand (no stages) has nothing to compare against
+    st = json.loads(sp.read_text(encoding="utf-8"))
+    stages = st.get("stages") or {}
+    if "select" not in stages:
+        return []  # a run folder from before the select stage existed
+    sel = stages["select"].get("result")
+    if stages["select"].get("status") != "done" or not sel:
+        return ["select stage did not finish"]
+    final = sel.get("final", FLOOR_EXP)
+    if exp_id == final:
+        return []
+    if exp_id == FLOOR_EXP and any(e.get("event") == "package_fallback" and e.get("exp_id") == final
+                                   for e in st.get("events", [])):
+        return []
+    return [f"packaged experiment {exp_id!r} is not the selected one ({final!r})"]
+
+
+def _check_ledger(run_dir: Path) -> tuple[list[str], dict]:
+    """Sum the task ledger, check both caps, and look for duplicate or double-billed lines."""
+    from collections import Counter, defaultdict
+    from decimal import Decimal
+
+    from .ledger import Caps, dec, fmt, ledger_total
+    from .state import read_jsonl
+
+    problems: list[str] = []
+    sp = run_dir / "state.json"
+    st = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
+    llm = (((st.get("stages") or {}).get("search") or {}).get("result") or {}).get("llm") or {}
+    exps = read_jsonl(run_dir / "experiments.jsonl")
+    dup_exp = [k for k, n in Counter(r.get("exp_id") for r in exps).items() if n > 1]
+    if dup_exp:
+        problems.append(f"experiments.jsonl has duplicate lines for {sorted(map(str, dup_exp))[:5]}")
+    path = llm.get("ledger")
+    if not path:
+        return problems, {"used": False, "reason": llm.get("reason") or "no LLM in this run"}
+    path = Path(path)
+    if not path.exists():
+        return problems + [f"ledger file missing: {path}"], {"used": True, "path": str(path)}
+    raw = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows = read_jsonl(path)
+    seen = Counter((r.get("call_id"), r.get("status")) for r in rows)
+    dups = [k for k, n in seen.items() if n > 1]
+    if dups:
+        problems.append(f"ledger has {len(dups)} duplicated lines, e.g. call {dups[0][0]} ({dups[0][1]})")
+    billed = Counter(r.get("cache_key") for r in rows if r.get("status") == "ok" and r.get("cache_key"))
+    twice = [k for k, n in billed.items() if n > 1]
+    if twice:
+        problems.append(f"ledger billed the same request {billed[twice[0]]} times (cache key {twice[0][:12]}...)")
+    settled = {r.get("call_id") for r in rows if r.get("status") != "pending"}
+    per_attempt: dict[str, Decimal] = defaultdict(Decimal)
+    orphans = 0
+    for r in rows:
+        if r.get("status") == "pending":
+            if r.get("call_id") in settled:
+                continue
+            orphans += 1
+            c = dec(r.get("reserved_cny", "0"))
+        else:
+            c = dec(r.get("cost_cny", "0"))
+        per_attempt[str(r.get("attempt"))] += c
+    total = ledger_total(path)
+    if sum(per_attempt.values(), Decimal(0)) != total:
+        problems.append("ledger sum disagrees with ledger_total()")
+    caps = Caps.from_config(load_config())
+    if total > caps.task:
+        problems.append(f"ledger total CNY {fmt(total)} exceeds the task cap {caps.task}")
+    over = {a: fmt(v) for a, v in per_attempt.items() if v > caps.attempt}
+    if over:
+        problems.append(f"attempts over the CNY {caps.attempt} attempt cap: {over}")
+    status = Counter(r.get("status") for r in rows)
+    return problems, {"used": True, "path": str(path), "total_cny": fmt(total), "lines": len(rows),
+                      "torn_lines": len(raw) - len(rows), "orphaned_pending": orphans,
+                      "status": dict(status), "per_attempt": {a: fmt(v) for a, v in per_attempt.items()}}
 
 
 # ----------------------------------------------------------------------------- entry point
@@ -332,33 +457,87 @@ def main(argv: list[str] | None = None) -> int:
                    help="search strategy (default: config.yaml; a resumed run keeps its strategy)")
     r.add_argument("--budget-min", type=float, default=None,
                    help="wall-clock budget in minutes (default: config.yaml budget.t_budget_min)")
+    r.add_argument("--watchdog", action="store_true",
+                   help="schedule a watchdog check every 10 minutes that restarts this run if it dies")
     v = sub.add_parser("verify", help="pre-submission check of a finished run folder")
     v.add_argument("run_dir", type=Path)
+    w = sub.add_parser("watchdog", help="one check: restart the run in run_dir if it died (at most 3 times)")
+    w.add_argument("run_dir", type=Path)
+    w.add_argument("--stale-min", type=float, default=5.0, help="heartbeat age that counts as dead")
+    g = w.add_mutually_exclusive_group()
+    g.add_argument("--install", action="store_true", help="schedule this check every 10 minutes")
+    g.add_argument("--uninstall", action="store_true", help="remove the scheduled check")
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
-        try:
-            res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min)
-        except Exception as e:  # noqa: BLE001 - one clear line for the user; details are in state.json
-            print(f"superagent run failed: {type(e).__name__}: {e}", file=sys.stderr)
-            return 1
-        fl = res["floor"]
-        exp = res["package"]["exp_id"]
-        cv = json.loads((Path(a.out) / "exps" / exp / "cv.json").read_text(encoding="utf-8"))
-        fam = json.loads((Path(a.out) / "exps" / exp / "result.json").read_text(encoding="utf-8"))["config"]["family"]
-        val = "n/a" if cv.get("val_score") is None else f"{cv['val_score']:.4f}"
-        print(f"done: {exp} ({fam}) CV {cv['mean']:.4f} +/- {cv['se']:.4f} ({fl['metric']}), val {val}; "
-              f"floor CV {fl['cv']:.4f}; predictions: {Path(a.out) / 'final' / 'predictions.csv'}")
-        return 0
+        return _main_run(a)
+    if a.cmd == "watchdog":
+        return _main_watchdog(a)
 
-    problems = verify(a.run_dir)
+    problems, info = verify_report(a.run_dir)
     if problems:
         print("verify FAILED:", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    print(f"verify ok: {a.run_dir}")
+    led = info.get("ledger") or {}
+    spent = f"ledger CNY {led['total_cny']} over {led['lines']} lines" if led.get("used") else "no LLM calls"
+    print(f"verify ok: {a.run_dir} ({info.get('exp_id')}; {spent})")
     return 0
+
+
+def _main_run(a) -> int:
+    import os
+
+    from . import watchdog as W
+
+    out_dir = Path(a.out).resolve()
+    sched = None
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        W.run_lock(out_dir)
+        cmd = RESTART_PREFIX + ["run", str(Path(a.task_dir).resolve()), "--out", str(out_dir),
+                                "--timeout-min", f"{a.timeout_min:g}"]
+        if a.strategy:
+            cmd += ["--strategy", a.strategy]
+        if a.budget_min is not None:
+            cmd += ["--budget-min", f"{a.budget_min:g}"]
+        if a.watchdog:
+            cmd += ["--watchdog"]
+        watch = W.write_watch(out_dir, cmd, os.getcwd(), schedule=a.watchdog)
+        sched = watch.get("schedule")
+        if a.watchdog:
+            W.install(out_dir, os.getcwd())
+        res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min)
+    except Exception as e:  # noqa: BLE001 - one clear line for the user; details are in state.json
+        print(f"superagent run failed: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    if sched:
+        W.uninstall(out_dir, sched)
+    fl = res["floor"]
+    exp = res["package"]["exp_id"]
+    cv = json.loads((Path(a.out) / "exps" / exp / "cv.json").read_text(encoding="utf-8"))
+    fam = json.loads((Path(a.out) / "exps" / exp / "result.json").read_text(encoding="utf-8"))["config"]["family"]
+    val = "n/a" if cv.get("val_score") is None else f"{cv['val_score']:.4f}"
+    print(f"done: {exp} ({fam}) CV {cv['mean']:.4f} +/- {cv['se']:.4f} ({fl['metric']}), val {val}; "
+          f"floor CV {fl['cv']:.4f}; predictions: {Path(a.out) / 'final' / 'predictions.csv'}")
+    return 0
+
+
+def _main_watchdog(a) -> int:
+    import os
+
+    from . import watchdog as W
+
+    if a.install:
+        print(f"installed: {W.install(a.run_dir, os.getcwd(), stale_s=a.stale_min * 60)}")
+        return 0
+    if a.uninstall:
+        print("removed" if W.uninstall(a.run_dir) else "no schedule entry found")
+        return 0
+    res = W.check(a.run_dir, stale_s=a.stale_min * 60)
+    print(json.dumps(res))
+    return 0 if res["action"] in ("finished", "alive", "restarted") else 1
 
 
 if __name__ == "__main__":
