@@ -693,3 +693,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-17 — S18 case 2: final full run + full suite
 - Full mode on main after part 3 (runs/faults_s23_full_r3): **recovery, 28.8 min**, all checks; run tree peak **7.84 GB** (was 22.06), floor worker 7.28 GB, l04 linear worker **7.56 GB** (was 23.58) in 1.8 min (was 7.1), CV 0.82481 unchanged; l05 stack refused (members correlate > 0.98), as before. Stages: load 40 s, structure 126 s, profile 22 s, seal 23 s, folds 6 s, floor 13.5 min, search 1.8 min, select 3.1 min, package 4 s.
 - **Full suite: 347 passed, 1 skipped** (firewall-only test) in 20.9 min, including all 14 quick fault cases. No gpu2 nightly (not a gate).
+
+### 2026-11-17 — S18 (case 2) committed and pushed
+- Commit 7a268e7 pushed to origin and gpu2; gpu2 pulled (at 7a268e7). No gpu2 nightly (not a gate). PLAN.md "Current status" updated. Session 23 ends at this module boundary. Next: S13 rest if API details arrive, else P4 rest (fine-tuning ruling) / Tier 3 leftovers; full-mode fault suite on gpu2 at Gate 3.
