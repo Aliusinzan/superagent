@@ -514,3 +514,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - **Full suite: 261 passed** (5.9 min).
 
 ### 2026-11-17 — S19 done; commit + push
+- Commit eac23cb pushed to origin and gpu2; gpu2 pulled (at eac23cb). No gpu2 nightly (not a gate). Session 15 ends at the S19 boundary. Next session: S13 rest if the API details have arrived, else 3.1 executor limits or P4 offline.
