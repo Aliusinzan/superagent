@@ -21,7 +21,24 @@ def atomic_write_text(path: Path, text: str) -> None:
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, path)
+    _replace(tmp, path)
+
+
+REPLACE_TRIES = 8
+
+
+def _replace(tmp: Path, path: Path) -> None:
+    """os.replace with a short retry: on Windows another process (antivirus, indexer, a reader) holding the target
+    open makes the rename fail with PermissionError for a moment (seen on a coupon run, S19). ~2.5 s in total."""
+    import time
+    for i in range(REPLACE_TRIES):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == REPLACE_TRIES - 1:
+                raise
+            time.sleep(0.02 * 2 ** i)
 
 
 def atomic_write_json(path: Path, obj: Any) -> None:

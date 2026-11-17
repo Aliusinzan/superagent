@@ -1,16 +1,19 @@
 """Command line entry point (module 1.13). One command per action, no prompts.
 
-    superagent run <task_dir> --out <run_dir> [--timeout-min M] [--strategy S] [--budget-min B]
+    superagent run <task_dir> --out <run_dir> [--timeout-min M] [--strategy S] [--budget-min B] [--no-diagnostics]
         Stages (each recorded in run/state.json; a re-run resumes after the last finished stage):
         load -> structure -> profile -> seal -> folds -> floor -> search -> select -> package
         search, by strategy (default from config.yaml):
           hybrid+  LLM planner (needs models in config.yaml, their prices in prices.yaml, and the base URL and key
                    environment variables named in config.yaml `llm`); when the LLM is unavailable or fails, the no-LLM default ladder takes over
           ladder   the default ladder only (no LLM calls)
+          random   menu configs sampled uniformly (ablation arm 4.1, no LLM calls; random_policy.py)
           floor    no search
         select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
         The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
         the floor's submission.
+        --no-diagnostics: the hybrid+ planner sees profile and leaderboard only (mode 4.2; config.yaml
+        `planner.diagnostics`; a resumed run keeps its setting).
         --watchdog: also schedule `superagent watchdog <run_dir>` every 10 minutes (removed when the run finishes).
     superagent verify <run_dir>
         Input manifest hashes unchanged, final/hashes.json (predictions + solution files) unchanged, the packaged
@@ -46,7 +49,7 @@ def _log(msg: str) -> None:
 
 # ----------------------------------------------------------------------------- run
 
-STRATEGIES = ("hybrid+", "ladder", "floor")
+STRATEGIES = ("hybrid+", "ladder", "random", "floor")
 
 
 def load_config() -> dict:
@@ -86,12 +89,14 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
 
 
 def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: dict, *, t_start: float,
-           budget_min: float, timeout_s: float, attempt: str) -> dict:
+           budget_min: float, timeout_s: float, attempt: str, diagnostics: bool = True) -> dict:
     """The search stage. Never raises for an LLM problem: it falls through to the ladder, then to the floor."""
     from .ladder import ladder_planner
     from .planner import Planner
+    from .random_policy import random_planner
 
-    out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None}
+    out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
+                 "random": None, "diagnostics": diagnostics}
     if strategy == "floor":
         return out
 
@@ -102,6 +107,17 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                 "confirmed": sum(h.get("status") == "confirmed" for h in hs),
                 "refuted": sum(h.get("status") == "refuted" for h in hs),
                 "inconclusive": sum(h.get("status") == "inconclusive" for h in hs)}
+
+    if strategy == "random":
+        try:
+            seed = int((cfg.get("seeds") or [42])[0])
+            s = random_planner(run_dir, incumbent=out["incumbent"], t_budget_min=budget_min, t_start=t_start,
+                               timeout_s=timeout_s, seed=seed).run()
+            out["random"] = brief(s)
+            out["incumbent"] = s["incumbent"]
+        except Exception as e:  # noqa: BLE001 - the floor still ships
+            out["random"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+        return out
 
     use_ladder = strategy == "ladder"
     if strategy == "hybrid+":
@@ -117,7 +133,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
         else:
             try:
                 s = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min, t_start=t_start,
-                            timeout_s=timeout_s).run()
+                            timeout_s=timeout_s, diagnostics=diagnostics).run()
                 out["planner"] = brief(s)
                 out["incumbent"] = s["incumbent"]
                 if s.get("llm_error"):
@@ -149,7 +165,7 @@ def _package_current(st) -> bool:
 
 
 def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str | None = None,
-        budget_min: float | None = None) -> dict:
+        budget_min: float | None = None, diagnostics: bool | None = None) -> dict:
     """Run (or resume) every stage. Holds the run folder: a second live process is refused, and a heartbeat
     thread keeps <run_dir>/heartbeat.json fresh for the watchdog."""
     from .watchdog import Heartbeat, run_lock
@@ -160,7 +176,7 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
     run_lock(run_dir)
     hb = Heartbeat(run_dir).start()
     try:
-        out = _run(task_dir, run_dir, timeout_min, strategy, budget_min)
+        out = _run(task_dir, run_dir, timeout_min, strategy, budget_min, diagnostics)
     except BaseException:
         hb.stop("failed")
         raise
@@ -168,7 +184,8 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
     return out
 
 
-def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None, budget_min: float | None) -> dict:
+def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None, budget_min: float | None,
+         diagnostics: bool | None = None) -> dict:
     from . import folds as F
     from .evaluate import route_floor
     from .executor import run_experiment
@@ -192,6 +209,11 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     budget_min = float(budget_min if budget_min is not None
                        else st.get("budget_min") or (cfg.get("budget") or {}).get("t_budget_min", 240))
     st.set("budget_min", budget_min)
+    if diagnostics is None:  # mode 4.2: flag, else the run's earlier setting, else config.yaml
+        diagnostics = st.get("diagnostics")
+    if diagnostics is None:
+        diagnostics = bool((cfg.get("planner") or {}).get("diagnostics", True))
+    st.set("diagnostics", bool(diagnostics))
     if st.get("t_start") is None:  # the time budget runs from the first attempt; a resume continues the clock
         st.set("t_start", time.time())
 
@@ -253,7 +275,7 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     def s_search():
         return search(run_dir, task_dir, cfg, strategy, route_floor(spec(), structure()),
                       t_start=float(st.get("t_start")), budget_min=budget_min, timeout_s=timeout_min * 60,
-                      attempt=f"{run_dir.name}-a{st.get('attempts')}")
+                      attempt=f"{run_dir.name}-a{st.get('attempts')}", diagnostics=bool(diagnostics))
 
     def s_select():
         from .selection import final_selection
@@ -457,6 +479,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="search strategy (default: config.yaml; a resumed run keeps its strategy)")
     r.add_argument("--budget-min", type=float, default=None,
                    help="wall-clock budget in minutes (default: config.yaml budget.t_budget_min)")
+    r.add_argument("--no-diagnostics", action="store_true",
+                   help="mode 4.2: the planner sees profile and leaderboard only (default: config.yaml planner.diagnostics)")
     r.add_argument("--watchdog", action="store_true",
                    help="schedule a watchdog check every 10 minutes that restarts this run if it dies")
     v = sub.add_parser("verify", help="pre-submission check of a finished run folder")
@@ -502,13 +526,16 @@ def _main_run(a) -> int:
             cmd += ["--strategy", a.strategy]
         if a.budget_min is not None:
             cmd += ["--budget-min", f"{a.budget_min:g}"]
+        if a.no_diagnostics:
+            cmd += ["--no-diagnostics"]
         if a.watchdog:
             cmd += ["--watchdog"]
         watch = W.write_watch(out_dir, cmd, os.getcwd(), schedule=a.watchdog)
         sched = watch.get("schedule")
         if a.watchdog:
             W.install(out_dir, os.getcwd())
-        res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min)
+        res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min,
+                  False if a.no_diagnostics else None)
     except Exception as e:  # noqa: BLE001 - one clear line for the user; details are in state.json
         print(f"superagent run failed: {type(e).__name__}: {e}", file=sys.stderr)
         return 1

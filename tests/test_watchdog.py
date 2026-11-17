@@ -303,3 +303,24 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         assert "restart 1/3" in (run / "watchdog.log").read_text(encoding="utf-8")
     finally:
         stub.close()
+
+
+def test_atomic_write_retries_a_briefly_locked_target(tmp_path, monkeypatch):
+    """Windows: a reader holding state.json open makes os.replace fail for a moment (S19 coupon run)."""
+    import os
+
+    from superagent import state as S
+    real, calls = os.replace, []
+
+    def flaky(a, b):
+        calls.append(1)
+        if len(calls) <= 2:
+            raise PermissionError(5, "Access is denied")
+        real(a, b)
+    monkeypatch.setattr(S.os, "replace", flaky)
+    S.atomic_write_json(tmp_path / "state.json", {"ok": 1})
+    assert len(calls) == 3 and json.loads((tmp_path / "state.json").read_text(encoding="utf-8")) == {"ok": 1}
+    calls.clear()
+    monkeypatch.setattr(S.os, "replace", lambda a, b: (_ for _ in ()).throw(PermissionError(5, "denied")))
+    with pytest.raises(PermissionError):
+        S.atomic_write_json(tmp_path / "other.json", {})

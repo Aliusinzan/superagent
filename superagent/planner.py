@@ -43,6 +43,7 @@ TEMPERATURE = 0.7
 STOP_ANSWERS = 2          # two `stop` answers end the loop
 MAX_REJECTIONS = 4        # four non-confirmed rounds in a row end the loop
 TIME_FRACTION = 0.80      # stop at 80% of the time budget
+MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same)
 QUEUE_MAX = 3
 MIN_MINUTES = 0.1         # floor on the time estimate in gain per minute
 SLOTS = ("A", "B")
@@ -159,7 +160,7 @@ def _short_json(obj: Any, n: int = 400) -> str:
 
 class Planner:
     def __init__(self, run_dir: Path, llm, *, incumbent: str = "floor", t_budget_min: float = 240.0,
-                 t_start: float | None = None, max_rounds: int = 30, diagnostics: bool = True,
+                 t_start: float | None = None, max_rounds: int = MAX_ROUNDS, diagnostics: bool = True,
                  timeout_s: float = 3600.0, hw: dict | None = None, switches: dict | None = None,
                  clock=time.time, max_tokens: int = 1500, slots: tuple[str, ...] = SLOTS,
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",

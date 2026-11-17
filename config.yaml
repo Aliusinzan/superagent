@@ -32,6 +32,9 @@ families:
   finetune_image: false
   tabpfn: false
 
+planner:
+  diagnostics: true          # false = mode 4.2 (profile + leaderboard only); CLI --no-diagnostics
+
 llm:
   api_key_env: SA_LLM_API_KEY
   base_url_env: SA_LLM_BASE_URL
