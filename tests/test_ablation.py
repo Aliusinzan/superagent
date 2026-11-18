@@ -91,3 +91,40 @@ def test_make_report_builds_the_table_from_run_folders(tmp_path, monkeypatch):
     md = (root / "ablation.md").read_text(encoding="utf-8")
     assert "| task | 0 naive | naive |" in md and "| task | 1 floor | floor |" in md
     assert "+0.00" in md                                                # arm 1 against itself
+
+
+def test_make_report_prints_utf8_table_on_cp1252_console(tmp_path, monkeypatch):
+    # The s31 report step exited 1 on gpu2: stdout was cp1252 and the table's
+    # U+0394 / U+00B1 could not be encoded, though the files were written fine.
+    import io
+    import sys
+
+    run = tmp_path / "abl" / "task" / "floor"
+    (run / "exps" / "floor").mkdir(parents=True)
+    (run / "final").mkdir()
+    (run / "state.json").write_text(json.dumps({
+        "strategy": "floor", "budget_min": 90.0,
+        "stages": {
+            "floor": {"status": "done", "seconds": 10,
+                      "result": {"metric": "accuracy", "family": "gbdt", "cv": 0.7, "val": 0.71}},
+            "search": {"status": "done", "seconds": 0, "result": {"strategy": "floor"}},
+            "select": {"status": "done", "seconds": 0, "result": {"final": "floor"}},
+            "package": {"status": "done", "seconds": 0, "result": {}},
+            "folds": {"status": "done", "seconds": 0, "result": {"scheme": "stratified"}},
+        },
+    }), encoding="utf-8")
+    (run / "exps" / "floor" / "cv.json").write_text(
+        json.dumps({"mean": 0.7, "se": 0.01, "val_score": 0.71}), encoding="utf-8")
+    (run / "exps" / "floor" / "config.json").write_text(
+        json.dumps({"family": "gbdt"}), encoding="utf-8")
+    (run / "final" / "hashes.json").write_text(
+        json.dumps({"predictions.csv": "abcdef0123456789"}), encoding="utf-8")
+    (run / "verify.txt").write_text("verify ok\n", encoding="utf-8")
+
+    buf = io.BytesIO()
+    cp1252 = io.TextIOWrapper(buf, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", cp1252)
+    rep = _load("make_report")
+    assert rep.main([str(run.parent.parent)]) == 0          # used to raise UnicodeEncodeError
+    cp1252.flush()
+    assert "Δ".encode("utf-8") in buf.getvalue()            # table emitted as UTF-8 bytes

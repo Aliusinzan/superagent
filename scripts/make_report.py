@@ -85,6 +85,27 @@ def table(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+def _print(md: list[str]) -> None:
+    """Print the UTF-8 table on any console (notably Windows cp1252).
+
+    The table contains '±' and 'Δ'. On a Windows console, whose stdout defaults to
+    cp1252, printing it raises UnicodeEncodeError *after* the report files have been
+    written, so the runner records a failed report step (s31). Reconfiguring stdout
+    to UTF-8 keeps the table printable and the step's exit code 0; the files written
+    above are UTF-8 either way. Streams without reconfigure get an ASCII-only notice.
+    """
+    reconf = getattr(sys.stdout, "reconfigure", None)
+    if reconf is not None:
+        try:
+            reconf(encoding="utf-8")
+        except (ValueError, OSError):
+            pass
+    try:
+        print("\n".join(md))
+    except UnicodeEncodeError:
+        print("wrote ablation.md and ablation.json (full table in the files)")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path, help="runs/ablation/<label>")
@@ -104,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
           "(ladder under the whitelist + post-processing).", "", table(rows), ""]
     (a.root / "ablation.md").write_text("\n".join(md), encoding="utf-8")
     (a.root / "ablation.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
-    print("\n".join(md))
+    _print(md)
     return 0
 
 
