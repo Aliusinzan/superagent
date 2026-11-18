@@ -784,3 +784,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ### 2026-11-18 — Session 25 end (user asked to end)
 - Committing the DeepSeek profile + key-file change with targeted tests only (test_llm_ledger 32, test_search + test_random_policy passed earlier); full suite not rerun (the earlier run was stopped, see incident above). Next session: full suite first.
 - S14 offline part left uncommitted in the working tree (analyst.py, report.py, tests/test_report_analyst.py); wiring into planner.py / cli.py not done, so its tests do not pass yet. PLAN.md "Current status" lists what remains.
+- Commit fb33e7a pushed to origin and gpu2. No gpu2 nightly (not a gate).
