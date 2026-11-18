@@ -22,7 +22,7 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 - **Never open, list or read `C:\sa_vault\`.** It holds test labels. Only the scorer reads it, after the model lock.
 - Never use task names, dataset names or file names to choose behaviour. Routing comes from data structure and the profile only.
 - Never read a whole training log. Read `runs/status.json` and `runs/<run>/summary.json`; on failure read the last 30 lines of the job log.
-- Never commit secrets. The API key is read from the environment variable `SA_LLM_API_KEY`.
+- Never commit secrets. The API key is read from the environment variable `SA_LLM_API_KEY`, else from the text file `%USERPROFILE%\.superagent\api_key.txt` (outside the repo; user, 2026-11-18). **Never open, print or upload that file**; check it only with `superagent.llm.api_key() is not None`.
 
 ## Data
 - Task data (label-free test features): `C:\sa_data\tasks\<task>\` on the main device, `D:\sa_data\tasks\<task>\` on gpu2.

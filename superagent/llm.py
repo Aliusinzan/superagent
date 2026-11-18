@@ -47,6 +47,25 @@ def strip_think(text: str) -> str:
     return _THINK_RE.sub("", text).strip() if "<think>" in text else text
 BASE_URL_ENV = "SA_LLM_BASE_URL"   # default names; config.yaml `llm` may rename them
 API_KEY_ENV = "SA_LLM_API_KEY"
+KEY_FILE_ENV = "SA_LLM_API_KEY_FILE"   # path of a text file holding the key; set to "" to disable the file
+DEFAULT_KEY_FILE = Path.home() / ".superagent" / "api_key.txt"   # outside the repo: never committed or bundled
+
+
+def api_key(env_name: str = API_KEY_ENV) -> str | None:
+    """The API key: env `env_name` if set, else the first line of the key file (env SA_LLM_API_KEY_FILE,
+    default ~/.superagent/api_key.txt). None when neither gives one. The key is never logged."""
+    key = os.environ.get(env_name)
+    if key:
+        return key.strip()
+    path = os.environ.get(KEY_FILE_ENV, str(DEFAULT_KEY_FILE))
+    if not path:
+        return None
+    try:
+        lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return None
+    key = next((ln.strip() for ln in lines if ln.strip()), "")
+    return key or None
 
 
 class LLMError(RuntimeError):
@@ -170,9 +189,9 @@ class LLMClient:
             import openai  # the only import of openai in the repo
 
             base = self._base_url or os.environ.get(self._base_url_env)
-            key = self._api_key or os.environ.get(self._api_key_env)
+            key = self._api_key or api_key(self._api_key_env)
             if not base or not key:
-                raise LLMError(f"set {self._base_url_env} and {self._api_key_env} "
+                raise LLMError(f"set {self._base_url_env} and {self._api_key_env} (or the key file {DEFAULT_KEY_FILE}) "
                                "to call the API (replays need neither)")
             self._client = openai.OpenAI(base_url=base, api_key=key, max_retries=0,
                                          timeout=self.timeout_s)

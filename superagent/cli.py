@@ -75,7 +75,7 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     import os
 
     from .ledger import Caps, Ledger, load_prices
-    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, models_from_config
+    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, api_key, models_from_config
     from .menu import ROOT
 
     llm = cfg.get("llm") or {}
@@ -89,8 +89,10 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     missing = [m for m in (models["pro"], models["flash"]) if m not in prices]
     if missing:
         return None, f"no price in prices.yaml for {missing}"
-    env = [llm.get("base_url_env", BASE_URL_ENV), llm.get("api_key_env", API_KEY_ENV)]
-    unset = [e for e in env if not os.environ.get(e)]
+    base_env, key_env = llm.get("base_url_env", BASE_URL_ENV), llm.get("api_key_env", API_KEY_ENV)
+    unset = [base_env] if not os.environ.get(base_env) else []
+    if api_key(key_env) is None:
+        unset.append(f"{key_env} (or key file)")
     if unset:
         return None, f"environment variables not set: {unset}"
     root = Path(os.environ.get("SA_LEDGER_ROOT") or (run_dir.parent / "ledgers"))

@@ -292,6 +292,16 @@ def test_config_extra_body_and_platform_profile():
     assert pr[ds["pro"]].official_id == "deepseek-v4-pro" and pr[ds["flash"]].official_id == "deepseek-flash"
 
 
+def test_config_selects_deepseek_profile():
+    """User decision 2026-11-18: DeepSeek-V4-Pro (pro) + DeepSeek-V4.1-Flash (flash); Qwen parked."""
+    import yaml
+    from superagent.llm import models_from_config
+    root = Path(__file__).resolve().parents[1]
+    cfg = yaml.safe_load((root / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["llm"]["profile"] == "deepseek"
+    assert models_from_config(cfg) == {"pro": "DeepSeek-V4-Pro", "flash": "DeepSeek-V4.1-Flash"}
+
+
 def test_non_retryable_error_and_exhausted_retries(tmp_path, prices, stub):
     stub.script = [(400, None, None)]
     led, cli = make(tmp_path, prices, stub)
@@ -495,3 +505,38 @@ def test_list_models_is_free(tmp_path, prices, stub):
     led, cli = make(tmp_path, prices, stub)
     assert cli.list_models() == ["other", "test-flash", "test-pro"]
     assert not led.path.exists() or read_jsonl(led.path) == []
+
+
+def test_api_key_from_env_then_file(tmp_path, monkeypatch):
+    """Key: env var first, else the first non-blank line of the key file (BOM and whitespace stripped)."""
+    from superagent.llm import KEY_FILE_ENV, api_key
+    f = tmp_path / "api_key.txt"
+    f.write_text("﻿  \n  sk-from-file  \nsecond line\n", encoding="utf-8")
+    monkeypatch.setenv(KEY_FILE_ENV, str(f))
+    assert api_key() == "sk-from-file"
+    monkeypatch.setenv("SA_LLM_API_KEY", "sk-env")
+    assert api_key() == "sk-env"
+    monkeypatch.delenv("SA_LLM_API_KEY")
+    monkeypatch.setenv(KEY_FILE_ENV, "")                      # disabled
+    assert api_key() is None
+    monkeypatch.setenv(KEY_FILE_ENV, str(tmp_path / "missing.txt"))
+    assert api_key() is None
+    f.write_text("\n \n", encoding="utf-8")                   # blank file
+    monkeypatch.setenv(KEY_FILE_ENV, str(f))
+    assert api_key() is None
+
+
+def test_build_llm_accepts_key_file(tmp_path, monkeypatch):
+    from superagent.cli import build_llm
+    from superagent.llm import KEY_FILE_ENV
+    import yaml
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text(encoding="utf-8"))
+    monkeypatch.setenv("SA_LLM_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("SA_LEDGER_ROOT", str(tmp_path / "ledgers"))
+    client, reason = build_llm(cfg, tmp_path / "task", tmp_path / "run", "a1")
+    assert client is None and "key file" in reason
+    f = tmp_path / "k.txt"
+    f.write_text("sk-test", encoding="utf-8")
+    monkeypatch.setenv(KEY_FILE_ENV, str(f))
+    client, reason = build_llm(cfg, tmp_path / "task", tmp_path / "run", "a1")
+    assert client is not None and reason is None

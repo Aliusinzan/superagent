@@ -36,7 +36,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from faults.stub import StubAPI, proposal  # noqa: E402
-from superagent.llm import API_KEY_ENV, BASE_URL_ENV  # noqa: E402  (env names; the stub is loopback)
+from superagent.llm import API_KEY_ENV, BASE_URL_ENV, KEY_FILE_ENV  # noqa: E402  (env names; the stub is loopback)
 
 MODES = {
     "quick": {"outage_s": 20, "outage_retry_min": 0.25, "budget_min": 8, "n_train": 400, "n_test": 50,
@@ -153,7 +153,8 @@ class Case:
 
     def env(self, stub: StubAPI | None, extra: dict | None = None) -> dict:
         env = {k: v for k, v in os.environ.items() if k not in (BASE_URL_ENV, API_KEY_ENV)}
-        env.update({"SA_LEDGER_ROOT": str(self.dir / "ledgers"), "PYTHONIOENCODING": "utf-8"})
+        env.update({"SA_LEDGER_ROOT": str(self.dir / "ledgers"), "PYTHONIOENCODING": "utf-8",
+                    KEY_FILE_ENV: ""})  # never the real key file
         env.pop("SA_WATCHDOG_RESTART", None)
         if stub is not None:
             env.update({BASE_URL_ENV: stub.url, API_KEY_ENV: "fault-suite-key"})

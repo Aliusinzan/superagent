@@ -766,3 +766,21 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - `llm_smoke.py --plan`: deepseek CNY 9.39 = 59% of the attempt cap (no pro->flash switch in the worst case; was 78%), qwen 11.54 = 72% (was 96%, switch no longer forced). Full attempts within the task cap: 1 each.
 - test_watchdog over-cap case: billed row 12.5 -> 16.5 (over the new attempt cap, under the task cap). **Full suite: 361 passed, 1 skipped** (firewall-only test) in 24.0 min.
 - Commit 0e0bc9e pushed to origin and gpu2. No gpu2 nightly (not a gate).
+
+### 2026-11-18 — LLM pair chosen: DeepSeek (user); Qwen parked
+- User: use the two DeepSeek models on the HKUST(GZ) platform, forget Qwen for now. `config.yaml` `llm.profile: deepseek` (was null): pro `DeepSeek-V4-Pro`, flash `DeepSeek-V4.1-Flash` (official deepseek-v4-pro 9/27, deepseek-flash 2/8, standard price). Qwen profile kept, commented as parked.
+- New `tests/conftest.py`: autouse fixture clears SA_LLM_API_KEY / SA_LLM_BASE_URL / SA_LLM_PROFILE before every test. Reason: with a profile set and SA_LLM_BASE_URL at user scope, a test running `hybrid+` on the real config would make billed calls once the key is set. Tests needing an LLM already set the stub env in the test body.
+- New test `test_config_selects_deepseek_profile`. test_llm_ledger + test_search + test_random_policy: 43 passed.
+- `llm_smoke.py --plan`: deepseek CNY 9.39 per attempt (59% of the ¥16 attempt cap), unchanged.
+- SA_LLM_API_KEY still not set (checked: user scope empty). Live smoke test (S13 acceptance) waits on it. PLAN.md open question marked resolved.
+
+### 2026-11-18 — API key from a text file (user preference)
+- User prefers a .txt file over `setx`. `llm.api_key()`: env SA_LLM_API_KEY first, else the first non-blank line of the key file (env SA_LLM_API_KEY_FILE; default `%USERPROFILE%\.superagent\api_key.txt`, outside the repo, so never committed or in a Colab bundle; "" disables the file). `LLMClient._http` and `cli.build_llm` use it; the key is never logged.
+- Guards: `tests/conftest.py` also sets SA_LLM_API_KEY_FILE="" for every test; `faults/suite.py` env sets it "" (stub key only). Sandboxed workers have the network guard, so a file read there could not leave the machine.
+- Created the empty file `C:\Users\Lucky\.superagent\api_key.txt` for the user to paste into. CLAUDE.md secrets rule updated (never open/print/upload the file).
+- Tests: test_llm_ledger 32 passed (new: env-then-file order, BOM/blank lines, disabled/missing file; build_llm accepts the file).
+- Incident: a targeted pytest run used the shared basetemp `.pytest_tmp` while the full suite was running and tried to wipe it (PermissionError on files in use; some full-suite temp files may have been deleted). Full-suite run stopped as untrustworthy; targeted runs now use `--basetemp` in the scratchpad. Full suite to be rerun after S14 wiring.
+
+### 2026-11-18 — Session 25 end (user asked to end)
+- Committing the DeepSeek profile + key-file change with targeted tests only (test_llm_ledger 32, test_search + test_random_policy passed earlier); full suite not rerun (the earlier run was stopped, see incident above). Next session: full suite first.
+- S14 offline part left uncommitted in the working tree (analyst.py, report.py, tests/test_report_analyst.py); wiring into planner.py / cli.py not done, so its tests do not pass yet. PLAN.md "Current status" lists what remains.
