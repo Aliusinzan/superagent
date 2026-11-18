@@ -4,6 +4,10 @@ Behaviour is a list of phases; each request is answered by the first phase whose
     {"until_s": 600, "status": 503}           every request in the first 600 s after the first request gets 503
     {"after_requests": 2, "status": 401}       every request after the first 2 gets HTTP 401
 otherwise the next scripted reply (`script`), then `default`.
+
+Analyst and run-report calls (module 2.13, told apart by their system prompt) get a fixed neutral reply
+(no opening hypotheses; a summary without numbers) and never take a scripted reply; phases still apply to
+them, but `after_requests` counts only the other requests, so the scripts address planner/codegen calls.
 """
 from __future__ import annotations
 
@@ -13,6 +17,17 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 USAGE = {"prompt_tokens": 3000, "completion_tokens": 150}
+FIXED = {"analyst": json.dumps({"hypotheses": []}), "report": "The run finished; see the sections above."}
+
+
+def kind(body: dict) -> str:
+    """'analyst', 'report' or 'scripted', from the system prompt of a chat request."""
+    sys_ = next((m.get("content") or "" for m in body.get("messages") or [] if m.get("role") == "system"), "")
+    if sys_.startswith("You are the analyst of an AutoML agent"):
+        return "analyst"
+    if sys_.startswith("You write the summary section of an AutoML run report"):
+        return "report"
+    return "scripted"
 
 
 def proposal(action: str = "experiment", config: dict | None = None, gain: float = 0.0,
@@ -40,7 +55,8 @@ class StubAPI:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-                status, content = stub._answer()
+                k = kind(body)
+                status, content = stub._answer(k)
                 if status != 200:
                     out = {"error": {"message": f"fault-suite stub {status}", "type": "stub", "code": status}}
                 else:
@@ -51,7 +67,7 @@ class StubAPI:
                            "usage": {**USAGE, "total_tokens": sum(USAGE.values())}}
                 with stub._lock:
                     stub.log.append({"t": round(time.time() - stub.t0, 2), "status": status,
-                                     "model": body.get("model")})
+                                     "model": body.get("model"), "kind": k})
                 data = json.dumps(out).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -63,9 +79,9 @@ class StubAPI:
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}/v1"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def _answer(self) -> tuple[int, str | None]:
+    def _answer(self, k: str = "scripted") -> tuple[int, str | None]:
         with self._lock:
-            n = len(self.log)
+            n = sum(1 for r in self.log if r.get("kind", "scripted") == "scripted")
             if self.t_first is None:
                 self.t_first = time.time()
             age = time.time() - self.t_first
@@ -74,10 +90,13 @@ class StubAPI:
                     return ph["status"], None
                 if "after_requests" in ph and n >= ph["after_requests"]:
                     return ph["status"], None
+            if k in FIXED:
+                return 200, FIXED[k]
             return 200, (self.script.pop(0) if self.script else self.default)
 
-    def count(self, status: int | None = None) -> int:
-        return sum(1 for r in self.log if status is None or r["status"] == status)
+    def count(self, status: int | None = None, kind: str | None = None) -> int:
+        return sum(1 for r in self.log if (status is None or r["status"] == status)
+                   and (kind is None or r.get("kind") == kind))
 
     def close(self) -> None:
         self.server.shutdown()

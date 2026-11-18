@@ -197,6 +197,7 @@ class Planner:
         self.max_rejections = int(max_rejections)
         self.exp_prefix, self.hyp_prefix = exp_prefix, hyp_prefix
         self.subdir = subdir
+        self.source = "planner"   # written into open hypothesis lines; the analyst and random policy override
         self.llm_error: str | None = None
         self.llm_transient = False  # the error was an outage (retryable), not a refusal: the caller may retry
         self.stopped: str | None = None
@@ -238,6 +239,9 @@ class Planner:
                 self.attempts.append(r["attempt"])
                 if r["attempt"].get("codegen"):
                     self.codegen_used += 1
+        an = self._read_json(f"{subdir}/analyst.json")  # analyst refusals (analyst.py) stay in the failed list
+        if isinstance(an, dict):
+            self.failed[:0] = an.get("failed", [])
         q = self._read_json(f"{subdir}/queue.json")
         self.queue: list[dict] = q if isinstance(q, list) else []
 
@@ -491,7 +495,8 @@ class Planner:
             append_jsonl(hyp_path, {"id": hid, "status": "open", "round": rno, "exp_id": exp_id,
                                     "incumbent": self.incumbent, "hypothesis": prop["hypothesis"],
                                     "evidence": prop["evidence"], "predicted_gain": prop["predicted_gain"],
-                                    "config": item["runner"], "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
+                                    "config": item["runner"], "source": item.get("source", self.source),
+                                    "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
         prev = self._read_json(f"exps/{exp_id}/result.json")
         cg_info = None
         if item.get("codegen"):

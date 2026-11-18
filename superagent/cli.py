@@ -116,7 +116,8 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     def brief(s: dict) -> dict:
         hs = s.get("hypotheses") or []
         return {"rounds": s["rounds"], "stop_reason": s["stop_reason"], "incumbent": s["incumbent"],
-                "llm_error": s.get("llm_error"), "minutes_used": s["minutes_used"],
+                "llm_error": s.get("llm_error"), "llm_transient": s.get("llm_transient"),
+                "minutes_used": s["minutes_used"],
                 "confirmed": sum(h.get("status") == "confirmed" for h in hs),
                 "refuted": sum(h.get("status") == "refuted" for h in hs),
                 "inconclusive": sum(h.get("status") == "inconclusive" for h in hs)}
@@ -158,6 +159,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             # An outage (every retry failed with a retryable error) is not the end of the LLM: the ladder runs
             # meanwhile and the planner is asked again after `llm.outage_retry_min`, while time remains.
             # A refusal (revoked key, 401/403) ends the LLM for this run.
+            from .analyst import open_hypotheses
             from .planner import TIME_FRACTION
             retry_s = 60.0 * float((cfg.get("llm") or {}).get("outage_retry_min", 5))
             while True:
@@ -165,6 +167,24 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics)
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
+                    if "analyst" not in out:  # once per run (planner/analyst.json); a resume reads the record
+                        try:
+                            an = open_hypotheses(pl)
+                            out["analyst"] = {"queued": len(an.get("queued", [])), "error": an.get("error"),
+                                              "refused": bool(an.get("refused"))}
+                        except Exception as e:  # noqa: BLE001 - the planner starts without opening hypotheses
+                            out["analyst"] = {"queued": 0, "error": f"{type(e).__name__}: {str(e)[:300]}",
+                                              "refused": False}
+                        _log(f"search: analyst queued {out['analyst']['queued']} opening hypotheses"
+                             + (f" ({out['analyst']['error'][:120]})" if out["analyst"]["error"] else ""))
+                        if out["analyst"]["refused"]:  # same as a planner refusal: no planner call, ladder
+                            out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the analyst call",
+                                              "incumbent": out["incumbent"], "llm_error": out["analyst"]["error"],
+                                              "llm_transient": False}
+                            out["llm"]["refused"] = True
+                            _log("search: LLM refused; default ladder continues")
+                            use_ladder = True
+                            break
                     s = pl.run()
                     out["planner"] = brief(s)
                     out["incumbent"] = s["incumbent"]
@@ -176,6 +196,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                 if not s.get("llm_error"):
                     break
                 if not s.get("llm_transient"):
+                    out["llm"]["refused"] = True
                     _log(f"search: LLM failed ({s['llm_error'][:120]}); default ladder continues")
                     use_ladder = True
                     break
@@ -233,6 +254,21 @@ def _better_exp(run_dir: Path, a: str, b: str) -> str:
         return b if m.better(float(cv[b]["mean"]), float(cv[a]["mean"])) else a
     except Exception:  # noqa: BLE001
         return a
+
+
+def llm_summary(run_dir: Path, task_dir: Path, cfg: dict, attempt: str) -> dict:
+    """The LLM summary section of final/run_report.md (report.py), after packaging. Never raises."""
+    from .report import write_summary
+    try:
+        client, reason = build_llm(cfg, task_dir, run_dir, attempt)
+        if client is None:
+            return {"included": False, "error": f"LLM unavailable: {reason}"}
+        out = write_summary(run_dir, client)
+    except Exception as e:  # noqa: BLE001 - the package is already complete
+        out = {"included": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+    _log(f"report: LLM summary {'included' if out.get('included') else 'left out'}"
+         + (f" ({str(out['error'])[:120]})" if out.get("error") else ""))
+    return out
 
 
 def _package_current(st) -> bool:
@@ -410,13 +446,19 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
 
     def s_package():
         final = st.result("select")["final"]
+        res = None
         if final != FLOOR_EXP:
             try:
-                return package(run_dir, final)
+                res = package(run_dir, final)
             except Exception as e:  # noqa: BLE001
                 st.event("package_fallback", exp_id=final, error=f"{type(e).__name__}: {str(e)[:500]}")
                 _log(f"package of {final} failed ({type(e).__name__}); packaging the floor")
-        return package(run_dir, FLOOR_EXP)
+        if res is None:
+            res = package(run_dir, FLOOR_EXP)
+        llm_info = (st.result("search") or {}).get("llm") or {}
+        if strategy == "hybrid+" and llm_info.get("available") and not llm_info.get("refused"):
+            res = dict(res, report=llm_summary(run_dir, task_dir, cfg, f"{run_dir.name}-a{st.get('attempts')}"))
+        return res
 
     stages = [("load", s_load), ("structure", s_structure), ("profile", s_profile), ("seal", s_seal),
               ("folds", s_folds), ("floor", s_floor), ("search", s_search), ("select", s_select),

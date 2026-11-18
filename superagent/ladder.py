@@ -202,5 +202,6 @@ def ladder_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_m
     pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
                  max_rounds=len(rungs) + 3, diagnostics=False, timeout_s=timeout_s, slots=("A",),
                  max_rejections=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX, hyp_prefix=HYP_PREFIX, **kw)
+    pl.source = "ladder"
     prop.planner = pl
     return pl

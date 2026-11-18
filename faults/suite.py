@@ -306,7 +306,7 @@ def case9(out: Path, mode: str) -> dict:
         time.sleep(1.0)
         _kill_tree(proc.pid)
         proc.wait(timeout=60)
-        before = len(stub.log)
+        before = stub.count(kind="scripted")  # planner calls (the report call after packaging is extra)
         restart_env = c.env(stub)  # built from the full environment before it is swapped
         os.environ.clear()
         os.environ.update(restart_env)  # the watchdog's restart inherits this environment
@@ -322,7 +322,7 @@ def case9(out: Path, mode: str) -> dict:
     st = json.loads((c.run / "state.json").read_text(encoding="utf-8"))
     runs = dict(st.get("stage_runs", {}))
     c.check("only the stage in flight re-ran", runs.pop("search", 0) == 2 and set(runs.values()) == {1})
-    c.check("decided round not re-asked", len(stub.log) - before <= 2)
+    c.check("decided round not re-asked", stub.count(kind="scripted") - before <= 2)
     led = c.ledger(task)
     ids = [(r["call_id"], r["status"]) for r in led]
     c.check("no duplicate ledger lines", len(ids) == len(set(ids)))

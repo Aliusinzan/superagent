@@ -80,8 +80,8 @@ official:
 platform:
   # HKUST(GZ) AIGC platform (https://aigc-api.hkust-gz.edu.cn/api/v2), ids from GET /models on 2026-11-18.
   # Backend versions and platform prices: "API Model List and Pricing",
-  # http://docs.hpc.hkust-gz.edu.cn/en/docs/aigc/api-model-list/ (checked 2026-11-18; CNY per 1M tokens, currency
-  # not stated on the page, inferred from gpt-4o 18.328 = USD 2.50). Platform prices are logged only; caps use official.
+  # http://docs.hpc.hkust-gz.edu.cn/en/docs/aigc/api-model-list/ (checked 2026-11-18; CNY per 1M tokens: currency
+  # confirmed CNY by the user 2026-11-18). Platform prices are what the user is billed; logged only, caps use official.
   DeepSeek-V4-Pro:                  # backend DeepSeek-V4-Pro; platform context limit 64K
     official: deepseek-v4-pro
     input_per_m: 2.25

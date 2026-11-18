@@ -1,0 +1,140 @@
+"""Module 2.13 offline: analyst opening hypotheses and the LLM run summary, against the local stub server."""
+import json
+
+import pytest
+
+from superagent import analyst as AN
+from superagent import planner as PL
+from superagent import report as RP
+from superagent.state import read_jsonl
+from test_llm_ledger import Stub
+from test_planner import GBDT, SWITCHES, WEAK, _client, _reply, _run_dir
+
+
+@pytest.fixture
+def stub():
+    s = Stub()
+    yield s
+    s.close()
+
+
+def _text(t):
+    return (200, t, {"prompt_tokens": 5000, "completion_tokens": 300})
+
+
+def _opening(*props):
+    return (200, json.dumps({"hypotheses": list(props)}), {"prompt_tokens": 6000, "completion_tokens": 600})
+
+
+def _prop(cfg, gain, hyp="h", ev="e"):
+    return {"action": "experiment", "config": cfg, "hypothesis": hyp, "evidence": ev, "predicted_gain": gain}
+
+
+# ---- number check ------------------------------------------------------------------------------------------
+def test_numbers_in_skips_ids_and_list_markers():
+    t = "1. The floor `p01` scored 74.63% over 5 folds\n2) see exp r12, cost 0.42 CNY"
+    assert RP.numbers_in(t) == ["74.63", "5", "0.42"]
+
+
+def test_traceable_rounding_and_percent():
+    vals = RP.logged_values({"cv": 0.746312, "folds": 5, "note": "took 12.5 min"})
+    assert RP.traceable("0.7463", vals) and RP.traceable("74.63", vals) and RP.traceable("75", vals)
+    assert RP.traceable("5", vals) and RP.traceable("12.5", vals)
+    assert not RP.traceable("0.7500", vals) and not RP.traceable("74.70", vals) and not RP.traceable("3", vals)
+    ck = RP.check("CV 0.7463 vs 0.81 on 5 folds", vals)
+    assert ck == {"numbers": 3, "untraceable": ["0.81"], "ok": False}
+
+
+# ---- report ------------------------------------------------------------------------------------------------
+def _report_run(tmp_path):
+    run = _run_dir(tmp_path)
+    (run / "final").mkdir()
+    (run / "final" / "run_report.md").write_text("# Run report: x\n\n## Selected\n- `floor`\n", encoding="utf-8")
+    cv = json.loads((run / "exps" / "floor" / "cv.json").read_text(encoding="utf-8"))["mean"]
+    return run, cv
+
+
+def test_summary_included_after_one_repair(tmp_path, stub):
+    """Acceptance: every number in the generated report is traceable to a log line."""
+    run, cv = _report_run(tmp_path)
+    stub.script = [_text(f"The floor `floor` reached {cv:.4f}, a gain of 0.1234 over chance."),
+                   _text(f"The floor `floor` reached {100 * cv:.2f}% accuracy on 5 folds.")]
+    cli = _client(tmp_path, stub)
+    out = RP.write_summary(run, cli)
+    assert out == {"included": True, "error": None, "attempts": 2}
+    rep = (run / "final" / "run_report.md").read_text(encoding="utf-8")
+    assert rep.startswith("# Run report: x") and RP.HEADING in rep and f"{100 * cv:.2f}%" in rep
+    assert "0.1234" not in rep
+    rec = json.loads((run / "report" / "summary.json").read_text(encoding="utf-8"))
+    assert rec["attempts"][0]["untraceable"] == ["0.1234"] and rec["attempts"][1]["ok"]
+    # the repair names the bad number; both calls are flash, logged and priced
+    assert "0.1234" in stub.requests[1]["messages"][-1]["content"]
+    calls = [r for r in read_jsonl(tmp_path / "task_ledger" / "llm_calls.jsonl") if r["status"] == "ok"]
+    assert [c["purpose"] for c in calls] == ["report", "report:repair"] and all(c["role"] == "flash" for c in calls)
+    facts = json.loads((run / "report" / "facts.json").read_text(encoding="utf-8"))
+    assert facts["counts"]["experiments"] == 1 and "llm_cost_cny" in facts
+    # a rerun replaces the summary instead of stacking a second one
+    stub.script = [_text("Nothing numeric to add.")]
+    RP.write_summary(run, cli)
+    assert (run / "final" / "run_report.md").read_text(encoding="utf-8").count(RP.HEADING) == 1
+
+
+def test_summary_left_out_when_numbers_stay_untraceable(tmp_path, stub):
+    run, _ = _report_run(tmp_path)
+    stub.script = [_text("Accuracy 0.9999."), _text("Accuracy 0.8888.")]
+    out = RP.write_summary(run, _client(tmp_path, stub))
+    rep = (run / "final" / "run_report.md").read_text(encoding="utf-8")
+    assert out["included"] is False and "left out" in rep and "0.8888" in rep.split(RP.HEADING)[1]
+    assert "Accuracy 0.8888." not in rep          # the number only appears in the reason line, not as a claim
+
+
+def test_summary_llm_error_keeps_deterministic_report(tmp_path, stub):
+    run, _ = _report_run(tmp_path)
+    stub.script = [(401, None, None)]
+    out = RP.write_summary(run, _client(tmp_path, stub))
+    assert out["included"] is False and out["error"]
+    rep = (run / "final" / "run_report.md").read_text(encoding="utf-8")
+    assert rep.startswith("# Run report: x") and "left out" in rep
+
+
+# ---- analyst -----------------------------------------------------------------------------------------------
+def test_analyst_queues_admitted_hypotheses_and_planner_runs_them(tmp_path, stub):
+    run = _run_dir(tmp_path)
+    stub.script = [
+        _opening(_prop(GBDT, 0.2, "interaction: trees", "linear floor near chance"),
+                 _prop({"family": "nope"}, 0.5), _prop(WEAK, 0.01, "regularise", "floor")),
+        _reply("stop", ev="analyst ideas suffice"), _reply("stop", ev="analyst ideas suffice"),
+    ]
+    cli = _client(tmp_path, stub)
+    pl = PL.Planner(run, cli, t_budget_min=120, max_rounds=10, switches=SWITCHES, timeout_s=300)
+    rec = AN.open_hypotheses(pl)
+    assert [o["outcome"] for o in rec["outcomes"]] == ["admitted", "refused", "admitted"]
+    assert len(rec["queued"]) == 2 and rec["failed"][0]["stage"] == "schema"
+    assert [q["source"] for q in pl.queue] == ["analyst", "analyst"] and pl.queue[0]["runner"]["family"] == "gbdt"
+    first = stub.requests[0]
+    assert first["temperature"] == AN.TEMPERATURE and "analyst" in first["messages"][0]["content"]
+
+    # once per run: a second ask (resume) sends nothing; a new Planner reloads the queue and the refusal
+    n = len(stub.requests)
+    assert AN.open_hypotheses(pl) == rec and len(stub.requests) == n
+    pl2 = PL.Planner(run, cli, t_budget_min=120, max_rounds=10, switches=SWITCHES, timeout_s=300)
+    assert len(pl2.queue) == 2 and any(f["stage"] == "schema" for f in pl2.failed)
+
+    out = pl2.run()     # round 1: two stops, but the queued analyst trees run (and win); then the stop rule
+    assert out["rounds"] == 1 and out["incumbent"] == "p01"
+    hyps = {h["id"]: h for h in PL.hypotheses(run)}
+    assert hyps["h01"]["status"] == "confirmed"
+    opened = [h for h in read_jsonl(run / "hypotheses.jsonl") if h["status"] == "open"]
+    assert opened[0]["source"] == "analyst" and opened[0]["hypothesis"] == "interaction: trees"
+    calls = [r for r in read_jsonl(tmp_path / "task_ledger" / "llm_calls.jsonl") if r["status"] == "ok"]
+    assert calls[0]["purpose"] == "analyst" and calls[0]["role"] == "pro"
+    assert RP.facts(run)["counts"]["from_analyst"] == 1
+
+
+def test_analyst_failure_lets_planner_start_clean(tmp_path, stub):
+    run = _run_dir(tmp_path)
+    stub.script = [(401, None, None)]
+    pl = PL.Planner(run, _client(tmp_path, stub), t_budget_min=120, switches=SWITCHES, timeout_s=300)
+    rec = AN.open_hypotheses(pl)
+    assert rec["error"] and rec["queued"] == [] and pl.queue == []
+    assert (run / "planner" / AN.RECORD).exists()

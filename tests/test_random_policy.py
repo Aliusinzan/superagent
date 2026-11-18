@@ -113,7 +113,8 @@ def _hybrid(tmp_path, monkeypatch, stub, extra):
 def test_no_diagnostics_flag_removes_the_diagnostics_block(tmp_path, monkeypatch, flag):
     """4.2 acceptance: with --no-diagnostics no planner prompt carries a diagnostics block; without it they do."""
     stub = Stub()
-    stub.script = [_reply(config=GBDT, gain=0.2), _reply("stop")]
+    opening = (200, json.dumps({"hypotheses": []}), {"prompt_tokens": 100, "completion_tokens": 10})  # analyst
+    stub.script = [opening, _reply(config=GBDT, gain=0.2), _reply("stop")]
     stub.default = _reply("stop")
     try:
         import superagent.ladder as L
@@ -123,7 +124,7 @@ def test_no_diagnostics_flag_removes_the_diagnostics_block(tmp_path, monkeypatch
         assert st["diagnostics"] is (not flag)
         assert st["stages"]["search"]["result"]["diagnostics"] is (not flag)
         prompts = sorted((run / "planner" / "prompts").glob("*.json"))
-        assert len(prompts) >= 4                                        # two rounds x two slots
+        assert prompts[0].name == "00_analyst.json" and len(prompts) >= 5  # analyst + two rounds x two slots
         has = ["incumbent_diagnostics" in p.read_text(encoding="utf-8") for p in prompts]
         assert has == [not flag] * len(prompts)
         assert all('leaderboard_top5' in p.read_text(encoding="utf-8") for p in prompts)

@@ -245,7 +245,8 @@ def _wait(cond, timeout, what):
 
 def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monkeypatch):
     stub = Stub()
-    stub.script = [_reply(config=SLOW, gain=0.3), _reply("stop")]
+    opening = (200, json.dumps({"hypotheses": []}), {"prompt_tokens": 100, "completion_tokens": 10})  # analyst
+    stub.script = [opening, _reply(config=SLOW, gain=0.3), _reply("stop")]
     stub.default = _reply("stop")
     try:
         root = tmp_path / "root"
@@ -273,7 +274,7 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
             p.kill()
         proc.wait(timeout=30)
         requests_before = len(stub.requests)
-        assert requests_before == 2
+        assert requests_before == 3                       # analyst + round 1 (two slots)
 
         st = json.loads((run / "state.json").read_text(encoding="utf-8"))
         assert st["stages"]["search"]["status"] == "running"
@@ -290,16 +291,16 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         assert len(runs) == 8
         assert len(json.loads((run / "watch.json").read_text(encoding="utf-8"))["restarts"]) == 1
         # round 1 was decided before the kill: the restart finished it without asking the LLM again
-        assert len(stub.requests) == requests_before + 2   # round 2 (two stops) only
+        assert len(stub.requests) == requests_before + 3   # round 2 (two stops) + the report; no analyst again
         hyps = read_jsonl(run / "hypotheses.jsonl")
         assert [h["status"] for h in hyps if h["id"] == "h01"].count("open") == 1
         assert len([h for h in hyps if h["id"] == "h01" and h["status"] != "open"]) == 1
         assert [e["exp_id"] for e in read_jsonl(run / "experiments.jsonl")] == ["p01"]
         led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
         ids = [(r["call_id"], r["status"]) for r in led]
-        assert len(ids) == len(set(ids)) and sum(r["status"] == "ok" for r in led) == 4
+        assert len(ids) == len(set(ids)) and sum(r["status"] == "ok" for r in led) == 6  # analyst, 2 x 2 planner, report
         problems, info = cli.verify_report(run)
-        assert problems == [] and info["ledger"]["lines"] == 8 and info["ledger"]["orphaned_pending"] == 0
+        assert problems == [] and info["ledger"]["lines"] == 12 and info["ledger"]["orphaned_pending"] == 0
         assert "restart 1/3" in (run / "watchdog.log").read_text(encoding="utf-8")
     finally:
         stub.close()
