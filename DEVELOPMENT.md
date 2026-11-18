@@ -801,3 +801,11 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Reruns: fault cases 7-12 quick + watchdog killed-run passed; test_watchdog 12 passed. Fault suite + search/planner/report/random rerun in progress.
 - Rerun: test_faults (all 14 quick) + test_search + test_random_policy + test_report_analyst + test_planner: 54 passed (18.4 min). With the earlier full run (367 passed) and test_watchdog (12 passed) the suite is green. PLAN.md updated; committing S14 offline part.
 - Commit d6b0383 pushed to origin and gpu2. No gpu2 nightly (not a gate).
+
+### 2026-11-18 — Platform bill totals (user: "where can I see what the HKUST(GZ) API costs me")
+- `ledger.platform_totals(path)`: sums `platform_cost_cny` per attempt and for the task; settled calls with a cost but no platform price, and reservations never settled, are counted as `unpriced_calls` (not guessed).
+- `superagent verify`: ledger info gains `platform_total_cny`, `platform_per_attempt`, `platform_unpriced_calls`; the "verify ok" line now reads "ledger CNY X official, CNY Y platform bill, over N lines".
+- `report.write_summary`: deterministic "## LLM cost (from the task ledger)" section after the LLM summary (written after the summary call, so the bill includes it): platform bill this attempt + task, official task total with the caps. Facts gain `platform_task_billed` / `platform_attempt_billed`. A rerun replaces both sections.
+- Bug in my own edit (escaped "\n" became a literal newline in report.py: SyntaxError) found by the collection error and fixed.
+- New tests: platform_totals (per attempt, unpriced, failed, never settled); report ends with the cost section incl. its own call. test_report_analyst + test_llm_ledger 41 passed. search/cli/watchdog/package running.
+- search/cli/watchdog/package 22 passed. Committing; pushed to origin and gpu2 (see next line).

@@ -337,6 +337,29 @@ class Ledger:
                      {"ts": time.time(), "attempt": self.attempt, **record})
 
 
+def platform_totals(path: Path) -> dict:
+    """What the serving platform bills, from `platform_cost_cny` (the user's real cost; caps use official).
+
+    Returns {"total": Decimal, "per_attempt": {attempt: Decimal}, "unpriced_calls": n}: settled calls with
+    usage but no platform price, and reservations never settled (a crash mid-call), are counted as unpriced
+    rather than guessed."""
+    rows = read_jsonl(Path(path))
+    settled = {r["call_id"] for r in rows if r.get("status") != "pending"}
+    per: dict[str, Decimal] = {}
+    unpriced = 0
+    for r in rows:
+        if r.get("status") == "pending":
+            unpriced += r["call_id"] not in settled
+            continue
+        a = str(r.get("attempt"))
+        per.setdefault(a, ZERO)
+        if r.get("platform_cost_cny") is not None:
+            per[a] += dec(r["platform_cost_cny"])
+        elif dec(r.get("cost_cny", "0")) > ZERO:
+            unpriced += 1
+    return {"total": sum(per.values(), ZERO), "per_attempt": per, "unpriced_calls": unpriced}
+
+
 def ledger_total(path: Path) -> Decimal:
     """Task total of a ledger file (used by `verify` and the report)."""
     rows = read_jsonl(Path(path))

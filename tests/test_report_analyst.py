@@ -138,3 +138,38 @@ def test_analyst_failure_lets_planner_start_clean(tmp_path, stub):
     rec = AN.open_hypotheses(pl)
     assert rec["error"] and rec["queued"] == [] and pl.queue == []
     assert (run / "planner" / AN.RECORD).exists()
+
+
+# ---- platform bill -----------------------------------------------------------------------------------------
+def test_platform_totals_per_attempt_and_unpriced(tmp_path):
+    from decimal import Decimal
+
+    from superagent.ledger import platform_totals
+    rows = [
+        {"call_id": "a", "status": "pending", "attempt": "r-a1", "reserved_cny": "0.5"},
+        {"call_id": "a", "status": "ok", "attempt": "r-a1", "cost_cny": "0.04", "platform_cost_cny": "0.01"},
+        {"call_id": "b", "status": "ok", "attempt": "r-a2", "cost_cny": "0.08", "platform_cost_cny": "0.02"},
+        {"call_id": "c", "status": "ok", "attempt": "r-a2", "cost_cny": "0.08"},             # no platform price
+        {"call_id": "d", "status": "failed", "attempt": "r-a2", "cost_cny": "0"},           # nothing billed
+        {"call_id": "e", "status": "pending", "attempt": "r-a2", "reserved_cny": "0.5"},    # never settled
+    ]
+    p = tmp_path / "llm_calls.jsonl"
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    pt = platform_totals(p)
+    assert pt["total"] == Decimal("0.03") and pt["unpriced_calls"] == 2
+    assert pt["per_attempt"] == {"r-a1": Decimal("0.01"), "r-a2": Decimal("0.02")}
+
+
+def test_report_ends_with_cost_section_including_its_own_call(tmp_path, stub):
+    run, cv = _report_run(tmp_path)
+    stub.script = [_text("Nothing numeric to add.")]
+    cli = _client(tmp_path, stub)
+    RP.write_summary(run, cli)
+    rep = (run / "final" / "run_report.md").read_text(encoding="utf-8")
+    assert rep.index(RP.HEADING) < rep.index(RP.COST_HEADING)
+    cost = rep.split(RP.COST_HEADING)[1]
+    assert "Platform bill" in cost and "Official prices" in cost
+    from superagent.ledger import ledger_total, fmt
+    assert f"CNY {fmt(ledger_total(cli.ledger.path))} for the task" in cost and ledger_total(cli.ledger.path) > 0
+    RP.write_summary(run, cli)    # a rerun replaces both sections
+    assert (run / "final" / "run_report.md").read_text(encoding="utf-8").count(RP.COST_HEADING) == 1

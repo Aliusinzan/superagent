@@ -575,7 +575,7 @@ def _check_ledger(run_dir: Path) -> tuple[list[str], dict]:
     from collections import Counter, defaultdict
     from decimal import Decimal
 
-    from .ledger import Caps, dec, fmt, ledger_total
+    from .ledger import Caps, dec, fmt, ledger_total, platform_totals
     from .state import read_jsonl
 
     problems: list[str] = []
@@ -624,7 +624,10 @@ def _check_ledger(run_dir: Path) -> tuple[list[str], dict]:
     if over:
         problems.append(f"attempts over the CNY {caps.attempt} attempt cap: {over}")
     status = Counter(r.get("status") for r in rows)
+    plat = platform_totals(path)
     return problems, {"used": True, "path": str(path), "total_cny": fmt(total), "lines": len(rows),
+                      "platform_total_cny": fmt(plat["total"]), "platform_unpriced_calls": plat["unpriced_calls"],
+                      "platform_per_attempt": {a: fmt(v) for a, v in plat["per_attempt"].items()},
                       "torn_lines": len(raw) - len(rows), "orphaned_pending": orphans,
                       "status": dict(status), "per_attempt": {a: fmt(v) for a, v in per_attempt.items()}}
 
@@ -668,7 +671,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {p}", file=sys.stderr)
         return 1
     led = info.get("ledger") or {}
-    spent = f"ledger CNY {led['total_cny']} over {led['lines']} lines" if led.get("used") else "no LLM calls"
+    spent = (f"ledger CNY {led['total_cny']} official, CNY {led.get('platform_total_cny')} platform bill, "
+             f"over {led['lines']} lines" if led.get("used") else "no LLM calls")
     print(f"verify ok: {a.run_dir} ({info.get('exp_id')}; {spent})")
     return 0
 

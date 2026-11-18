@@ -10,7 +10,8 @@ against the facts (and the deterministic report): it must equal a logged value r
 or that value x 100 (a percentage). If any number is untraceable, one repair call lists them; if the second
 text still has one, the LLM summary is left out and the report says so. `report/summary.json` records both
 texts, the numbers found and the check. `run_report.md` is not in `final/hashes.json`, so this runs after
-packaging without touching the submission files.
+packaging without touching the submission files. A deterministic cost section (official and platform totals from
+the task ledger, written after the call so it includes it) follows the summary.
 """
 from __future__ import annotations
 
@@ -21,12 +22,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .ledger import BudgetExceeded
+from .ledger import BudgetExceeded, fmt, ledger_total, platform_totals
 from .state import atomic_write_json, atomic_write_text, read_jsonl
 
 MAX_TOKENS = 3000      # matches the report row of scripts/llm_smoke.py --plan
 TEMPERATURE = 0.2
 HEADING = "## Summary (written by the LLM; every number checked against the logs)"
+COST_HEADING = "## LLM cost (from the task ledger)"
 
 SYSTEM_PROMPT = """You write the summary section of an AutoML run report for a course submission.
 You get FACTS, a JSON record taken from the run's logs. Write 150-350 words of plain markdown prose (bullets are
@@ -98,6 +100,12 @@ def facts(run_dir: Path, ledger=None) -> dict:
         t, a = ledger.spent()
         out["llm_cost_cny"] = {"task_spent": _r(float(t)), "attempt_spent": _r(float(a)),
                                "task_cap": _r(float(ledger.caps.task)), "attempt_cap": _r(float(ledger.caps.attempt))}
+        try:
+            pt = platform_totals(ledger.path)
+            out["llm_cost_cny"]["platform_task_billed"] = _r(float(pt["total"]))
+            out["llm_cost_cny"]["platform_attempt_billed"] = _r(float(pt["per_attempt"].get(str(ledger.attempt), 0)))
+        except Exception:  # noqa: BLE001 - the official figures stand
+            pass
     return out
 
 
@@ -142,6 +150,21 @@ def check(text: str, values: list[float]) -> dict:
     nums = numbers_in(text)
     bad = sorted({n for n in nums if not traceable(n, values)}, key=lambda n: float(n))
     return {"numbers": len(nums), "untraceable": bad, "ok": not bad}
+
+
+# ---- cost section (deterministic) ---------------------------------------------------------------------------
+def cost_section(ledger) -> str:
+    """Markdown cost lines from the task ledger: official (the caps' basis) and the platform's bill."""
+    pt = platform_totals(ledger.path)
+    att = str(ledger.attempt)
+    lines = [COST_HEADING, "",
+             f"- Platform bill (HKUST(GZ) prices, what is charged): CNY {fmt(pt['per_attempt'].get(att, 0))} this "
+             f"attempt, CNY {fmt(pt['total'])} for the task.",
+             f"- Official prices (basis of the caps CNY {ledger.caps.attempt} per attempt / CNY {ledger.caps.task} "
+             f"per task): CNY {fmt(ledger_total(ledger.path))} for the task."]
+    if pt["unpriced_calls"]:
+        lines.append(f"- {pt['unpriced_calls']} calls have no platform price (or never settled); not in the bill.")
+    return "\n".join(lines) + "\n"
 
 
 # ---- the call -----------------------------------------------------------------------------------------------
@@ -197,6 +220,12 @@ def write_summary(run_dir: Path, llm) -> dict:
         why = rec["error"] or ("untraceable numbers: " + ", ".join(rec["attempts"][-1]["untraceable"])
                                if rec["attempts"] else "no reply")
         body = f"{base}\n{HEADING}\n\n_LLM summary left out ({why[:300]})._\n"
+    led = getattr(llm, "ledger", None)
+    if led is not None:  # after the summary call, so the bill includes it
+        try:
+            body += "\n" + cost_section(led)
+        except Exception as e:  # noqa: BLE001
+            rec["cost_error"] = f"{type(e).__name__}: {str(e)[:200]}"
     atomic_write_text(rep, body)
     atomic_write_json(out_dir / "summary.json", rec)
     return {k: rec[k] for k in ("included", "error")} | {"attempts": len(rec["attempts"])}
