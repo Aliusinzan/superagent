@@ -8,12 +8,11 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 **Open targets (carry forward every session; mention to the user at session start and end):**
 - **Coupon floor 75.8% ± 1 (Gate 1): currently 74.63% CV. Come back to this.** Gap is training-data size, not the model (pooled train + val = 75.41%). Waiting on the TA's pooling answer; see `BLOCKED.md` for both unblock paths.
 - **Coupon hand-written ops ~76.4% (2.6): currently 75.29% CV** (floor 74.63; pooled train + val 76.02). Same cause and unblock as the coupon floor (TA pooling, or restate as "ops beat the floor"). See `BLOCKED.md`.
-- **Headlines stack within 0.5 of 68.7% (2.12): MET 2026-11-17 (session 17, P4): ladder stack 70.97% CV** (val 74.04; floor 67.15; frozen bge-small pair-difference member 69.91). Was 67.53 with TF-IDF/hand members. Kept here until the user confirms closing it (then remove this line and the `BLOCKED.md` entry).
 
 **Open questions (raise with the user at session start; carry forward until resolved):**
 - **Pro and Flash model choice: resolved 2026-11-18 (user): DeepSeek. Pro = `DeepSeek-V4-Pro` (official deepseek-v4-pro, 9/27 standard), Flash = `DeepSeek-V4.1-Flash` (backend V4.1-Flash-1017, official deepseek-flash, 2/8 standard), HKUST(GZ) platform ids, reasoning off via `llm.extra_body`. `config.yaml` `llm.profile: deepseek`. Qwen parked (profile kept for pricing only; platform serves none of its ids). Worst case CNY 9.39 per attempt (59% of the ¥16 cap). Key in the key file (user, 2026-11-18); **S13 live smoke test passed 2026-11-18** (both roles json ok, reasoning tokens 0, CNY 0.0013).** Platform prices confirmed CNY (user): `platform_cost_cny` is the real bill. Oct 21 prices not yet cross-checked on an archived copy.
 - **TA Q7, partly answered.** RMB 20 applies per evaluation task in the final report; whether development and ablation runs count is open.
-- **Governor threshold basis (user, raised 2026-11-17, S9).** Pro→Flash at 75% and planner stop at 90% currently use the larger of task fraction (spent / ¥18) and attempt fraction (spent / ¥16), so one attempt near its ¥16 cap triggers them even with task budget left. Alternative: task fraction only, as `config.yaml` describes. Confirm or change (`Ledger.fraction()` in `superagent/ledger.py`).
+- **Governor threshold basis: resolved 2026-11-18 (user): keep max(task fraction, attempt fraction)** (`Ledger.fraction()`; `config.yaml` comment updated).
 - **TA Q3 (pooling), Q4 (LLM annotation of test inputs), Q6 rest (quota), Q8 (course GPU):** unanswered. Q3 still blocks the coupon open targets (`BLOCKED.md`).
 - **Fine-tuning ruling: resolved 2026-11-18 (user): treated as allowed under TA Q1.** (If the TA later rules otherwise: `config.yaml` finetune_* false.)
 

@@ -1,9 +1,13 @@
 {
-  "queue_id": "s8-bench-gpu2-1",
+  "queue_id": "s27-bench-gpu2-encoders-1",
   "jobs": [
     {
-      "name": "bench_gpu2",
-      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2"
+      "name": "bench_gpu2_embed",
+      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2 --only embed --out bench\\hardware_gpu2.json"
+    },
+    {
+      "name": "bench_gpu2_finetune",
+      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2 --only finetune --out bench\\hardware_gpu2.json"
     }
   ]
 }

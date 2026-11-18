@@ -810,3 +810,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - New tests: platform_totals (per attempt, unpriced, failed, never settled); report ends with the cost section incl. its own call. test_report_analyst + test_llm_ledger 41 passed. search/cli/watchdog/package running.
 - search/cli/watchdog/package 22 passed. Committing; pushed to origin and gpu2 (see next line).
 - Commit 237a91e pushed to origin and gpu2.
+
+### 2026-11-18 — Session 27 start
+- Read PLAN.md status + dev log tail. Asked the user: Gate 2A live hybrid+ -> **"Not yet"** (do offline work); governor basis -> user wants a plain explanation first; headlines target close -> user wants to know what changed first. Both questions stay open.
+- Offline work chosen: gpu2 embed/finetune benchmark rates. gpu2 hub cache had only bge-small; copying the 9 other registry encoders (~5 GB, plain files, no symlinks) from main's `%USERPROFILE%\.cache\huggingface\hub` with scp (machine setup, not repo). gpu2 C: 27.8 GB free before.
+- User (2026-11-18): **keep the governor on max(task, attempt) fraction** (no code change; `config.yaml` comment said "fraction of the task cap", corrected to match `Ledger.fraction()`). **Headlines stack target (2.12) closed** after the explanation (met in S17 by the frozen bge-small pair-difference member, 70.97 CV under the same grouped-fold protocol): removed from PLAN.md open targets and its BLOCKED.md entry deleted. PLAN.md open question marked resolved.

@@ -5,7 +5,7 @@ budget:
   t_budget_min: 240          # default wall-clock budget (dev/test runs); real runs pass --budget-min (PLAN.md time budget policy)
   cny_cap_attempt: 16.0      # one attempt (user, 2026-11-18; was 12)
   cny_cap_task: 18.0         # all attempts + restarts for one task (course limit is 20; user, 2026-11-18; was 17)
-  switch_to_flash_at: 0.75   # fraction of the task cap
+  switch_to_flash_at: 0.75   # fraction = max(spent/task cap, spent/attempt cap) (user, 2026-11-18)
   stop_planner_at: 0.90
 
 seeds: [42]
