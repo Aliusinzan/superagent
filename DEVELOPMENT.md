@@ -842,3 +842,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
   - Headlines: steep (gain 0.014) -> 50%. Screens: pair_diff_tfidf 64.34, siamese_tfidf 60.94, diff_stats_gbdt 57.20, siamese_stats_gbdt 55.42, diff_embed 67.14, diff_finetune 71.91 (3.6 min). Kept diff_finetune, diff_tfidf, diff_stats_gbdt (one per role). Full: o01 finetune 73.51 (14.1 min), o02 66.14, o03 57.07, **stack o04 73.98 ± 0.36 (val 77.66)**, selected and packaged; 2 confirmed, 2 refuted. 21.0 min search. `verify ok`.
   - Stack equality with the Tier 2 stacker on the same members: covered by the synthetic test (identical fold scores and keep).
 - Full suite: **379 passed, 1 skipped** (27.2 min). Committing 4.4; push to origin and gpu2. No gpu2 nightly (not a gate).
+- Commit 8b87aa6 pushed to origin and gpu2. Session 28 ends.
