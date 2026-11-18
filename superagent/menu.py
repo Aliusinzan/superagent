@@ -875,6 +875,9 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         est = estimate(cfg, spec, hw, profile)
         if cfg.seed_avg > 1 and est.get("minutes") is not None:  # n fits in turn per fold: time x n, memory x 1
             est["minutes"] = round(est["minutes"] * cfg.seed_avg, 3)
+        ml = getattr(spec, "multilabel", None)
+        if ml and cfg.family != "stack" and est.get("minutes") is not None:  # one-vs-rest: one fit per label
+            est["minutes"] = round(est["minutes"] * len(ml["labels"]), 3)
         limit = _guard(cfg, est, hw)
     except MenuRejected as e:
         if run_dir is not None:

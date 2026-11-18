@@ -58,6 +58,7 @@ class TaskSpec:
     readme: str = ""
     sources: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    multilabel: dict | None = None     # 4.6: several labels per row (see detect_multilabel); classes = label sets
 
     @property
     def n_classes(self) -> int:
@@ -262,14 +263,135 @@ def _read_table(path: Path, drop_cols: set[str] | None = None, warnings: list[st
     raise TaskContractError(f"no reader for {path.name}")
 
 
-def _read_labels(path: Path, warnings: list[str] | None = None) -> pd.Series:
+def _read_labels(path: Path, warnings: list[str] | None = None, sources: dict | None = None) -> pd.Series:
     df = _read_table(path, warnings=warnings)
     if df.shape[1] == 1:
         return df.iloc[:, 0]
+    known = (sources or {}).get("multilabel")
+    if known and known.get("format") == "indicator" and set(known["columns"]) <= set(df.columns.astype(str)):
+        return indicator_combos(df.rename(columns=str), known)  # val labels in the train file's layout
+    ind = indicator_labels(df)
+    if ind is not None:  # 0/1 columns, several set in some row: multilabel (4.6)
+        if sources is not None:
+            sources["multilabel"] = ind[1]
+        return ind[0]
     named = [c for c in df.columns if str(c).lower() in TARGET_NAME_HINTS]
     if named:
         return df[named[0]]
     return df.iloc[:, -1]  # e.g. (id, label)
+
+
+# ----------------------------------------------------------------------------- multilabel guard (4.6)
+# The assignment promises single-label tasks; this only keeps a multilabel task from crashing the run. Each row's
+# label SET becomes one class (a canonical string: the sorted labels joined by `sep`), so folds, CV, the gate,
+# stacking and packaging run unchanged; `pipelines.build` wraps every family one-vs-rest over the single labels.
+
+ML_SEPS = [",", ";", "|"]
+ML_MIN_SHARE = 0.05      # share of labelled rows that must hold several labels
+
+
+def _pick_sep(labels) -> str:
+    return next((c for c in ML_SEPS if not any(c in str(t) for t in labels)), "|")
+
+
+def _is_binary_col(s: pd.Series) -> bool:
+    if s.isna().any():
+        return False
+    try:
+        return set(pd.unique(s.astype(float))) <= {0.0, 1.0}
+    except (TypeError, ValueError):
+        return False
+
+
+def indicator_combos(df: pd.DataFrame, info: dict) -> pd.Series:
+    sep, cols = info["sep"], info["columns"]
+    Z = df[cols].astype(float).to_numpy() > 0.5
+    return pd.Series([sep.join(sorted(str(c) for c, z in zip(cols, row) if z)) for row in Z], index=df.index,
+                     dtype=object)
+
+
+def indicator_labels(df: pd.DataFrame, allow_id: bool = True) -> tuple[pd.Series, dict] | None:
+    """0/1 label columns (one optional non-binary id column), several set in at least one row -> label sets."""
+    cols = [c for c in df.columns if _is_binary_col(df[c])]
+    if len(cols) < 2 or len(cols) < df.shape[1] - (1 if allow_id else 0):
+        return None
+    if not (df[cols].astype(float).sum(axis=1) > 1).any():
+        return None  # one-hot single label (or empty): not multilabel
+    names = [str(c) for c in cols]
+    info = {"format": "indicator", "columns": names, "sep": _pick_sep(names), "labels": sorted(names)}
+    return indicator_combos(df[cols].set_axis(names, axis=1), info), info
+
+
+def _cell_labels(v, sep: str | None) -> list[str] | None:
+    if isinstance(v, (list, tuple, np.ndarray)):
+        return [str(t).strip() for t in v]
+    if not isinstance(v, str):
+        return None
+    t = v.strip()
+    if sep is None:  # list-like text: ['a', 'b'] / ["a","b"]
+        if not (t.startswith("[") and t.endswith("]")):
+            return None
+        import ast
+        try:
+            out = ast.literal_eval(t)
+        except (ValueError, SyntaxError):
+            return None
+        return [str(x).strip() for x in out] if isinstance(out, (list, tuple)) else None
+    return [x.strip() for x in t.split(sep)]
+
+
+def detect_multilabel(labels: pd.Series) -> dict | None:
+    """Several labels in one cell: a list (JSON rows), list-like text, or text joined by , ; or |.
+    Rules (structure only): >= 5% of labelled rows hold several labels, no empty or repeated label in a cell,
+    labels at most 50 characters, and fewer distinct labels than distinct cells (the sets recombine labels)."""
+    s = labels.dropna()
+    if len(s) == 0:
+        return None
+    n_cells = len(pd.unique(s.astype(str)))
+    for fmt, sep in [("list", None)] + [("delimited", c) for c in ML_SEPS]:
+        if fmt == "delimited" and not s.map(lambda v: isinstance(v, str)).all():
+            continue
+        cells = s.map(lambda v: _cell_labels(v, sep))
+        if cells.isna().any():
+            continue
+        if not cells.map(lambda c: len(c) > 0 and all(c) and len(set(c)) == len(c)
+                         and max(len(x) for x in c) <= 50).all():
+            continue
+        if (cells.map(len) > 1).mean() < ML_MIN_SHARE:
+            continue
+        toks = sorted({t for c in cells for t in c})
+        if len(toks) < 2 or len(toks) >= n_cells:
+            continue
+        return {"format": fmt, "sep": sep or _pick_sep(toks), "labels": toks}
+    return None
+
+
+def multilabel_combos(labels: pd.Series, info: dict) -> pd.Series:
+    """Canonical label-set strings for raw cells (NaN stays NaN). Indicator sets are built at read time."""
+    if info["format"] == "indicator":
+        return labels
+    sep_in = info["sep"] if info["format"] == "delimited" else None
+
+    def canon(v):
+        if not isinstance(v, (list, tuple, np.ndarray)) and pd.isna(v):
+            return np.nan
+        c = _cell_labels(v, sep_in)
+        if c is None:  # a plain single label
+            c = [str(v).strip()]
+        return info["sep"].join(sorted(set(c)))
+    return labels.map(canon).astype(object)
+
+
+def multilabel_matrix(classes: list, info: dict) -> tuple[list[str], np.ndarray]:
+    """(single labels, C x L 0/1 matrix): row i marks the labels in label set classes[i]."""
+    labels = list(info["labels"])
+    pos = {t: j for j, t in enumerate(labels)}
+    Z = np.zeros((len(classes), len(labels)), dtype=np.float64)
+    for i, c in enumerate(classes):
+        for t in (str(c).split(info["sep"]) if str(c) else []):
+            if t in pos:
+                Z[i, pos[t]] = 1.0
+    return labels, Z
 
 
 # ----------------------------------------------------------------------------- README rules
@@ -473,32 +595,49 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
     if separate_labels:
         target_name = "label"
         frames = {"train": train_X.rename(columns=rename)}
-        frames["train"][TARGET_COL] = _read_labels(by_split["train"]["y"][0], warnings).to_numpy()
+        frames["train"][TARGET_COL] = _read_labels(by_split["train"]["y"][0], warnings, sources).to_numpy()
         if "val" in by_split and "X" in by_split["val"]:
             v = _read_table(by_split["val"]["X"][0], warnings=warnings).rename(columns=rename)
             if "y" not in by_split["val"]:
                 raise TaskContractError("validation features without validation labels")
-            v[TARGET_COL] = _read_labels(by_split["val"]["y"][0], warnings).to_numpy()
+            v[TARGET_COL] = _read_labels(by_split["val"]["y"][0], warnings, dict(sources)).to_numpy()
             frames["val"] = v
         frames["test"] = _read_table(by_split["test"]["X"][0], warnings=warnings).rename(columns=rename)
     else:
         target_name = _target_from_readme(readme, raw_cols)
         if target_name is None:
             target_name = meta.get("target") if meta.get("target") in raw_cols else None
+        indicator = None
         if target_name is None:  # column present in train but absent from test
             test_cols = _columns_of(by_split["test"]["X"][0])
             missing = [c for c in raw_cols if c not in test_cols] if test_cols else []
             if len(missing) == 1:
                 target_name = missing[0]
-        if target_name is None:
+            elif len(missing) >= 2:  # several 0/1 columns only in train: multilabel indicators (4.6)
+                indicator = indicator_labels(train_X[missing], allow_id=False)
+        if indicator is not None:
+            combos, info = indicator
+            sources["multilabel"] = info
+            target_name = "labels"
+            ind_cols = set(info["columns"])
+            frames = {"train": train_X.drop(columns=list(ind_cols)).assign(**{TARGET_COL: combos.to_numpy()})}
+            if "val" in by_split and "X" in by_split["val"]:
+                v = _read_table(by_split["val"]["X"][0], warnings=warnings)
+                frames["val"] = v.drop(columns=list(ind_cols)).assign(
+                    **{TARGET_COL: indicator_combos(v[info["columns"]], info).to_numpy()})
+            frames["test"] = _read_table(by_split["test"]["X"][0], drop_cols=ind_cols | {TARGET_COL}, warnings=warnings)
+        elif target_name is None:
             hint = [c for c in raw_cols if str(c).lower() in TARGET_NAME_HINTS]
             target_name = hint[0] if hint else raw_cols[-1]
             warnings.append(f"target not stated; guessed {target_name!r}")
-        frames = {"train": train_X.rename(columns={target_name: TARGET_COL})}
-        if "val" in by_split and "X" in by_split["val"]:
-            frames["val"] = _read_table(by_split["val"]["X"][0], warnings=warnings).rename(columns={target_name: TARGET_COL})
-        # the test target column is never read
-        frames["test"] = _read_table(by_split["test"]["X"][0], drop_cols={target_name, TARGET_COL}, warnings=warnings)
+        if indicator is None:
+            frames = {"train": train_X.rename(columns={target_name: TARGET_COL})}
+            if "val" in by_split and "X" in by_split["val"]:
+                frames["val"] = _read_table(by_split["val"]["X"][0], warnings=warnings).rename(
+                    columns={target_name: TARGET_COL})
+            # the test target column is never read
+            frames["test"] = _read_table(by_split["test"]["X"][0], drop_cols={target_name, TARGET_COL},
+                                         warnings=warnings)
 
     sources["layout"] = "tables_separate_labels" if separate_labels else "tables"
     inputs = _inputs_from_readme(readme, [c for c in frames["train"].columns if c != TARGET_COL])
@@ -603,10 +742,22 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
         train, val = _screen_images(train, val, test, img_col, id_col, warnings, sources)
 
     labels = pd.concat([train[TARGET_COL], val[TARGET_COL]] if val is not None else [train[TARGET_COL]])
+    ml = sources.get("multilabel") or detect_multilabel(labels)
+    if ml is not None:  # 4.6: label sets become classes; every family is wrapped one-vs-rest
+        sources["multilabel"] = ml
+        train = train.assign(**{TARGET_COL: multilabel_combos(train[TARGET_COL], ml)})
+        if val is not None:
+            val = val.assign(**{TARGET_COL: multilabel_combos(val[TARGET_COL], ml)})
+        labels = pd.concat([train[TARGET_COL], val[TARGET_COL]] if val is not None else [train[TARGET_COL]])
     classes = sorted(pd.unique(labels).tolist(), key=lambda v: (str(type(v)), v))
+    if ml is not None:
+        warnings.append(f"MULTILABEL target: several labels per row ({ml['format']}, {len(ml['labels'])} labels, "
+                        f"{len(classes)} label sets). The assignment promises single-label tasks; every model is "
+                        "wrapped one-vs-rest and predicts one seen label set per row; the metric is scored on "
+                        "whole label sets")
     if len(classes) < 2:
         raise TaskContractError("fewer than two classes in the labelled data")
-    if len(classes) > max(50, len(train) // 5):
+    if ml is None and len(classes) > max(50, len(train) // 5):
         raise TaskContractError(f"{len(classes)} distinct labels looks like regression, not classification")
     idx = {c: i for i, c in enumerate(classes)}
     train = train.copy()
@@ -631,14 +782,14 @@ def _finish(task_dir, frames, readme, meta, warnings, sources, target_name, feat
         modality = "tabular"
 
     metric = _metric_from_text(readme, meta, warnings)
-    positive = classes[1] if len(classes) == 2 else None
+    positive = classes[1] if len(classes) == 2 and ml is None else None
 
     spec = TaskSpec(
         task_dir=str(task_dir), modality=modality, target=target_name, classes=classes, metric=metric,
         feature_cols=[str(c) for c in feature_cols], text_cols=[str(c) for c in text_cols], image_col=image_col,
         id_col=id_col, has_val=val is not None,
         n_rows={"train": len(train), "val": 0 if val is None else len(val), "test": len(test)},
-        positive_label=positive, readme=readme[:4000], sources=sources, warnings=warnings,
+        positive_label=positive, readme=readme[:4000], sources=sources, warnings=warnings, multilabel=ml,
     )
     validate_contract(spec, train, val, test)
     return LoadedTask(spec=spec, train=train, val=val, test=test)

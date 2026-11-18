@@ -51,8 +51,51 @@ class SeedAveraged:
         return np.mean([m.predict_proba(X) for m in self.models], axis=0)
 
 
+def binary_spec(spec):
+    """The spec one binary one-vs-rest model sees: classes 0/1, no multilabel block."""
+    import dataclasses
+    if dataclasses.is_dataclass(spec):
+        return dataclasses.replace(spec, classes=[0, 1], positive_label=1, multilabel=None)
+    raise TypeError(f"one-vs-rest needs a TaskSpec, got {type(spec).__name__}")
+
+
+class OneVsRest:
+    """Multilabel guard (4.6): one binary copy of the config per single label. The task's classes are label
+    sets (task.detect_multilabel); predict_proba scores each label set seen in training as the product of the
+    per-label probabilities (labels independent), normalised over the sets. A label constant within a fold
+    keeps that constant (no model)."""
+
+    def __init__(self, config: dict, spec):
+        from ..task import multilabel_matrix
+        self.config, self.spec = config, spec
+        self.labels, self.Z = multilabel_matrix(spec.classes, spec.multilabel)
+        self.bspec = binary_spec(spec)
+        build(config, self.bspec)  # validate now: a bad config raises at build time
+
+    def fit(self, X, y):
+        Zy = self.Z[np.asarray(y, dtype=int)]
+        self.models = []
+        for j in range(Zy.shape[1]):
+            yj = Zy[:, j].astype(int)
+            self.models.append(float(yj[0]) if yj.min() == yj.max() else build(self.config, self.bspec).fit(X, yj))
+        return self
+
+    def label_proba(self, X) -> np.ndarray:
+        cols = [np.full(len(X), m) if isinstance(m, float) else m.predict_proba(X)[:, 1] for m in self.models]
+        return np.column_stack(cols)
+
+    def predict_proba(self, X) -> np.ndarray:
+        P = np.clip(self.label_proba(X), 1e-6, 1 - 1e-6)
+        logp = np.log(P) @ self.Z.T + np.log1p(-P) @ (1.0 - self.Z).T
+        logp -= logp.max(axis=1, keepdims=True)
+        e = np.exp(logp)
+        return e / e.sum(axis=1, keepdims=True)
+
+
 def build(config: dict, spec) -> Any:
     fam = config["family"]
+    if getattr(spec, "multilabel", None):  # outermost: every inner wrapper and family sees a binary spec
+        return OneVsRest(config, spec)
     if int(config.get("seed_avg", 1)) > 1:
         return SeedAveraged(config, spec)
     if config.get("generated"):  # one gated generated function (codegen.py, 3.2) around a tabular pipeline

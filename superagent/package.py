@@ -85,6 +85,8 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     _ship_encoders(sol / "model")
     meta = {"target": spec["target"], "classes": spec["classes"], "feature_cols": spec["feature_cols"],
             "id_col": spec["id_col"], "metric": spec["metric"], "exp_id": exp_id}
+    if spec.get("multilabel"):  # 4.6: label sets are written back in the task's own format
+        meta["multilabel"] = spec["multilabel"]
     if spec.get("image_col"):  # fallback label for test images that cannot be decoded
         meta.update(image_col=spec["image_col"], majority_class=_majority_class(run_dir, spec))
     atomic_write_json(sol / "meta.json", meta)

@@ -542,6 +542,7 @@ def verify_report(run_dir: Path) -> tuple[list[str], dict]:
     import pandas as pd
 
     from .package import check_hashes
+    from .predict_core import output_columns
     from .seal import check_manifest, load_sealed_test
 
     run_dir = Path(run_dir).resolve()
@@ -571,7 +572,7 @@ def verify_report(run_dir: Path) -> tuple[list[str], dict]:
             problems.append(f"row count: predictions {len(pred)}, manifest {manifest['test_rows']}, "
                             f"sealed {len(test)}")
         id_col = meta.get("id_col")
-        want_cols = [id_col or "id", meta["target"]]
+        want_cols = output_columns(meta)
         if list(pred.columns) != want_cols:
             problems.append(f"columns {list(pred.columns)} != {want_cols}")
         elif len(pred) == len(test):
@@ -579,7 +580,14 @@ def verify_report(run_dir: Path) -> tuple[list[str], dict]:
             got = pred[want_cols[0]].astype(str).to_numpy()
             if not (got == want_ids.astype(str).to_numpy()).all():
                 problems.append("ID order differs from the sealed test features")
-            bad = set(pred[meta["target"]].astype(str)) - {str(c) for c in meta["classes"]}
+            ml = meta.get("multilabel") or {}
+            if ml.get("format") == "indicator":
+                bad = {str(v) for c in want_cols[1:] for v in pd.unique(pred[c])} - {"0", "1"}
+            elif ml.get("format") == "list":
+                known = set(ml["labels"])
+                bad = {str(c) for c in pred[meta["target"]] if not set(json.loads(c)) <= known}
+            else:
+                bad = set(pred[meta["target"]].astype(str)) - {str(c) for c in meta["classes"]}
             if bad:
                 problems.append(f"unknown labels in predictions: {sorted(bad)[:5]}")
 

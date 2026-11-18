@@ -48,7 +48,30 @@ def predict_frame(solution_dir: Path, test: pd.DataFrame) -> pd.DataFrame:
         labels[bad] = meta["majority_class"]
     id_col = meta.get("id_col")
     ids = test[id_col].to_numpy() if id_col and id_col in test.columns else np.arange(len(test))
-    return pd.DataFrame({id_col or "id": ids, meta["target"]: labels})
+    out = pd.DataFrame({id_col or "id": ids})
+    for col, vals in render_labels(meta, labels).items():
+        out[col] = vals
+    return out
+
+
+def output_columns(meta: dict) -> list[str]:
+    ml = meta.get("multilabel") or {}
+    tail = list(ml["columns"]) if ml.get("format") == "indicator" else [meta["target"]]
+    return [meta.get("id_col") or "id"] + tail
+
+
+def render_labels(meta: dict, labels: np.ndarray) -> dict:
+    """Predicted classes in the task's own label format. Multilabel (4.6): a label set is written back as it
+    was read: 0/1 indicator columns, a JSON list per row, or the labels joined by the task's separator."""
+    ml = meta.get("multilabel")
+    if not ml:
+        return {meta["target"]: labels}
+    sets = [[t for t in str(c).split(ml["sep"]) if t] for c in labels]
+    if ml["format"] == "indicator":
+        return {c: np.array([int(c in s) for s in sets], dtype=int) for c in ml["columns"]}
+    if ml["format"] == "list":
+        return {meta["target"]: np.array([json.dumps(s, ensure_ascii=False) for s in sets], dtype=object)}
+    return {meta["target"]: labels}
 
 
 def unreadable_mask(meta: dict, test: pd.DataFrame) -> np.ndarray:
