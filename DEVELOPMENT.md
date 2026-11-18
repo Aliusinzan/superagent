@@ -765,3 +765,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - User (2026-11-18): task cap 17 -> 18, attempt cap 12 -> 16 (course limit stays RMB 20 per task: margin ¥2; a restart after a full attempt keeps ¥2). `config.yaml` budget, `Caps` defaults + `Caps.from_config` fallbacks in `ledger.py`, prices.yaml comment, spec rows (config, 2.2, reported-run rule), PLAN.md open question + time-budget policy. Governor rule unchanged (max of task / attempt fraction; open question stays).
 - `llm_smoke.py --plan`: deepseek CNY 9.39 = 59% of the attempt cap (no pro->flash switch in the worst case; was 78%), qwen 11.54 = 72% (was 96%, switch no longer forced). Full attempts within the task cap: 1 each.
 - test_watchdog over-cap case: billed row 12.5 -> 16.5 (over the new attempt cap, under the task cap). **Full suite: 361 passed, 1 skipped** (firewall-only test) in 24.0 min.
+- Commit 0e0bc9e pushed to origin and gpu2. No gpu2 nightly (not a gate).
