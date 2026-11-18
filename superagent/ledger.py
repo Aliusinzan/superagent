@@ -5,6 +5,9 @@ restart and repetition of that task. Each attempt also writes `<run_dir>/experim
 
 Money is course-accounted: tokens as reported by the API times the official list price as of
 2026-10-21 (`prices.yaml`, CNY per million tokens, uncached input price, DeepSeek off-peak).
+Calls actually go through a serving platform whose model ids map to those official models
+(`prices.yaml` `platform:`); the platform's own price, when known, is logged per call as
+`platform_cost_cny`, but the caps and the governor use the official price only.
 All sums use `Decimal` and every cost is quantised to nine decimals, stored as a string.
 
 Reserve before you call. `reserve()` prices the worst case (estimated prompt tokens plus
@@ -65,20 +68,80 @@ def dec(x: Any) -> Decimal:
 
 
 @dataclass(frozen=True)
-class Price:
+class Tier:
+    """One input-length tier: applies while prompt tokens <= `max_input_tokens` (None = no bound)."""
+    max_input_tokens: int | None
     input_per_m: Decimal
     output_per_m: Decimal
 
+
+@dataclass(frozen=True)
+class Price:
+    """Official price of one model (the course accounting basis; caps use it).
+
+    `tiers` (ascending) replace the flat rates for vendors that price by prompt length; the
+    tier is chosen by the call's prompt tokens (for a reservation: the upper-bound estimate).
+    `official_id` names the official model this price belongs to (differs from the key when a
+    platform serves it under another name). `platform` is that platform's own price, if known:
+    logged next to the official cost, never used for the caps."""
+    input_per_m: Decimal
+    output_per_m: Decimal
+    tiers: tuple[Tier, ...] = ()
+    official_id: str | None = None
+    platform: "Price | None" = None
+
+    def rates(self, prompt_tokens: int) -> tuple[Decimal, Decimal]:
+        for t in self.tiers:
+            if t.max_input_tokens is None or prompt_tokens <= t.max_input_tokens:
+                return t.input_per_m, t.output_per_m
+        if self.tiers:  # above the last bounded tier: the last tier's rates
+            return self.tiers[-1].input_per_m, self.tiers[-1].output_per_m
+        return self.input_per_m, self.output_per_m
+
     def cost(self, prompt_tokens: int, completion_tokens: int) -> Decimal:
-        return q9((Decimal(int(prompt_tokens)) * self.input_per_m
-                   + Decimal(int(completion_tokens)) * self.output_per_m) / MILLION)
+        i, o = self.rates(int(prompt_tokens))
+        return q9((Decimal(int(prompt_tokens)) * i + Decimal(int(completion_tokens)) * o) / MILLION)
+
+
+def _price_entry(p: dict, name: str) -> Price:
+    tiers = tuple(Tier(None if t.get("max_input_tokens") is None else int(t["max_input_tokens"]),
+                       dec(t["input_per_m"]), dec(t["output_per_m"]))
+                  for t in (p.get("tiers") or []))
+    bounds = [t.max_input_tokens for t in tiers]
+    if any(b is None for b in bounds[:-1]) or bounds[:-1] != sorted(bounds[:-1]):
+        raise ValueError(f"{name}: tiers must ascend, only the last may be unbounded")
+    if tiers:
+        return Price(tiers[0].input_per_m, tiers[0].output_per_m, tiers)
+    return Price(dec(p["input_per_m"]), dec(p["output_per_m"]))
 
 
 def load_prices(path: Path) -> dict[str, Price]:
+    """Model id (as sent to the API) -> official price.
+
+    `official:` holds each official model (vendor list price as of `as_of`; release date must be
+    on or before it). `platform:` maps a model id the serving platform expects to the official
+    model it serves (`official:`), with that platform's own price where known. Every official id
+    is callable by its own name too. `models:` (flat, older format) is still read."""
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    as_of = raw.get("as_of")
     out: dict[str, Price] = {}
     for name, p in (raw.get("models") or {}).items():
         out[str(name)] = Price(dec(p["input_per_m"]), dec(p["output_per_m"]))
+    for name, p in (raw.get("official") or {}).items():
+        rel = p.get("release_date")
+        if as_of is not None and rel is not None and str(rel) > str(as_of):
+            raise ValueError(f"{name}: released {rel}, after the price date {as_of}")
+        base = _price_entry(p, str(name))
+        out[str(name)] = Price(base.input_per_m, base.output_per_m, base.tiers, str(name))
+    for name, p in (raw.get("platform") or {}).items():
+        off = str(p.get("official") or "")
+        if off not in out:
+            raise ValueError(f"platform model {name}: official model {off!r} has no price")
+        plat = None
+        if p.get("input_per_m") is not None or p.get("tiers"):
+            plat = _price_entry(p, f"platform {name}")
+        o = out[off]
+        out[str(name)] = Price(o.input_per_m, o.output_per_m, o.tiers, o.official_id or off, plat)
     return out
 
 
@@ -214,6 +277,12 @@ class Ledger:
             cost = r.reserved if ok else ZERO
         else:
             cost = price.cost(prompt_tokens, completion_tokens)
+        rate_in, rate_out = price.rates(int(prompt_tokens or 0))
+        extra: dict[str, Any] = {}
+        if price.official_id and price.official_id != r.model:
+            extra["official_model"] = price.official_id
+        if price.platform is not None and not usage_missing:
+            extra["platform_cost_cny"] = fmt(price.platform.cost(prompt_tokens, completion_tokens))
         with self._lock:
             self._open.pop(r.call_id, None)
             self._task += cost
@@ -223,10 +292,10 @@ class Ledger:
                 "status": "ok" if ok else "failed", "role": role, "model": r.model,
                 "purpose": purpose, "prompt_tokens": prompt_tokens,
                 "completion_tokens": completion_tokens, "usage_missing": usage_missing,
-                "price_in_per_m": str(price.input_per_m), "price_out_per_m": str(price.output_per_m),
+                "price_in_per_m": str(rate_in), "price_out_per_m": str(rate_out),
                 "cost_cny": fmt(cost), "cum_task_cny": fmt(self._task),
                 "cum_attempt_cny": fmt(self._att), "cache_key": cache_key,
-                "request_id": request_id, "latency_s": latency_s, "error": error,
+                "request_id": request_id, "latency_s": latency_s, "error": error, **extra,
             })
         return cost
 

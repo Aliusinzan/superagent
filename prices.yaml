@@ -3,15 +3,82 @@
 # DeepSeek: the official off-peak price may be used regardless of call time. Quantized/local models: price of the
 # corresponding original model. No cache discounts, promotions or free credits (always the uncached input price).
 # Usage is spot-checked: record every call.
-# STATUS: NOT YET FILLED. Needs the exact model identifiers the HKUST(GZ) platform exposes,
-# then each price is copied from the vendor's official pricing page with its URL.
+#
+# Two sections:
+#   official:  the course accounting basis. The ¥17 task / ¥12 attempt caps and the governor use ONLY these.
+#   platform:  model ids the HKUST(GZ) API platform expects -> the official model each one serves. The platform's
+#              own price (optional) is logged per call as `platform_cost_cny`, never capped.
+# Official ids are callable by their own name too, so `platform:` is only needed where the platform renames a model.
+#
+# Price check (2026-11-18): the official pages show today's prices. DeepSeek's change log has no price change after
+# 2026-09-10 (10-17 entry: "API 调用方式与价格保持不变"; 11-13: no price change). Alibaba's release log and pricing page
+# carry no dated price change for these models. Not yet cross-checked against an archived copy of 2026-10-21.
+# Qwen tier bounds: written as 32000 (not 32768) on purpose, so a prompt near the bound is charged the higher tier.
 as_of: 2026-10-21
 currency: CNY
-models: {}
-#  <model-id>:
-#    vendor: deepseek | qwen
-#    release_date: YYYY-MM-DD        # must be on or before 2026-10-21
-#    input_per_m: 0.0             # uncached; DeepSeek: off-peak tier
-#    output_per_m: 0.0
-#    source_url: https://...
-#    checked_on: YYYY-MM-DD
+
+official:
+  # ---- DeepSeek (https://api-docs.deepseek.com/zh-cn/quick_start/pricing; off-peak = half of peak, since 2026-08-17)
+  deepseek-v4-pro:
+    vendor: deepseek
+    release_date: 2026-08-13
+    input_per_m: 4.5          # off-peak, cache miss (peak 9.0)
+    output_per_m: 13.5        # off-peak (peak 27.0)
+    source_url: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+    checked_on: 2026-11-18
+  deepseek-flash:
+    vendor: deepseek
+    release_date: 2026-10-17  # alias; serves DeepSeek-V4.1-Flash-1017 (V4.1-Flash 2026-09-10). Floating: re-check it still points to a model released by 2026-10-21 before every evidence run
+    input_per_m: 1.0          # off-peak, cache miss (peak 2.0)
+    output_per_m: 4.0         # off-peak (peak 8.0)
+    source_url: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+    checked_on: 2026-11-18
+
+  # ---- Qwen, Alibaba Bailian, mainland China (Beijing) region (https://help.aliyun.com/zh/model-studio/model-pricing)
+  qwen3.8-max-0902:           # pinned snapshot (alias qwen3.8-max-2026-09-02)
+    vendor: qwen
+    release_date: 2026-09-02
+    input_per_m: 12           # 0-1M tokens, thinking and non-thinking the same
+    output_per_m: 36
+    source_url: https://help.aliyun.com/zh/model-studio/model-pricing
+    checked_on: 2026-11-18
+  qwen3.8-max:                # alias, released 2026-08-02
+    vendor: qwen
+    release_date: 2026-08-02
+    input_per_m: 12
+    output_per_m: 36
+    source_url: https://help.aliyun.com/zh/model-studio/model-pricing
+    checked_on: 2026-11-18
+  qwen3.8-flash:              # no pinned snapshot listed
+    vendor: qwen
+    release_date: 2026-08-26
+    input_per_m: 0.8          # 0-1M tokens
+    output_per_m: 2.7
+    source_url: https://help.aliyun.com/zh/model-studio/model-pricing
+    checked_on: 2026-11-18
+  qwen3.7-flash-2026-07-15:   # pinned snapshot (listed 2026-07-21)
+    vendor: qwen
+    release_date: 2026-07-21
+    tiers:
+      - {max_input_tokens: 32000, input_per_m: 0.2, output_per_m: 0.8}
+      - {max_input_tokens: 256000, input_per_m: 0.6, output_per_m: 2.4}
+      - {max_input_tokens: null, input_per_m: 1.2, output_per_m: 4.8}
+    source_url: https://help.aliyun.com/zh/model-studio/model-pricing
+    checked_on: 2026-11-18
+  qwen3.7-flash:              # alias of the snapshot above
+    vendor: qwen
+    release_date: 2026-07-21
+    tiers:
+      - {max_input_tokens: 32000, input_per_m: 0.2, output_per_m: 0.8}
+      - {max_input_tokens: 256000, input_per_m: 0.6, output_per_m: 2.4}
+      - {max_input_tokens: null, input_per_m: 1.2, output_per_m: 4.8}
+    source_url: https://help.aliyun.com/zh/model-studio/model-pricing
+    checked_on: 2026-11-18
+  # Not listed: qwen4-max (released 2026-11-16, after the price date); qwen3.7-plus (page shows a 限时8折 promotional price).
+
+platform: {}
+# Fill from `python scripts/llm_smoke.py --list-models` on the HKUST(GZ) platform, e.g.:
+#  <platform-model-id>:
+#    official: deepseek-v4-pro      # must be a key of `official:`
+#    input_per_m: null              # platform's own price if published (logged only); or `tiers:` as above
+#    output_per_m: null

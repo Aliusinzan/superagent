@@ -43,6 +43,16 @@ class Stub:
             def log_message(self, *a):
                 pass
 
+            def do_GET(self):  # GET /v1/models
+                data = json.dumps({"object": "list", "data": [
+                    {"id": m, "object": "model", "created": 0, "owned_by": "stub"}
+                    for m in ("test-pro", "test-flash", "other")]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stub.requests.append(body)
@@ -363,8 +373,100 @@ def test_cache_key_and_provenance(tmp_path, prices, stub):
     assert k != cache_key("pro", "test-flash", MSG) != cache_key("flash", "test-pro", MSG)
     rec = json.loads((tmp_path / "task_ledger" / "cache" / f"{k}.json").read_text(encoding="utf-8"))
     assert rec["attempt"] == "a1" and rec["purpose"] == "schema" and rec["request_id"] == "req-1"
-    assert rec["usage"] == {"prompt_tokens": 100, "completion_tokens": 20}
+    assert rec["usage"] == {"prompt_tokens": 100, "completion_tokens": 20, "reasoning_tokens": None}
+    assert rec["finish_reason"] == "stop"
 
 
-def test_real_prices_file_parses():
-    load_prices(REPO / "prices.yaml")  # empty until the models are chosen; must still load
+def test_real_prices_file_prices_every_profile_model():
+    """Every model of every config profile has an official price dated on or before as_of."""
+    import yaml
+    prices = load_prices(REPO / "prices.yaml")
+    cfg = yaml.safe_load((REPO / "config.yaml").read_text(encoding="utf-8"))
+    profiles = cfg["llm"]["profiles"]
+    assert {"deepseek", "qwen"} <= set(profiles)
+    for name, pair in profiles.items():
+        for role in ("pro", "flash"):
+            assert pair[role] in prices, (name, role)
+            assert prices[pair[role]].official_id == pair[role]
+
+
+TIERED_YAML = """
+as_of: 2026-10-21
+official:
+  off-tiered:
+    release_date: 2026-07-21
+    tiers:
+      - {max_input_tokens: 32000, input_per_m: 0.2, output_per_m: 0.8}
+      - {max_input_tokens: 256000, input_per_m: 0.6, output_per_m: 2.4}
+      - {max_input_tokens: null, input_per_m: 1.2, output_per_m: 4.8}
+  off-flat: {release_date: 2026-08-13, input_per_m: 4.5, output_per_m: 13.5}
+platform:
+  plat/flat: {official: off-flat, input_per_m: 1, output_per_m: 2}
+  plat/tiered: {official: off-tiered}
+"""
+
+
+def test_tiered_and_platform_prices(tmp_path):
+    p = tmp_path / "p.yaml"
+    p.write_text(TIERED_YAML, encoding="utf-8")
+    pr = load_prices(p)
+    t = pr["off-tiered"]
+    assert t.cost(32000, 1000) == Decimal("0.007200000")          # lowest tier at the bound
+    assert t.cost(32001, 1000) == Decimal("0.021600600")          # next tier above it
+    assert t.cost(300000, 0) == Decimal("0.360000000")            # unbounded last tier
+    # platform ids carry the official price (caps) and their own price (logged only)
+    assert pr["plat/flat"].cost(1000, 1000) == pr["off-flat"].cost(1000, 1000)
+    assert pr["plat/flat"].official_id == "off-flat" and pr["plat/flat"].platform.cost(10**6, 0) == 1
+    assert pr["plat/tiered"].platform is None and pr["plat/tiered"].tiers == t.tiers
+
+
+def test_price_file_rejects_late_release_and_unknown_official(tmp_path):
+    p = tmp_path / "p.yaml"
+    p.write_text("as_of: 2026-10-21\nofficial:\n  late: {release_date: 2026-11-16, input_per_m: 1, output_per_m: 1}\n",
+                 encoding="utf-8")
+    with pytest.raises(ValueError, match="after the price date"):
+        load_prices(p)
+    p.write_text("official: {}\nplatform:\n  x: {official: nope}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="has no price"):
+        load_prices(p)
+
+
+def test_platform_call_charged_at_official_price_with_platform_cost_logged(tmp_path, stub):
+    p = tmp_path / "p.yaml"
+    p.write_text(TIERED_YAML, encoding="utf-8")
+    pr = load_prices(p)
+    led = Ledger(tmp_path / "l", "a1", pr, Caps())
+    cli = LLMClient(led, tmp_path / "l" / "cache", {"pro": "plat/flat", "flash": "plat/tiered"},
+                    base_url=stub.url, api_key="k", backoff_s=0.0)
+    stub.default = (200, '{"ok": true}', {"prompt_tokens": 1000, "completion_tokens": 1000})
+    r = cli.chat("pro", MSG)
+    assert r.finish_reason == "stop" and r.usage["prompt_tokens"] == 1000
+    row = [x for x in read_jsonl(led.path) if x["status"] == "ok"][0]
+    assert row["cost_cny"] == "0.018000000"           # official: 4.5 + 13.5 per M
+    assert row["platform_cost_cny"] == "0.003000000"  # platform: 1 + 2 per M, logged only
+    assert row["official_model"] == "off-flat"
+    assert led.spent()[0] == Decimal("0.018")
+
+
+def test_models_from_config_profiles_and_env(monkeypatch):
+    from superagent.llm import models_from_config
+    monkeypatch.delenv("SA_LLM_PROFILE", raising=False)
+    cfg = {"llm": {"profile": "a", "profiles": {"a": {"pro": "pa", "flash": "fa"}, "b": {"pro": "pb", "flash": "fb"}},
+                   "models": {"pro": None, "flash": None}}}
+    assert models_from_config(cfg) == {"pro": "pa", "flash": "fa"}
+    monkeypatch.setenv("SA_LLM_PROFILE", "b")
+    assert models_from_config(cfg) == {"pro": "pb", "flash": "fb"}
+    cfg["llm"]["models"] = {"pro": "x", "flash": "y"}          # explicit pair wins
+    assert models_from_config(cfg) == {"pro": "x", "flash": "y"}
+    cfg["llm"]["models"] = {}
+    monkeypatch.setenv("SA_LLM_PROFILE", "zz")
+    with pytest.raises(ValueError, match="not in config.yaml"):
+        models_from_config(cfg)
+    monkeypatch.delenv("SA_LLM_PROFILE")
+    assert models_from_config({"llm": {"profile": None}}) == {"pro": None, "flash": None}
+
+
+def test_list_models_is_free(tmp_path, prices, stub):
+    led, cli = make(tmp_path, prices, stub)
+    assert cli.list_models() == ["other", "test-flash", "test-pro"]
+    assert not led.path.exists() or read_jsonl(led.path) == []

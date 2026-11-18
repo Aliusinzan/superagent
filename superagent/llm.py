@@ -63,6 +63,37 @@ def _error_usage(exc: Exception) -> dict:
     return usage if isinstance(usage, dict) else {}
 
 
+PROFILE_ENV = "SA_LLM_PROFILE"
+
+
+def models_from_config(cfg: dict) -> dict[str, str | None]:
+    """{"pro", "flash"} model ids from `config.yaml` `llm`.
+
+    Explicit `llm.models` (both set) wins; otherwise the profile named by env `SA_LLM_PROFILE`,
+    else `llm.profile`, is looked up in `llm.profiles`. An unknown profile name raises."""
+    llm = cfg.get("llm") or {}
+    explicit = llm.get("models") or {}
+    if explicit.get("pro") and explicit.get("flash"):
+        return {"pro": explicit["pro"], "flash": explicit["flash"]}
+    name = os.environ.get(PROFILE_ENV) or llm.get("profile")
+    if not name:
+        return {"pro": None, "flash": None}
+    profiles = llm.get("profiles") or {}
+    if name not in profiles:
+        raise ValueError(f"LLM profile {name!r} not in config.yaml llm.profiles {sorted(profiles)}")
+    p = profiles[name] or {}
+    return {"pro": p.get("pro"), "flash": p.get("flash")}
+
+
+def _usage_dict(u: Any) -> dict:
+    if u is None:
+        return {}
+    det = getattr(u, "completion_tokens_details", None)
+    return {"prompt_tokens": getattr(u, "prompt_tokens", None),
+            "completion_tokens": getattr(u, "completion_tokens", None),
+            "reasoning_tokens": getattr(det, "reasoning_tokens", None) if det is not None else None}
+
+
 def extract_json(text: str) -> Any:
     """Parse a JSON reply, tolerating a ```json fence or prose around one object/array."""
     t = text.strip()
@@ -88,6 +119,8 @@ class LLMResult:
     role: str | None = None
     replay: bool = False
     skipped: bool = False
+    finish_reason: str | None = None      # "length" = cut at max_tokens (thinking models eat it)
+    usage: dict | None = None             # prompt / completion / reasoning tokens of the last call
     error: str | None = None
     call_ids: list[str] = field(default_factory=list)
 
@@ -116,7 +149,7 @@ class LLMClient:
     @classmethod
     def from_config(cls, cfg: dict, ledger: Ledger, cache_dir: Path, **kw) -> "LLMClient":
         llm = cfg.get("llm", {})
-        return cls(ledger, cache_dir, llm.get("models") or {},
+        return cls(ledger, cache_dir, models_from_config(cfg),
                    base_url_env=llm.get("base_url_env", "SA_LLM_BASE_URL"),
                    api_key_env=llm.get("api_key_env", "SA_LLM_API_KEY"), **kw)
 
@@ -174,6 +207,7 @@ class LLMClient:
             self.ledger.log_replay(role=role, model=model, purpose=purpose, cache_key=key,
                                    replay_of=rec.get("call_id"))
             res.replay, res.model = True, model
+            res.finish_reason, res.usage = rec.get("finish_reason"), rec.get("usage")
             return rec["text"]
 
         if purpose == "planner" and not self.ledger.planner_allowed():
@@ -209,6 +243,8 @@ class LLMClient:
                 continue
             u = getattr(resp, "usage", None)
             text = resp.choices[0].message.content or ""
+            finish = getattr(resp.choices[0], "finish_reason", None)
+            usage = _usage_dict(u)
             self.ledger.settle(r, ok=True, prompt_tokens=getattr(u, "prompt_tokens", None),
                                completion_tokens=getattr(u, "completion_tokens", None),
                                role=role, purpose=purpose, cache_key=key,
@@ -218,14 +254,17 @@ class LLMClient:
                 "key": key, "role": role, "model": model, "messages": messages, "text": text,
                 "call_id": r.call_id, "attempt": self.ledger.attempt, "purpose": purpose,
                 "request_id": getattr(resp, "id", None), "created": time.time(),
-                "usage": {"prompt_tokens": getattr(u, "prompt_tokens", None),
-                          "completion_tokens": getattr(u, "completion_tokens", None)},
+                "usage": usage, "finish_reason": finish,
             })
-            res.model = model
+            res.model, res.finish_reason, res.usage = model, finish, usage
             return text
         raise LLMError(f"{type(last).__name__}: {last}", transient=self._retryable(last)) from last
 
     # ---- public -------------------------------------------------------------------------
+    def list_models(self) -> list[str]:
+        """Model ids the serving endpoint offers (GET /models). Free: no tokens, no ledger line."""
+        return sorted(m.id for m in self._http().models.list())
+
     def chat(self, role: str, messages: list[dict], *, max_tokens: int = 1024,
              temperature: float = 0.0, purpose: str = "other",
              schema: type[BaseModel] | None = None) -> LLMResult:

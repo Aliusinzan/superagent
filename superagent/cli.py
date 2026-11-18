@@ -75,11 +75,14 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     import os
 
     from .ledger import Caps, Ledger, load_prices
-    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient
+    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, models_from_config
     from .menu import ROOT
 
     llm = cfg.get("llm") or {}
-    models = llm.get("models") or {}
+    try:
+        models = models_from_config(cfg)
+    except ValueError as exc:
+        return None, str(exc)
     if not models.get("pro") or not models.get("flash"):
         return None, "no pro/flash models in config.yaml"
     prices = load_prices(ROOT / "prices.yaml")
