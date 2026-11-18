@@ -103,7 +103,7 @@ def client_for(cfg: dict, prices: dict, models: dict, tag: str) -> LLMClient:
     d = ROOT / "runs" / "llm_smoke" / tag
     led = Ledger(d / "ledger", "smoke", prices, Caps.from_config(cfg), run_dir=d)
     llm = cfg.get("llm") or {}
-    kw = {k: llm[k] for k in ("base_url_env", "api_key_env") if llm.get(k)}
+    kw = {k: llm[k] for k in ("base_url_env", "api_key_env", "extra_body") if llm.get(k)}
     return LLMClient(led, d / "ledger" / "cache", models, **kw)
 
 

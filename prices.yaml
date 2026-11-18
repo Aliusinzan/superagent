@@ -77,8 +77,14 @@ official:
     checked_on: 2026-11-18
   # Not listed: qwen4-max (released 2026-11-16, after the price date); qwen3.7-plus (page shows a 限时8折 promotional price).
 
-platform: {}
-# Fill from `python scripts/llm_smoke.py --list-models` on the HKUST(GZ) platform, e.g.:
+platform:
+  # HKUST(GZ) AIGC platform (https://aigc-api.hkust-gz.edu.cn/api/v2), ids from GET /models on 2026-11-18.
+  # Platform's own price not published: caps use the official price only.
+  DeepSeek-V4-Pro:
+    official: deepseek-v4-pro
+  DeepSeek-V4.1-Flash:              # pinned V4.1-Flash, the model the official `deepseek-flash` alias serves
+    official: deepseek-flash
+# Format, from `python scripts/llm_smoke.py --list-models`:
 #  <platform-model-id>:
 #    official: deepseek-v4-pro      # must be a key of `official:`
 #    input_per_m: null              # platform's own price if published (logged only); or `tiers:` as above

@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from superagent.ledger import (BudgetExceeded, Caps, fmt, Ledger, PlannerStopped, Price,
                                UnpricedModel, ledger_total, load_prices)
-from superagent.llm import LLMClient, LLMError, cache_key, extract_json
+from superagent.llm import LLMClient, LLMError, cache_key, extract_json, strip_think
 from superagent.state import read_jsonl
 
 REPO = Path(__file__).resolve().parents[1]
@@ -268,6 +268,30 @@ def test_retries_with_backoff_then_success(tmp_path, prices, stub):
     assert all(x["cost_cny"] == "0.000000000" and "503" in failed[0]["error"] for x in failed)
 
 
+def test_platform_extras_extra_body_think_strip_and_425(tmp_path, prices, stub):
+    """extra_body reaches the request body; a 425 is retried; <think> blocks never reach callers or the cache."""
+    stub.script = [(425, None, None), (200, '<think>\nlong musing\n</think>\n{"family": "gbm", "reason": "r"}', None)]
+    led, cli = make(tmp_path, prices, stub,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+    r = cli.chat("pro", MSG, schema=Plan)
+    assert len(stub.requests) == 2 and r.parsed.family == "gbm" and r.text.startswith("{")
+    assert all(b["chat_template_kwargs"] == {"enable_thinking": False} for b in stub.requests)
+    rec = json.loads(next((tmp_path / "task_ledger" / "cache").glob("*.json")).read_text(encoding="utf-8"))
+    assert "<think>" not in rec["text"]
+    assert strip_think("<think>cut off at max_tokens") == "" and strip_think("plain") == "plain"
+
+
+def test_config_extra_body_and_platform_profile():
+    """config.yaml sends the platform's thinking switch; the deepseek profile uses platform ids priced officially."""
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    cfg = yaml.safe_load((root / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["llm"]["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+    pr = load_prices(root / "prices.yaml")
+    ds = cfg["llm"]["profiles"]["deepseek"]
+    assert pr[ds["pro"]].official_id == "deepseek-v4-pro" and pr[ds["flash"]].official_id == "deepseek-flash"
+
+
 def test_non_retryable_error_and_exhausted_retries(tmp_path, prices, stub):
     stub.script = [(400, None, None)]
     led, cli = make(tmp_path, prices, stub)
@@ -387,7 +411,8 @@ def test_real_prices_file_prices_every_profile_model():
     for name, pair in profiles.items():
         for role in ("pro", "flash"):
             assert pair[role] in prices, (name, role)
-            assert prices[pair[role]].official_id == pair[role]
+            off = prices[pair[role]].official_id  # a platform id maps to an official one
+            assert off in prices and prices[off].official_id == off, (name, role)
 
 
 TIERED_YAML = """

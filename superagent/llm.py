@@ -14,6 +14,9 @@ Nothing else may import `openai` or send HTTP requests to a model API (a test gr
 - Retries with exponential back-off on connection errors, timeouts, 429 and 5xx; every failed
   attempt is a ledger line. Each attempt reserves its worst case first (`BudgetExceeded`
   is raised before the request is sent).
+- Platform extras: `config.yaml` `llm.extra_body` is sent with every request (the HKUST(GZ)
+  platform takes `chat_template_kwargs: {enable_thinking: false}` to switch reasoning off on
+  thinking models); any `<think>...</think>` left in a reply is stripped before caching.
 - JSON-only output: with a Pydantic `schema`, the reply is parsed and validated; on failure one
   cheap retry on the flash model carries the validation error; if that fails too the result
   is `skipped=True` (the caller moves on).
@@ -35,7 +38,13 @@ from pydantic import BaseModel, ValidationError
 from .ledger import Ledger, PlannerStopped, estimate_prompt_tokens
 from .state import atomic_write_json
 
-RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
+RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+_THINK_RE = re.compile(r"<think>.*?(?:</think>|\Z)", flags=re.S)
+
+
+def strip_think(text: str) -> str:
+    """Remove reasoning blocks a thinking model left in its reply (an unclosed one runs to the end)."""
+    return _THINK_RE.sub("", text).strip() if "<think>" in text else text
 BASE_URL_ENV = "SA_LLM_BASE_URL"   # default names; config.yaml `llm` may rename them
 API_KEY_ENV = "SA_LLM_API_KEY"
 
@@ -130,7 +139,7 @@ class LLMClient:
                  base_url: str | None = None, api_key: str | None = None,
                  base_url_env: str = "SA_LLM_BASE_URL", api_key_env: str = "SA_LLM_API_KEY",
                  max_retries: int = 3, backoff_s: float = 1.0, timeout_s: float = 120.0,
-                 json_mode: bool = True):
+                 json_mode: bool = True, extra_body: dict | None = None):
         if not models.get("pro") or not models.get("flash"):
             raise ValueError("models must name both a 'pro' and a 'flash' model")
         self.ledger = ledger
@@ -143,6 +152,7 @@ class LLMClient:
         self.backoff_s = float(backoff_s)
         self.timeout_s = float(timeout_s)
         self.json_mode = json_mode
+        self.extra_body = dict(extra_body) if extra_body else None
         self._client = None
         self.requests_sent = 0
 
@@ -151,7 +161,8 @@ class LLMClient:
         llm = cfg.get("llm", {})
         return cls(ledger, cache_dir, models_from_config(cfg),
                    base_url_env=llm.get("base_url_env", "SA_LLM_BASE_URL"),
-                   api_key_env=llm.get("api_key_env", "SA_LLM_API_KEY"), **kw)
+                   api_key_env=llm.get("api_key_env", "SA_LLM_API_KEY"),
+                   **{"extra_body": llm.get("extra_body"), **kw})
 
     # ---- transport ----------------------------------------------------------------------
     def _http(self):
@@ -218,6 +229,8 @@ class LLMClient:
                                       temperature=temperature)
         if json_out and self.json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        if self.extra_body:
+            kwargs["extra_body"] = self.extra_body
 
         http = self._http()  # missing key/URL raises here, before any reservation
         last: Exception | None = None
@@ -242,7 +255,7 @@ class LLMClient:
                 time.sleep(self.backoff_s * (2 ** attempt) * (1 + 0.25 * random.random()))
                 continue
             u = getattr(resp, "usage", None)
-            text = resp.choices[0].message.content or ""
+            text = strip_think(resp.choices[0].message.content or "")
             finish = getattr(resp.choices[0], "finish_reason", None)
             usage = _usage_dict(u)
             self.ledger.settle(r, ok=True, prompt_tokens=getattr(u, "prompt_tokens", None),

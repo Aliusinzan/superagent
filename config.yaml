@@ -48,10 +48,13 @@ loader:
 llm:
   api_key_env: SA_LLM_API_KEY
   base_url_env: SA_LLM_BASE_URL
-  outage_retry_min: 5        # API outage (retries exhausted on 5xx/timeouts): ladder meanwhile, planner retried after this
+  extra_body:                # sent with every request (HKUST(GZ) platform: reasoning off; replies cut at max_tokens otherwise)
+    chat_template_kwargs: {enable_thinking: false}
+  outage_retry_min: 5       # API outage (retries exhausted on 5xx/timeouts): ladder meanwhile, planner retried after this
   profile: null              # which pair serves pro/flash; env SA_LLM_PROFILE overrides. Unset until both are tested (user, 2026-11-18)
-  profiles:                  # official model ids (prices.yaml `official:`); swap for platform ids once prices.yaml `platform:` maps them
-    deepseek: {pro: deepseek-v4-pro, flash: deepseek-flash}
+  profiles:                  # platform ids (prices.yaml `platform:` maps them to official prices) or official ids
+    deepseek: {pro: DeepSeek-V4-Pro, flash: DeepSeek-V4.1-Flash}   # HKUST(GZ) platform ids (GET /models, 2026-11-18)
+    # qwen: the platform serves none of these ids (only Qwen3.8-27B and a bare `Qwen` alias, 2026-11-18); kept for pricing only
     qwen: {pro: qwen3.8-max-0902, flash: qwen3.7-flash-2026-07-15}
   models:                    # explicit pair; overrides the profile when both are set
     flash: null
