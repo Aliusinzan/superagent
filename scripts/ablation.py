@@ -39,7 +39,9 @@ ARMS = {  # arm name -> (ablation arm id in spec 5.3, strategy)
 
 def no_llm_env() -> dict:
     env = dict(os.environ)
-    for k in ("SA_LLM_BASE_URL", "SA_LLM_API_KEY", "SA_LLM_API_KEY_FILE"):  # an empty key-file path: no key file
+    sys.path.insert(0, str(ROOT))
+    from superagent.llm import API_KEY_ENV, BASE_URL_ENV, KEY_FILE_ENV  # the names live in llm.py only
+    for k in (BASE_URL_ENV, API_KEY_ENV, KEY_FILE_ENV):  # an empty key-file path: no key file
         env[k] = ""
     env["PYTHONIOENCODING"] = "utf-8"
     return env
