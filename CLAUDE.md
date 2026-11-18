@@ -6,6 +6,7 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 - Read the "Current status" section at the top of `PLAN.md`, and only the **last ~60 lines** of `DEVELOPMENT.md` (`tail -60`). Never read the whole log.
 - Read only the code files the next module touches. The full spec in `docs/` is for looking up one module's row, not for reading end to end.
 - One or two modules per session. When they are committed, update "Current status" in `PLAN.md`, commit, and tell the user to start a fresh session.
+- **Long runs (user rule, 2026-11-18):** whenever a long run is started (gpu2 job, Colab, a real-task or paid run, a big copy; anything that outlasts the session's useful work), commit and push (`origin` and `gpu2`) first, then end the session and tell the user when to start the next one: an estimated finish time (clock time, with the basis for the estimate) and what the next session checks first. Record the same in `PLAN.md` "Current status".
 - **Stop only at module boundaries.** Never end a session mid-module. If the session is getting long, finish and commit the current module first, then stop. Do not start a new module that cannot be finished in the same session.
 
 ## Always
