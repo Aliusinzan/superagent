@@ -8,6 +8,8 @@
                    environment variables named in config.yaml `llm`); when the LLM is unavailable or fails, the no-LLM default ladder takes over
           ladder   the default ladder only (no LLM calls)
           random   menu configs sampled uniformly (ablation arm 4.1, no LLM calls; random_policy.py)
+          portfolio  six fixed pipelines per route screened on a subsample, top three on all rows, then a stack
+                   (ablation arm 4.4, no LLM calls; portfolio.py, portfolio.yaml)
           floor    no search
         select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
         The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
@@ -57,7 +59,7 @@ def _log(msg: str) -> None:
 
 # ----------------------------------------------------------------------------- run
 
-STRATEGIES = ("hybrid+", "ladder", "random", "floor")
+STRATEGIES = ("hybrid+", "ladder", "random", "portfolio", "floor")
 
 
 def load_config() -> dict:
@@ -109,7 +111,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
-                 "random": None, "diagnostics": diagnostics}
+                 "random": None, "portfolio": None, "diagnostics": diagnostics}
     if strategy == "floor":
         return out
 
@@ -131,6 +133,20 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["incumbent"] = s["incumbent"]
         except Exception as e:  # noqa: BLE001 - the floor still ships
             out["random"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+        return out
+
+    if strategy == "portfolio":
+        from .portfolio import Portfolio
+        try:
+            seed = int((cfg.get("seeds") or [42])[0])
+            s = Portfolio(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min, t_start=t_start,
+                          timeout_s=timeout_s, seed=seed).run()
+            out["portfolio"] = {**brief(s), "kept": s.get("kept"), "halving": s.get("halving"),
+                                "screens": [{k: x.get(k) for k in ("name", "role", "status", "mean", "se")}
+                                            for x in s.get("screens") or []]}
+            out["incumbent"] = s["incumbent"]
+        except Exception as e:  # noqa: BLE001 - the floor still ships
+            out["portfolio"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
         return out
 
     def ladder() -> None:

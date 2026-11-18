@@ -1,0 +1,53 @@
+# Portfolio mode (module 4.4, ablation arm 8): six fixed pipelines per route.
+#
+# The route is the floor's family (chosen from data structure and modality by evaluate.route_floor, never from
+# task identity). Each entry: `name`, `role` (linear | tree | neural) and a raw menu `config`; every config still
+# passes menu.admit, so an entry the task's data or the hardware cannot take is skipped (and logged).
+# In pairwise configs the strings "$a" / "$b" are replaced by the floor's pair of parallel columns.
+# The prune step keeps the best screened entry of each role first (one linear, one tree, one neural where
+# possible), then fills up to `keep` by screen score.
+
+keep: 3
+screen:
+  folds: 3            # first three folds of the run's fold plan, on the subsample
+  frac: 0.25          # share of the training rows screened
+  frac_steep: 0.5     # used instead when the floor's learning curve is steep
+  steep_gain: 0.01    # floor's validation gain from 50% to 100% of the rows at or above this = steep
+  min_rows: 1500      # the subsample never has fewer rows than this (or all rows)
+
+routes:
+  gbdt:
+    - {name: linear_onehot, role: linear, config: {family: linear, encoding: onehot, C: 1.0}}
+    - {name: linear_quantile, role: linear, config: {family: linear, encoding: onehot, scaling: quantile, C: 0.1}}
+    - {name: lgbm_native, role: tree, config: {family: gbdt, encoding: native, n_estimators: 1000, learning_rate: 0.03, colsample_bytree: 0.5, subsample: 0.8}}
+    - {name: lgbm_onehot, role: tree, config: {family: gbdt, encoding: onehot, n_estimators: 600, learning_rate: 0.03}}
+    - {name: xgboost, role: tree, config: {family: gbdt, backend: xgboost, n_estimators: 600, learning_rate: 0.05, colsample_bytree: 0.5, subsample: 0.8}}
+    - {name: catboost, role: tree, config: {family: gbdt, backend: catboost, n_estimators: 800, learning_rate: 0.05}}
+  mixed_gbdt:
+    - {name: tfidf_linear, role: linear, config: {family: tfidf_linear, word_ngrams: [1, 2]}}
+    - {name: linear, role: linear, config: {family: linear}}
+    - {name: mixed_default, role: tree, config: {family: mixed_gbdt}}
+    - {name: mixed_slow, role: tree, config: {family: mixed_gbdt, n_estimators: 800, learning_rate: 0.03, colsample_bytree: 0.5, subsample: 0.8}}
+    - {name: mixed_balanced, role: tree, config: {family: mixed_gbdt, class_weight: balanced}}
+    - {name: embed_bge_small, role: neural, config: {family: embed_linear, model: BAAI/bge-small-en-v1.5}}
+  tfidf_linear:
+    - {name: tfidf_word, role: linear, config: {family: tfidf_linear, word_ngrams: [1, 2], char_ngrams: null}}
+    - {name: tfidf_char, role: linear, config: {family: tfidf_linear, word_ngrams: null, char_ngrams: [2, 5]}}
+    - {name: mixed_svd_gbdt, role: tree, config: {family: mixed_gbdt}}
+    - {name: embed_bge_small, role: neural, config: {family: embed_linear, model: BAAI/bge-small-en-v1.5}}
+    - {name: embed_e5_base, role: neural, config: {family: embed_linear, model: intfloat/e5-base-v2}}
+    - {name: finetune_bge_small, role: neural, config: {family: finetune_text, model: BAAI/bge-small-en-v1.5}}
+  pair_tfidf:
+    - {name: pair_diff_tfidf, role: linear, config: {family: pairwise, mode: difference, a: $a, b: $b, base: {family: tfidf_linear}}}
+    - {name: pair_siamese_tfidf, role: linear, config: {family: pairwise, mode: siamese, a: $a, b: $b, base: {family: tfidf_linear}}}
+    - {name: pair_diff_stats_gbdt, role: tree, config: {family: pairwise, mode: difference, a: $a, b: $b, text_repr: stats, base: {family: gbdt, n_estimators: 300, learning_rate: 0.05}}}
+    - {name: pair_siamese_stats_gbdt, role: tree, config: {family: pairwise, mode: siamese, a: $a, b: $b, text_repr: stats, base: {family: gbdt, n_estimators: 300, learning_rate: 0.05}}}
+    - {name: pair_diff_embed, role: neural, config: {family: pairwise, mode: difference, a: $a, b: $b, base: {family: embed_linear, model: BAAI/bge-small-en-v1.5}}}
+    - {name: pair_diff_finetune, role: neural, config: {family: pairwise, mode: difference, a: $a, b: $b, base: {family: finetune_text, model: BAAI/bge-small-en-v1.5}}}
+  image:   # floor image_cnn or embed_image
+    - {name: image_hist, role: linear, config: {family: image_hist}}
+    - {name: embed_dinov2_small, role: neural, config: {family: embed_image, model: facebook/dinov2-small}}
+    - {name: embed_dinov2_base, role: neural, config: {family: embed_image, model: facebook/dinov2-base}}
+    - {name: embed_clip_b16, role: neural, config: {family: embed_image, model: openai/clip-vit-base-patch16}}
+    - {name: image_cnn, role: neural, config: {family: image_cnn}}
+    - {name: finetune_convnext_tiny, role: neural, config: {family: finetune_image, model: timm/convnext_tiny.fb_in22k_ft_in1k}}

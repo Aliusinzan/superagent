@@ -37,7 +37,7 @@ import numpy as np
 
 EXIT_OOM = 3
 EXIT_MEMORY = 5
-_META_KEYS = {"plugin"}  # executor-only keys, removed before the config reaches pipelines.build
+_META_KEYS = {"plugin", "screen"}  # executor-only keys, removed before the config reaches pipelines.build
 
 
 def _is_oom(exc: BaseException) -> bool:
@@ -103,13 +103,14 @@ def _watch_owner() -> None:
 
 
 def run_experiment(run_dir: Path, exp_id: str, config: dict, timeout_s: float = 3600,
-                   oom_retries: int = 1, mem_cap_gb: float | None = None) -> dict:
+                   oom_retries: int = 1, mem_cap_gb: float | None = None, subdir: str = "exps") -> dict:
     """Run one experiment in a subprocess; return (and write) its result.json. A stack (a logistic regression
-    over finished members' saved predictions) runs in-process."""
+    over finished members' saved predictions) runs in-process. `subdir` other than "exps" (portfolio screens,
+    `<run>/screen/`) keeps the experiment out of the leaderboard and selection."""
     if config.get("family") == "stack":
         from .stack import run_stack_experiment
         return run_stack_experiment(Path(run_dir), exp_id, config)
-    exp_dir = Path(run_dir) / "exps" / exp_id
+    exp_dir = Path(run_dir) / subdir / exp_id
     exp_dir.mkdir(parents=True, exist_ok=True)
     from .state import atomic_write_json
     config = dict(config)
@@ -273,6 +274,13 @@ def worker(exp_dir: Path) -> int:
         metric = get_metric(spec.metric)
         print(f"[worker] {cfg.get('name', cfg['family'])}: train {len(train)}, val {0 if val is None else len(val)}",
               flush=True)
+        if config.get("screen"):  # portfolio screen (portfolio.py): subsample score only, nothing to package
+            from .portfolio import screen_cv
+            res = screen_cv(cfg, spec, train, plan, metric, config["screen"])
+            res.update(metric=metric.name, screen=config["screen"])
+            atomic_write_json(exp_dir / "cv.json", res)
+            print(f"[worker] screen CV {res['mean']:.4f} ± {res['se']:.4f} on {res['rows']} rows", flush=True)
+            return 0
         res = cross_validate(cfg, spec, train, val, plan, metric)
         np.save(exp_dir / "oof.npy", res.pop("oof"))
         if "val_proba" in res:
