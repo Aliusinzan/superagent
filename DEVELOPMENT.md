@@ -809,3 +809,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Bug in my own edit (escaped "\n" became a literal newline in report.py: SyntaxError) found by the collection error and fixed.
 - New tests: platform_totals (per attempt, unpriced, failed, never settled); report ends with the cost section incl. its own call. test_report_analyst + test_llm_ledger 41 passed. search/cli/watchdog/package running.
 - search/cli/watchdog/package 22 passed. Committing; pushed to origin and gpu2 (see next line).
+- Commit 237a91e pushed to origin and gpu2.
