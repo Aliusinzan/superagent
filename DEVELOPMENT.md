@@ -742,3 +742,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - User (2026-11-18): be conservative, use standard rates. `prices.yaml` DeepSeek now at standard (peak) official prices: deepseek-v4-pro 9.0 / 27.0, deepseek-flash 2.0 / 8.0 CNY per M (were off-peak 4.5 / 13.5 and 1 / 4). Qwen unchanged (no off-peak tier). ledger.py docstring + PLAN.md updated.
 - `llm_smoke.py --plan`: deepseek worst case per attempt **CNY 9.39** (78% of the ¥12 attempt cap, governor switches pro->flash; 1 full attempt within the ¥17 task cap; was 4.69); qwen 11.54 unchanged.
 - test_llm_ledger 27 passed (tests use synthetic prices; the real-file test still prices every profile model). Full suite not rerun (price data only).
+- Commit 99604ca pushed to origin. Push to gpu2 failed: ssh 'Connection closed by 10.4.134.60 port 22' (twice); gpu2 to be pushed when reachable.
