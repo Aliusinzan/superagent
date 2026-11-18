@@ -158,15 +158,15 @@ def estimate_prompt_tokens(messages: list[dict]) -> int:
 
 @dataclass
 class Caps:
-    task: Decimal = Decimal("17")
-    attempt: Decimal = Decimal("12")
+    task: Decimal = Decimal("18")
+    attempt: Decimal = Decimal("16")
     switch_to_flash_at: Decimal = Decimal("0.75")
     stop_planner_at: Decimal = Decimal("0.90")
 
     @classmethod
     def from_config(cls, cfg: dict) -> "Caps":
         b = cfg.get("budget", {})
-        caps = cls(dec(b.get("cny_cap_task", 17)), dec(b.get("cny_cap_attempt", 12)),
+        caps = cls(dec(b.get("cny_cap_task", 18)), dec(b.get("cny_cap_attempt", 16)),
                    dec(b.get("switch_to_flash_at", 0.75)), dec(b.get("stop_planner_at", 0.90)))
         if caps.attempt > caps.task:
             raise ValueError("attempt cap may not exceed the task cap")

@@ -6,7 +6,7 @@
 # Usage is spot-checked: record every call.
 #
 # Two sections:
-#   official:  the course accounting basis. The ¥17 task / ¥12 attempt caps and the governor use ONLY these.
+#   official:  the course accounting basis. The ¥18 task / ¥16 attempt caps and the governor use ONLY these.
 #   platform:  model ids the HKUST(GZ) API platform expects -> the official model each one serves. The platform's
 #              own price (optional) is logged per call as `platform_cost_cny`, never capped.
 # Official ids are callable by their own name too, so `platform:` is only needed where the platform renames a model.

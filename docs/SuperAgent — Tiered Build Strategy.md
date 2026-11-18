@@ -229,7 +229,7 @@ Tier 0 is everything that needs a human, an administrator prompt or an outside a
 | `CLAUDE.md` | Project rules: the four SSH commands, PowerShell syntax on `gpu2`, never open the vault, never read full logs, commit per module, stop after three failures |
 | `PLAN.md` | Every module in this document with its interface and acceptance test, grouped by tier, each with a checkbox |
 | `BLOCKED.md` | Empty; Claude Code writes here when a module fails three times |
-| `config.yaml` | Time budget, cost caps (¥12 per attempt, ¥17 per task), VRAM limits per device, seeds, `strategy: hybrid+` |
+| `config.yaml` | Time budget, cost caps (¥16 per attempt, ¥18 per task), VRAM limits per device, seeds, `strategy: hybrid+` |
 | `prices.yaml` | Model name, input and output price, source address, as-of date |
 | `setup.ps1` | Installs requirements and downloads every model weight on every menu into a local cache, through a mirror |
 | `jobs/run_job.ps1`, `jobs/queue.json` | The job runner from section 3 |
@@ -322,7 +322,7 @@ Tier 2 turns the floor into the `hybrid+` agent: an LLM that reads the data's st
 | # | Module | What it does | Design choices | Acceptance test |
 | --- | --- | --- | --- | --- |
 | 2.1 | `llm.py` | The only place an API is called: retries with back-off, response cache keyed by a hash of role, model and messages, ledger hook | JSON-only output validated with Pydantic; one cheap retry carrying the validation error, then `skip` | A test greps the repo for any API call outside this file; re-running a finished run makes zero requests |
-| 2.2 | `ledger.py` and governor | `llm_calls.jsonl` with tokens as reported by the API, uncached official prices as of Oct 21, 2026 (DeepSeek off-peak, per the TA) and running cost; `experiments.jsonl`; a pre-flight check before every call | One persistent ledger per task, capped at ¥17 across every attempt, restart and repetition, with a ¥12 attempt cap inside it; switch Pro to Flash at 75%; stop planner calls at 90%; failed calls logged; local Qwen embedding tokens logged at the API price | Cost equals tokens times price to nine decimals; a call that would cross the cap raises before the request is sent |
+| 2.2 | `ledger.py` and governor | `llm_calls.jsonl` with tokens as reported by the API, uncached official prices as of Oct 21, 2026 (DeepSeek off-peak, per the TA) and running cost; `experiments.jsonl`; a pre-flight check before every call | One persistent ledger per task, capped at ¥18 across every attempt, restart and repetition, with a ¥16 attempt cap inside it; switch Pro to Flash at 75%; stop planner calls at 90%; failed calls logged; local Qwen embedding tokens logged at the API price | Cost equals tokens times price to nine decimals; a call that would cross the cap raises before the request is sent |
 | 2.3 | Task parser check | An LLM extracts metric, target and column names from the README into JSON; the Tier 1 rule parser checks it | On disagreement the rule result wins and a warning is logged; names are accepted only if their count matches the array width | Task B's 21 column names are recovered; a deliberately contradictory README logs the warning |
 | 2.4 | `menu.py` | The typed list of what the planner may request | Families: `gbdt` (LightGBM, XGBoost-GPU, CatBoost), `linear`, `tfidf_linear`, `embed_linear`, `finetune_text`, `embed_image`, `finetune_image`, `tabpfn`, `stack`; shared knobs for class weights, imbalance handling, threshold tuning, feature ops and seed; a `pairwise` wrapper with difference, siamese and cross-encoder modes; a hardware guard reading `hardware.json` | An invalid config is rejected before any compute; a config over the device's measured limit (its benchmark figure minus a 1.5 GB margin) is refused and the refusal logged |
 | 2.5 | `pipelines/` | One runner per family, all meeting the runner contract | Text fine-tuning defaults: lr 2e-5 to 3e-5, 3 to 5 epochs, warm-up 6%, mixed precision, max length from the profile; image defaults: ConvNeXt-Tiny, 10 to 20 epochs, light, standard or strong augmentation; early stopping on an inner split | Each family completes five folds on one practice set within its estimated time |
@@ -538,7 +538,7 @@ The course GPU takes most of this load. Queue the full matrix there after the ca
 
 The assignment sets RMB 20 per evaluation task, not per attempt, and does not say how repetitions or ablations count. Until the TA answers, use the conservative reading:
 
-- **One fresh reported run per released task,** with its whole ledger (restarts included) under ¥17.
+- **One fresh reported run per released task,** with its whole ledger (restarts included) under ¥18.
 - **The second and third runs are replays from the cache,** labelled as reproducibility checks. They spend no new tokens and are not presented as fresh autonomous runs.
 - **Ablation runs are development experiments** on practice sets and sample tasks. Each still has its own capped ledger, and the report states their costs separately from the evaluation runs.
 - **Course-accounted cost and the provider's bill are different numbers.** The ledger uses official list prices as of Oct 21 with no cache discount. Reconcile token counts against the platform and explain any difference in money.

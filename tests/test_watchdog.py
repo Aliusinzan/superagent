@@ -108,7 +108,7 @@ def test_verify_sums_the_ledger(run_copy):
 
 def test_verify_flags_duplicate_double_billed_and_over_cap_ledgers(run_copy):
     _with_ledger(run_copy, [_row("c1", "ok", "0.01", "k1"), _row("c1", "ok", "0.01", "k1"),
-                            _row("c2", "ok", "12.5", "k2")],
+                            _row("c2", "ok", "16.5", "k2")],   # over the ¥16 attempt cap, under the ¥18 task cap
                  exps=[{"exp_id": "p01"}, {"exp_id": "p01"}])
     problems = cli.verify(run_copy)
     assert any("duplicated lines" in p for p in problems)

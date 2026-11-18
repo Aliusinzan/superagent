@@ -760,3 +760,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Platform prices (CNY per M, inferred from gpt-4o): V4-Pro 2.25 / 6.75, V4.1-Flash 0.50 / 2.00, Qwen3.8-27B 0.10 / 0.34. Added to prices.yaml `platform:` (logged as platform_cost_cny only; caps stay on official 9/27 and 2/8).
 - Qwen3.8-27B: third-party sites date it 2026-08-14; no official Alibaba Bailian standard price found (search only hit resellers). Not mapped; usable only once an official price is found.
 - test_llm_ledger 29 passed (earlier entry said 30: corrected to 29).
+
+### 2026-11-18 — Caps raised: ¥18 per task, ¥16 per attempt (user)
+- User (2026-11-18): task cap 17 -> 18, attempt cap 12 -> 16 (course limit stays RMB 20 per task: margin ¥2; a restart after a full attempt keeps ¥2). `config.yaml` budget, `Caps` defaults + `Caps.from_config` fallbacks in `ledger.py`, prices.yaml comment, spec rows (config, 2.2, reported-run rule), PLAN.md open question + time-budget policy. Governor rule unchanged (max of task / attempt fraction; open question stays).
+- `llm_smoke.py --plan`: deepseek CNY 9.39 = 59% of the attempt cap (no pro->flash switch in the worst case; was 78%), qwen 11.54 = 72% (was 96%, switch no longer forced). Full attempts within the task cap: 1 each.
+- test_watchdog over-cap case: billed row 12.5 -> 16.5 (over the new attempt cap, under the task cap). **Full suite: 361 passed, 1 skipped** (firewall-only test) in 24.0 min.
