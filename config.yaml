@@ -22,7 +22,8 @@ vram_guard_gb_fallback:
 executor:
   mem_cap_frac: 0.75         # Job Object cap on each experiment's committed memory, fraction of physical RAM (3.1)
 
-# Pretrained encoders allowed (TA Q1, 2026-11-17). embed_* built in P4; finetune_* and tabpfn not built
+# Pretrained encoders allowed (TA Q1, 2026-11-17). embed_* and finetune_* built in P4 (fine-tuning treated as
+# allowed, user 2026-11-18); tabpfn not built
 # (tabpfn: a pretrained classifier, not named by the TA).
 families:
   gbdt: true
@@ -31,9 +32,9 @@ families:
   pairwise: true
   stack: true
   embed_linear: true
-  finetune_text: false
+  finetune_text: true
   embed_image: true
-  finetune_image: false
+  finetune_image: true
   tabpfn: false
 
 planner:

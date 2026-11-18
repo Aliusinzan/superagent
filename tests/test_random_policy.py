@@ -51,7 +51,7 @@ def test_pairwise_sides_come_from_structure_and_stack_from_finished_runs(tmp_pat
     for _ in range(10):
         cfg = prop.sample("pairwise", rng)
         assert (cfg["a"], cfg["b"]) == ("left", "right")
-        assert (cfg["base"]["family"] in ("tfidf_linear", "embed_linear")) == (cfg["text_repr"] == "tfidf")
+        assert (cfg["base"]["family"] in ("tfidf_linear", "embed_linear", "finetune_text")) == (cfg["text_repr"] == "tfidf")
     assert prop.sample("stack", rng) is None                            # no finished experiments
     prop.structure = {}
     assert prop.sample("pairwise", rng) is None                         # no parallel columns: nothing to pair

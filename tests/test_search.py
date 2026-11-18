@@ -39,7 +39,10 @@ def test_ladder_rungs_follow_the_route_only():
     pair = default_ladder(_spec(["l", "r"], ["l", "r"]), {}, {"family": "pair_tfidf", "a": "l", "b": "r"})
     assert {r["family"] for r in pair} == {"pairwise"} and all(r["a"] == "l" and r["b"] == "r" for r in pair)
     assert {r["family"] for r in default_ladder(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})} == \
-        {"tfidf_linear", "embed_linear"}
+        {"tfidf_linear", "embed_linear", "finetune_text"}
+    assert pair[-1]["base"]["family"] == "finetune_text" and pair[-1]["mode"] == "difference"   # slowest last
+    img = default_ladder(_spec(["img"]), {}, {"family": "embed_image"})
+    assert [r["family"] for r in img][-1] == "finetune_image"
     assert default_ladder(_spec(["img"]), {}, {"family": "image_cnn"}) == []
 
 

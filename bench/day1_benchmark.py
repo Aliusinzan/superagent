@@ -10,6 +10,7 @@ in `superagent.menu.work_units`).
 
     python bench/day1_benchmark.py --machine main
     python bench/day1_benchmark.py --machine main --only embed   # re-measure the encoders, keep the rest
+    python bench/day1_benchmark.py --machine main --only finetune   # fine-tuning train-step rates (P4 rest)
 """
 from __future__ import annotations
 
@@ -109,6 +110,7 @@ def bench_families(quick: bool = False) -> dict:
     if cuda:
         rec_cnn(out, quick)
     rec_embed(out, quick)  # frozen encoders (P4); CPU too
+    rec_finetune(out, quick)  # fine-tuning train-step rates (P4 rest)
     return out
 
 
@@ -232,18 +234,71 @@ def rec_embed(out: dict, quick: bool) -> None:
         print(f"[bench] embed_{kind}: {out[f'embed_{kind}']}", flush=True)
 
 
+def rec_finetune(out: dict, quick: bool) -> None:
+    """Fine-tuning train-step rate (P4 rest): one epoch, no inner split, bf16 where available. Units: rows x
+    params_m; text measured at 128 and at 16 tokens (menu.estimate interpolates linearly in tokens), image at
+    224 px (scaled by (size / 224)^2).
+    load_s = a fit on 8 rows (weights from disk, CUDA warm-up), subtracted from the timed fit."""
+    import tempfile
+    from types import SimpleNamespace
+
+    import pandas as pd
+    from PIL import Image
+    from superagent import encoders as E
+    from superagent.pipelines.finetune import FinetuneImage, FinetuneText
+    rng = np.random.default_rng(4)
+    n_txt, n_img = (64, 32) if quick else (1024, 256)
+    words = [f"word{i}" for i in range(3000)]
+    for kind, n in (("text", n_txt), ("image", n_img)):
+        model, ref = REF_EMBED[kind]
+        try:
+            E.enable_cache(None)
+            with tempfile.TemporaryDirectory() as d:
+                if kind == "text":
+                    spec = SimpleNamespace(text_cols=["t"], image_col=None, n_classes=2)
+                    X = pd.DataFrame({"t": [" ".join(rng.choice(words, 200)) for _ in range(n)]})
+                    mk = lambda: FinetuneText(spec, model, max_len=ref, batch_size=16, epochs=1,  # noqa: E731
+                                              early_stopping=False)
+                else:
+                    spec = SimpleNamespace(text_cols=[], image_col="img", n_classes=2)
+                    paths = []
+                    for i in range(n):
+                        q = Path(d) / f"{i}.png"
+                        Image.fromarray(rng.integers(0, 255, (256, 256, 3), dtype=np.uint8)).save(q)
+                        paths.append(str(q))
+                    X = pd.DataFrame({"img": paths})
+                    mk = lambda: FinetuneImage(spec, model, size=ref, batch_size=32, epochs=1,  # noqa: E731
+                                               early_stopping=False)
+                y = rng.integers(0, 2, n)
+                mk().fit(X.iloc[:8], y[:8])  # warm-up: imports, CUDA context
+                t0 = time.perf_counter(); mk().fit(X.iloc[:8], y[:8]); load = time.perf_counter() - t0
+                t0 = time.perf_counter(); mk().fit(X, y); sec = max(1e-3, time.perf_counter() - t0 - load)
+                if kind == "text":  # short rows: the fixed per-step cost dominates (menu interpolates in tokens)
+                    m16 = FinetuneText(spec, model, max_len=16, batch_size=16, epochs=1, early_stopping=False)
+                    t0 = time.perf_counter(); m16.fit(X, y); sec16 = max(1e-3, time.perf_counter() - t0 - load)
+            units = n * E.REGISTRY[model]["params_m"]
+            out[f"finetune_{kind}"] = {"seconds": round(sec, 3), "units": units, "sec_per_unit": sec / units,
+                                       "rows_per_s": round(n / sec, 1), "load_s": round(load, 2),
+                                       "ref": {"model": model, "tokens" if kind == "text" else "size": ref}}
+            if kind == "text":
+                out["finetune_text"].update(sec_per_unit_16=sec16 / units, rows_per_s_16=round(n / sec16, 1))
+        except Exception as e:
+            out[f"finetune_{kind}"] = {"error": f"{type(e).__name__}: {e}"[:300]}
+        print(f"[bench] finetune_{kind}: {out[f'finetune_{kind}']}", flush=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--machine", default=os.environ.get("SA_MACHINE") or socket.gethostname())
     ap.add_argument("--out", default=str(ROOT / "bench" / "hardware.json"))
     ap.add_argument("--quick", action="store_true", help="small sizes (tests)")
-    ap.add_argument("--only", choices=["embed"], help="re-measure one group and merge it into --out")
+    ap.add_argument("--only", choices=["embed", "finetune"], help="re-measure one group and merge it into --out")
     a = ap.parse_args(argv)
     if a.only:
         from superagent.state import atomic_write_json
         out = Path(a.out)
         hw = json.loads(out.read_text(encoding="utf-8"))
-        rec_embed(hw.setdefault("families", {}), a.quick)
+        (rec_embed if a.only == "embed" else rec_finetune)(hw.setdefault("families", {}), a.quick)
         atomic_write_json(out, hw)
         if not a.quick:
             atomic_write_json(out.with_name(f"hardware_{a.machine}.json"), hw)

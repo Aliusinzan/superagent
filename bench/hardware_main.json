@@ -138,6 +138,30 @@
         "model": "facebook/dinov2-small",
         "size": 224
       }
+    },
+    "finetune_text": {
+      "seconds": 4.957,
+      "units": 33792,
+      "sec_per_unit": 0.00014667850674692835,
+      "rows_per_s": 206.6,
+      "load_s": 0.53,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      },
+      "sec_per_unit_16": 0.0001373754616476176,
+      "rows_per_s_16": 220.6
+    },
+    "finetune_image": {
+      "seconds": 2.525,
+      "units": 5632,
+      "sec_per_unit": 0.00044829976918043195,
+      "rows_per_s": 101.4,
+      "load_s": 0.56,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
     }
   },
   "bench_minutes": 0.61

@@ -29,6 +29,9 @@ HYP_PREFIX = "hl"
 # frozen-encoder rungs (P4): same for every task of a route; a rung whose weights are missing is refused by the menu
 TEXT_RUNG_ENCODER = "BAAI/bge-small-en-v1.5"
 IMAGE_RUNG_ENCODERS = ["facebook/dinov2-base", "openai/clip-vit-base-patch16", "timm/convnext_tiny.fb_in22k_ft_in1k"]
+# fine-tune rungs (P4 rest), last before the stack: the slowest rungs; the menu's time check refuses them when the
+# budget left is too short. ConvNeXt-T is the spec's image fine-tuning default (2.5).
+IMAGE_FINETUNE_ENCODER = "timm/convnext_tiny.fb_in22k_ft_in1k"
 
 
 def _text_len(profile: dict | None, per_column: bool) -> dict:
@@ -57,6 +60,9 @@ def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None 
             ("pair_diff_embed", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
                                  "base": {"family": "embed_linear", "model": TEXT_RUNG_ENCODER,
                                           **_text_len(profile, True)}}),
+            ("pair_diff_finetune", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
+                                    "base": {"family": "finetune_text", "model": TEXT_RUNG_ENCODER,
+                                             **_text_len(profile, True)}}),
         ]
     elif fam == "tfidf_linear":
         rungs = [
@@ -64,6 +70,7 @@ def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None 
             ("tfidf_char", {"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": [2, 5]}),
             ("tfidf_balanced", {"family": "tfidf_linear", "class_weight": "balanced"}),
             ("embed_text", {"family": "embed_linear", "model": TEXT_RUNG_ENCODER, **_text_len(profile, False)}),
+            ("finetune_text", {"family": "finetune_text", "model": TEXT_RUNG_ENCODER, **_text_len(profile, False)}),
         ]
     elif fam == "gbdt":
         ords = [{"op": "ordinal_map", "col": o["column"], "order": o["order"]}
@@ -88,6 +95,7 @@ def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None 
     elif fam == "embed_image":
         rungs = [(f"embed_{m.split('/')[-1].split('.')[0]}", {"family": "embed_image", "model": m})
                  for m in IMAGE_RUNG_ENCODERS]
+        rungs.append(("finetune_convnext_tiny", {"family": "finetune_image", "model": IMAGE_FINETUNE_ENCODER}))
     # image_cnn and anything else: no cheap rungs; the stack rung needs two finished experiments anyway
     out = []
     for k, (what, cfg) in enumerate(rungs, 1):

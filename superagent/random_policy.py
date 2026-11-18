@@ -65,11 +65,16 @@ GRIDS: dict[str, dict[str, list]] = {
                      "class_weight": ["none", "balanced"]},
     "embed_image": {"model": IMAGE_ENCODERS, "size": [224, 288], "C": [0.01, 0.1, 1.0, 10.0],
                     "class_weight": ["none", "balanced"]},
+    "finetune_text": {"model": TEXT_ENCODERS, "max_len": [128, 256, 512], "epochs": [2, 3, 4, 5],
+                      "lr": [1e-5, 2e-5, 3e-5, 5e-5], "class_weight": ["none", "balanced"]},
+    "finetune_image": {"model": IMAGE_ENCODERS, "epochs": [5, 10, 20], "lr": [3e-5, 1e-4, 3e-4],
+                       "augment": ["light", "standard", "strong"], "class_weight": ["none", "balanced"]},
     "pairwise": {"mode": ["difference", "siamese", "cross"]},
     "stack": {"C": [0.1, 1.0, 10.0]},
 }
-FAMILIES = sorted(GRIDS)  # menu families with a built runner (finetune_* and tabpfn join when built)
-PAIR_BASES = {"text": [("tfidf_linear", "tfidf"), ("embed_linear", "tfidf"), ("linear", "stats"), ("gbdt", "stats")],
+FAMILIES = sorted(GRIDS)  # menu families with a built runner (tabpfn joins when built)
+PAIR_BASES = {"text": [("tfidf_linear", "tfidf"), ("embed_linear", "tfidf"), ("finetune_text", "tfidf"),
+                       ("linear", "stats"), ("gbdt", "stats")],
               "tabular": [("linear", "tfidf"), ("gbdt", "tfidf")]}
 
 

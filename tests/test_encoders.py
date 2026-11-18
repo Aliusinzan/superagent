@@ -144,14 +144,15 @@ def test_menu_admits_built_encoders_and_refuses_the_rest(tmp_path):
             M.admit(raw, s, run_dir=tmp_path, hw=HW, switches=ON)
     with pytest.raises(M.MenuRejected, match="switched off"):
         M.admit({"family": "embed_linear", "model": TXT}, s, hw=HW, switches={**ON, "embed_linear": False})
-    with pytest.raises(M.MenuRejected, match="not built"):
-        M.admit({"family": "finetune_text", "model": TXT}, s, hw=HW, switches={**ON, "finetune_text": True})
+    with pytest.raises(M.MenuRejected, match="not a registered text encoder"):
+        M.admit({"family": "finetune_text", "model": IMG}, s, hw=HW, switches={**ON, "finetune_text": True})
     assert len((tmp_path / "menu_refusals.jsonl").read_text(encoding="utf-8").splitlines()) == 3
 
 
 def test_config_yaml_switches_on_embed_families():
     sw = M.load_switches()
-    assert sw["embed_linear"] and sw["embed_image"] and not sw["finetune_text"] and not sw["tabpfn"]
+    assert sw["embed_linear"] and sw["embed_image"] and sw["finetune_text"] and sw["finetune_image"]
+    assert not sw["tabpfn"]
 
 
 # ----------------------------------------------------------------------------- end to end

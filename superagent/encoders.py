@@ -155,9 +155,11 @@ def _device(device: str = "auto"):
     return torch.device(device)
 
 
-def _load(model_id: str, dev):
+def _load(model_id: str, dev, fresh: bool = False):
+    """The encoder on `dev` (text: (tokenizer, model)). fresh=True: a new instance, never the worker's shared
+    cached one (fine-tuning trains its copy) and not cached."""
     key = (model_id, str(dev))
-    if key in _MODELS:
+    if key in _MODELS and not fresh:
         return _MODELS[key]
     import torch
     from transformers.utils import logging as hf_logging
@@ -190,9 +192,23 @@ def _load(model_id: str, dev):
         m = net.to(dev).eval()
     else:  # pragma: no cover - registry is static
         raise EncoderUnavailable(f"no loader {meta['loader']!r}")
-    if _CACHE_DIR is not None:  # workers keep the model for the next fold; elsewhere it is dropped after use
+    if _CACHE_DIR is not None and not fresh:  # workers keep the model for the next fold; elsewhere it is dropped
         _MODELS[key] = m
     return m
+
+
+def tokenizer(model_id: str):
+    """The text encoder's tokenizer alone (no weights loaded); left padding for last-token pooling."""
+    from transformers import AutoTokenizer
+    from transformers.utils import logging as hf_logging
+    hf_logging.set_verbosity_error()
+    meta = info(model_id)
+    if meta["kind"] != "text":
+        raise ValueError(f"{model_id} is an image encoder")
+    tok = AutoTokenizer.from_pretrained(local_path(model_id), local_files_only=True)
+    if meta["pool"] == "last":
+        tok.padding_side = "left"
+    return tok
 
 
 # ----------------------------------------------------------------------------- cache

@@ -1052,3 +1052,11 @@ class EmbedImage(_EmbedHead):
 
     def predict_proba(self, X):
         return self._head_proba(self._feats(X))
+
+
+# ----------------------------------------------------------------------------- fine-tuned pretrained encoders (P4)
+
+from .finetune import FinetuneImage, FinetuneText  # noqa: E402
+
+register("finetune_text")(FinetuneText)
+register("finetune_image")(FinetuneImage)

@@ -280,7 +280,8 @@ class ImageHistConfig(Knobs):
         return {"family": "image_hist", "size": self.size, "C": self.C, "seed": self.seed}
 
 
-# pretrained families (TA Q1, 2026-11-17: allowed). embed_* are built (P4, encoders.py); finetune_* are not.
+# pretrained families (TA Q1, 2026-11-17: allowed). embed_* built in P4 (encoders.py); finetune_* built in P4 rest
+# (pipelines/finetune.py; fine-tuning treated as allowed, user 2026-11-18).
 
 class _Pretrained(Knobs):
     model: str = Field(min_length=1, max_length=200)
@@ -295,7 +296,7 @@ class _Pretrained(Knobs):
         return float(self.params_m or 1000.0)
 
     def to_runner(self) -> dict:
-        _not_built(f"family {self.family!r} (work queue P4: fine-tuning not built)")
+        _not_built(f"family {self.family!r}")
 
 
 def _encoder_runner(cfg, kind: str, keys: tuple[str, ...]) -> dict:
@@ -338,12 +339,17 @@ class FinetuneTextConfig(_Pretrained):
     epochs: int = Field(3, ge=1, le=50)
     lr: float = Field(2e-5, gt=0, le=1e-2)
     precision: Literal["fp32", "bf16", "fp16"] = "bf16"
+    max_steps: int = Field(3000, ge=10, le=200_000)
 
     def text_needed(self):
         return True
 
     def gpu(self):
         return True
+
+    def to_runner(self) -> dict:
+        return _encoder_runner(self, "text", ("max_len", "batch_size", "grad_accum", "epochs", "lr", "precision",
+                                              "max_steps"))
 
 
 class EmbedImageConfig(_Pretrained):
@@ -370,12 +376,18 @@ class FinetuneImageConfig(_Pretrained):
     epochs: int = Field(10, ge=1, le=200)
     lr: float = Field(1e-4, gt=0, le=1e-1)
     precision: Literal["fp32", "bf16", "fp16"] = "bf16"
+    max_steps: int = Field(3000, ge=10, le=200_000)
+    augment: Literal["none", "light", "standard", "strong"] = "standard"
 
     def image_needed(self):
         return True
 
     def gpu(self):
         return True
+
+    def to_runner(self) -> dict:
+        return _encoder_runner(self, "image", ("size", "batch_size", "grad_accum", "epochs", "lr", "precision",
+                                               "max_steps", "augment"))
 
 
 class TabPFNConfig(Knobs):
@@ -447,9 +459,16 @@ class PairwiseConfig(Knobs):
         return self.base.gpu()
 
     def to_runner(self) -> dict:
-        _not_built_unless(self.base.family != "finetune_text", "pairwise over finetune_text (needs TA Q1, P4)")
         _not_built_unless(not self.base.feature_ops, "feature_ops inside a pairwise base")
         b = self.base.to_runner()
+        if b["family"] == "finetune_text":
+            # one fine-tuned encoder over the pair: cross = text-pair input, difference = antisymmetric score
+            _not_built_unless(self.mode != "siamese", "pairwise siamese over finetune_text (cross or difference)")
+            _not_built_unless(self.text_repr != "stats", "text_repr stats over finetune_text")
+            b.update(pair=[self.a, self.b], pair_mode=self.mode, seed=self.seed)
+            if self.class_weight == "balanced":
+                b["class_weight"] = "balanced"
+            return b
         if (self.mode == "difference" and b["family"] == "tfidf_linear" and "class_weight" not in b
                 and self.class_weight == "none"):
             # the Tier 1 floor runner: same model, kept so floor predictions stay byte-identical
@@ -705,12 +724,49 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
             seconds = float(b["sec_per_unit"]) * n_all * sides * per_row_units + float(b.get("load_s", 0.0))
             seconds += fits * 2e-6 * rows * pair_factor * dims                 # standardise + logistic regression
     elif f in ("finetune_text", "finetune_image"):
-        L, h = _transformer_shape(c.size_m())
-        tokens = c.max_len * (2 if pairwise and cfg.mode == "cross" else 1) if f == "finetune_text"             else (c.size // 16) ** 2 + 1
-        state = c.size_m() * 1e6 * 16 / 2**30                                 # fp32 weights, grads, 2 Adam moments
+        # training: fp32 weights + grads + two Adam moments, activations of one batch. Time: every fit trains
+        # epochs x 90% of its rows (inner early-stopping split; early stopping can only shorten it) at the
+        # benchmark's train-step rate, then predicts every row once (OOF / val / test, flip-averaged for images).
+        params = c.size_m()
+        L, h = _transformer_shape(params)
+        n_all = sum(int(v) for v in (spec.n_rows or {}).values()) or rows
+        if f == "finetune_text":
+            from .encoders import REGISTRY
+            cap = min(c.max_len, int(REGISTRY.get(c.model, {}).get("max_tokens", c.max_len)))
+            side_chars = (_text_chars(spec, profile, [cfg.a]) + _text_chars(spec, profile, [cfg.b]) if pairwise
+                          else _text_chars(spec, profile))
+            if pairwise and cfg.mode == "difference":
+                side_chars /= 2
+            tokens = min(cap, max(8, int(side_chars / 4)))                     # typical row: time
+            per_row_units = params * tokens / 128 * (2 if pairwise and cfg.mode == "difference" else 1)
+            ram = 4.0 + n_all * tokens * 8 * 2 / 2**30
+            peak_tokens = cap                                                   # longest batch: VRAM
+        else:
+            tokens = peak_tokens = (c.size // 14) ** 2 + 1
+            per_row_units = params * (c.size / 224) ** 2 * 2                  # x2: flip test-time average
+            ram = 4.0 + n_all * c.size * c.size * 3 / 2**30                     # decoded uint8 images
+        state = params * 1e6 * 16 / 2**30
         act_bytes = 34 if c.precision != "fp32" else 68                        # per token per hidden unit per layer
-        acts = c.batch_size * pair_factor * tokens * h * L * act_bytes / 2**30
-        vram, ram = state + acts + 0.5, 4.0
+        seqs = 2 if pairwise and cfg.mode == "difference" else 1
+        acts = c.batch_size * seqs * peak_tokens * h * L * act_bytes / 2**30
+        vram = state + acts + 0.7
+        train_rows = max(1, int(0.9 * rows))
+        per_epoch = max(1, math.ceil(train_rows / max(1, c.batch_size)) // c.grad_accum)
+        epochs = max(1, min(c.epochs, c.max_steps // per_epoch))
+        kind = "text" if f == "finetune_text" else "image"
+        bt, bi = fam.get(f"finetune_{kind}") or {}, fam.get(f"embed_{kind}") or {}
+        if "sec_per_unit" in bt:
+            r_ref = float(bt["sec_per_unit"])                                  # per row per M params
+            if kind == "text":
+                # per sequence, linear in tokens between the 16- and 128-token benchmarks: short rows cost
+                # nearly as much as long ones (fixed per-step work), so time does not scale with tokens alone
+                r16 = float(bt.get("sec_per_unit_16", r_ref * 16 / 128))
+                rate = max(min(r16, r_ref), r16 + (r_ref - r16) * (tokens - 16) / 112)
+                train_s = fits * epochs * train_rows * seqs * params * rate
+            else:
+                train_s = fits * epochs * train_rows * params * (c.size / 224) ** 2 * r_ref
+            seconds = train_s + fits * float(bt.get("load_s", 0.0))
+            seconds += float(bi.get("sec_per_unit", r_ref / 3)) * fits * n_all * per_row_units
     elif f == "tabpfn":
         vram, ram = 2.0 + rows * _n_tab(spec) * 4 * 16 / 2**30, 2.0
     elif f == "stack":

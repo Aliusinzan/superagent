@@ -12,7 +12,7 @@ from superagent.task import TaskSpec
 ROOT = Path(__file__).resolve().parents[1]
 ON = {f: True for f in ["gbdt", "linear", "tfidf_linear", "pairwise", "stack", "embed_linear", "finetune_text",
                         "embed_image", "finetune_image", "tabpfn"]}
-CONFIG_ON = {**ON, **{f: False for f in ["finetune_text", "finetune_image", "tabpfn"]}}  # as config.yaml ships
+CONFIG_ON = {**ON, "tabpfn": False}  # as config.yaml ships
 
 HW = {"machine": "test", "cuda": True, "vram_usable_gb": 8.0, "vram_guard_gb": 6.5, "ram_total_gb": 32.0,
       "families": {"gbdt_lightgbm": {"sec_per_unit": 2e-9},
@@ -56,7 +56,7 @@ def test_valid_gbdt_maps_to_runner(no_compute):
     ({"family": "tfidf_linear", "word_ngrams": [3, 1]}, "schema", "n-gram"),
     ({"family": "gbdt", "feature_ops": [{"op": "crosss", "cols": ["num", "cat"]}]}, "schema", "feature_ops"),
     ({"family": "pairwise", "a": "t1", "b": "t1", "base": {"family": "tfidf_linear"}}, "schema", "different"),
-    ({"family": "finetune_text", "model": "m", "params_m": 100}, "switched_off", "switched off"),
+    ({"family": "tabpfn"}, "switched_off", "switched off"),
     ({"family": "tfidf_linear"}, "data", "text column"),                                  # tabular task
     ({"family": "image_cnn"}, "data", "image column"),
     ({"family": "gbdt", "drop_cols": ["zzz"]}, "data", "zzz"),
@@ -64,7 +64,7 @@ def test_valid_gbdt_maps_to_runner(no_compute):
     ({"family": "gbdt", "backend": "catboost", "device": "gpu", "colsample_bytree": 0.5}, "schema", "CatBoost"),
     ({"family": "linear", "penalty": "elasticnet"}, "schema", "penalty"),
     ({"family": "pairwise", "a": "num", "b": "cat", "base": {"family": "finetune_text", "model": "m",
-                                                           "params_m": 22}}, "switched_off", "finetune_text"),
+                                                           "params_m": 22}}, "data", "text"),
     ({"family": "stack", "members": ["e1", "e1"]}, "schema", "distinct"),
     ({"family": "pairwise", "a": "t1", "b": "t2", "text_repr": "stats", "base": {"family": "tfidf_linear"}},
      "schema", "text_repr stats"),
@@ -120,13 +120,13 @@ def test_gpu_family_refused_without_cuda(no_compute):
 
 
 def test_pretrained_guard_estimate_when_switched_on():
-    """Pretrained families stay unbuilt, but their schema and VRAM estimate work (a 7B full fine-tune is huge)."""
+    """The VRAM estimate catches a 7B full fine-tune; an unregistered model is refused (encoders.REGISTRY only)."""
     s = _spec("text", ["t"], text=["t"])
     cfg = M.parse({"family": "finetune_text", "model": "m", "params_m": 7000, "batch_size": 8})
     assert M.estimate(cfg, s, HW)["vram_gb"] > 100
     small = M.parse({"family": "finetune_text", "model": "m", "params_m": 22, "batch_size": 16, "max_len": 128})
     assert M.estimate(small, s, HW)["vram_gb"] < 2
-    with pytest.raises(M.MenuRejected, match="not built"):
+    with pytest.raises(M.MenuRejected, match="not a registered text encoder"):
         _admit({"family": "finetune_text", "model": "m", "params_m": 22}, s, switches=ON)
 
 
@@ -149,7 +149,7 @@ def test_describe_and_switches():
     for f in M.MENU_FAMILIES:
         assert f'"{f}"' in schema
     sw = M.load_switches()
-    assert sw["gbdt"] is True and sw["finetune_text"] is False
+    assert sw["gbdt"] is True and sw["finetune_text"] is True and sw["tabpfn"] is False
 
 
 def test_benchmark_quick(tmp_path):
