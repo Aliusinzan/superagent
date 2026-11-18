@@ -12,8 +12,9 @@ executor. In order, before any compute:
 A failure at 1-4 raises `MenuRejected`, at 5 `HardwareRefused`; both are appended to
 `<run_dir>/menu_refusals.jsonl` when a run directory is given.
 
-Shared knobs on every family: `seed`, `class_weight`, `threshold`, `feature_ops`, plus free-text `name` and
-`hypothesis`. The `pairwise` wrapper takes a base config and a mode (difference, siamese, cross).
+Shared knobs on every family: `seed`, `class_weight`, `threshold`, `feature_ops`, `seed_avg`, plus free-text
+`name` and `hypothesis`. `seed_avg: n > 1` fits n copies with seeds seed, seed+1000, ... and averages their
+probabilities (pipelines.SeedAveraged); the time estimate scales by n; not for `stack`. The `pairwise` wrapper takes a base config and a mode (difference, siamese, cross).
 Estimates are deliberately simple and documented next to each formula; they come from the day-1 benchmark.
 """
 from __future__ import annotations
@@ -116,6 +117,7 @@ class Knobs(BaseModel):
     class_weight: Literal["none", "balanced"] = "none"
     threshold: Literal["auto", "off"] = "auto"
     feature_ops: list[FeatureOp] = Field(default_factory=list, max_length=20)
+    seed_avg: int = Field(1, ge=1, le=5)
 
     def tabular_cols(self) -> list[str]:
         return []
@@ -832,6 +834,19 @@ def _check_stack_members(cfg, run_dir: Path | None) -> None:
         raise MenuRejected("data", f"stack members without a finished experiment in this run: {missing}")
 
 
+def shared_runner_keys(cfg, runner: dict) -> dict:
+    """Shared knobs that reach the runner when not at their default (admit and planner.normalised_keys)."""
+    if cfg.threshold == "off":
+        runner["threshold"] = "off"
+    if cfg.feature_ops:
+        runner["feature_ops"] = [op.model_dump(exclude_none=True) for op in cfg.feature_ops]
+    if cfg.seed_avg > 1:
+        _not_built_unless(cfg.family != "stack", "seed_avg for stack (average its members' seeds instead)")
+        _not_built_unless("seed" in runner, f"seed_avg for {cfg.family} (its runner takes no seed)")
+        runner["seed_avg"] = int(cfg.seed_avg)
+    return runner
+
+
 def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
           switches: dict | None = None, profile: dict | None = None,
           data: tuple | None = None) -> Admitted:
@@ -845,10 +860,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         for k in ("name", "hypothesis"):
             if getattr(cfg, k):
                 runner[k] = getattr(cfg, k)
-        if cfg.threshold == "off":
-            runner["threshold"] = "off"
+        shared_runner_keys(cfg, runner)
         if cfg.feature_ops:
-            runner["feature_ops"] = [op.model_dump(exclude_none=True) for op in cfg.feature_ops]
             _check_entity_ops(cfg, run_dir, data)
         if cfg.family == "stack":
             _check_stack_members(cfg, run_dir)
@@ -860,6 +873,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
                 raise MenuRejected("not_built", f"runner refused the config: {e}") from None
         hw = load_hardware() if hw is None else hw
         est = estimate(cfg, spec, hw, profile)
+        if cfg.seed_avg > 1 and est.get("minutes") is not None:  # n fits in turn per fold: time x n, memory x 1
+            est["minutes"] = round(est["minutes"] * cfg.seed_avg, 3)
         limit = _guard(cfg, est, hw)
     except MenuRejected as e:
         if run_dir is not None:

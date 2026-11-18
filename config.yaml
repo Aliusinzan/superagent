@@ -42,6 +42,14 @@ planner:
   codegen: true              # 3.2 escape hatch as a restricted planner action (3.1 passed); K2 decides promotion
   codegen_max: 3             # codegen rounds per run while restricted
 
+whitelist:                   # mode 4.3 (--strategy whitelist; superagent/whitelist.py)
+  rounds: 30                 # one flash proposal per round
+  max_rejections: 10         # non-confirmed rounds in a row before the search stops
+  max_finetune_params_m: 120 # fine-tunes of larger encoders are refused; codegen is off (loader synthesis stays)
+  cost_stop_cny: 15.0        # hard stop on the task ledger's spend
+  search_share: 0.75         # the search plans against this share of the budget; post-processing gets the rest
+  seed_avg: 3                # copies averaged in the post-processing seed-averaging experiment (1 = off)
+
 loader:
   synthesis: true            # 3.3: hybrid+ runs ask the LLM for a load() when the built-in reader fails or guesses the target
 

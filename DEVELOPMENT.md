@@ -843,3 +843,19 @@ Original format line:, then what was done, the outcome, and any decisions made.
   - Stack equality with the Tier 2 stacker on the same members: covered by the synthetic test (identical fold scores and keep).
 - Full suite: **379 passed, 1 skipped** (27.2 min). Committing 4.4; push to origin and gpu2. No gpu2 nightly (not a gate).
 - Commit 8b87aa6 pushed to origin and gpu2. Session 28 ends.
+
+### 2026-11-18 — Session 29 start
+- Read PLAN.md status + dev log tail. User: "pick up from PLAN.md, non-LLM path" (Gate 2A still waits). Open targets unchanged (coupon floor 74.63 vs 75.8; coupon ops 75.29 vs ~76.4; both wait on TA Q3).
+- Next offline item chosen: 4.3 whitelist and post-processing mode (LLM loop built and tested against the stub; no paid call).
+
+### 2026-11-18 — Session 29: 4.3 whitelist and post-processing mode
+- `menu.py`: shared knob `seed_avg` (1..5, default 1); `shared_runner_keys()` (threshold off, feature_ops, seed_avg) used by `admit` and `planner.normalised_keys`; estimate minutes x seed_avg; refused for stack and runners without a seed.
+- `pipelines.build`: `SeedAveraged` (n copies, seeds seed + 1000 i, pairwise base seeded too, probabilities averaged, fitted in turn).
+- `planner.Planner`: `role` (default pro), `whitelist` hook (callable(runner) -> reason, after menu admit; failed stage `whitelist`), `cost_stop_cny` (stop when the task ledger spend reaches it), `prompt_note` (appended to the system prompt).
+- `superagent/postprocess.py`: decision candidates argmax / tuned (evaluate.tune_decision) / prior (kappa, MCC: predicted class frequencies matched to the training prior); each scored by cross-fitting over the run's folds (rule fitted on the other folds' OOF rows); best candidate passing the paired gate vs argmax is applied, else argmax. Rewrites cv.json decision (+ decision_before, val_score), model.pkl decision, test_label_idx.npy; `postprocess.json` written last (idempotent). Seed averaging: incumbent config + seed_avg 3 through a planner loop (folder postprocess/, exps qNN, hyps hqNN), skipped when deterministic for its seed (linear, LightGBM/XGBoost without subsampling) or a stack. Decision rule applied to every selection candidate.
+- `superagent/whitelist.py`: `--strategy whitelist`: flash planner, one slot, 30 rounds, 10 rejections, codegen off, fine-tunes > 120M params refused, hard stop CNY 15, search plans against 75% of the budget; without an LLM (or on an LLM error) the ladder under the same whitelist; then post-processing. `config.yaml` `whitelist:` block. CLI: strategy `whitelist`, loader synthesis for both LLM strategies.
+- Own slip: a Git Bash heredoc turned an escaped "\n" in planner.py into a real newline (SyntaxError); fixed with the Edit tool. One test (noise scores, MCC) was flaky by design (80% gate); replaced by a deterministic no-gain case.
+- `tests/test_whitelist.py` 13 passed (53 s).
+- Regression (menu, planner, search, cli, portfolio, random_policy, package, executor, diagnostics_stack): 82 passed.
+- **4.3 acceptance, practice set fake_job_postings (imbalanced, f1_macro; main, `--strategy whitelist --budget-min 60`, LLM disabled for the process by blanking SA_LLM_BASE_URL, so no request was sent):** ladder under the whitelist, 5 rounds (2 mixed_gbdt rungs + stack, none refused; l02 confirmed 78.26 CV, l03 stack refuted, l01 inconclusive), 5.8 min. Seed averaging skipped (mixed_gbdt deterministic for its seed). Decision rules, cross-fitted macro-F1: **floor argmax 73.33 -> tuned threshold 77.13 (+3.80, gate accepts; applied)**; l02 argmax 78.26 vs tuned 77.96 (gate rejects; argmax applied, replacing the in-sample tuned rule: val 75.02 -> 76.27). Selected l02, packaged, `verify ok` (no LLM calls).
+- PLAN.md updated (session 29 status, 4.3 ticked). Full suite **392 passed, 1 skipped** (27.1 min). Committing 4.3; push to origin and gpu2. No gpu2 nightly (not a gate).

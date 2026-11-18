@@ -126,11 +126,11 @@ def normalised_keys(cfg: dict) -> set[str]:
         c = parse({k: v for k, v in cfg.items() if k not in ("name", "hypothesis")})
     except MenuRejected:
         return keys
-    r = c.to_runner()
-    if c.threshold == "off":
-        r["threshold"] = "off"
-    if c.feature_ops:
-        r["feature_ops"] = [op.model_dump(exclude_none=True) for op in c.feature_ops]
+    from .menu import shared_runner_keys
+    try:
+        r = shared_runner_keys(c, c.to_runner())
+    except MenuRejected:
+        return keys
     keys.add(config_key(r))
     return keys
 
@@ -190,8 +190,16 @@ class Planner:
                  timeout_s: float = 3600.0, hw: dict | None = None, switches: dict | None = None,
                  clock=time.time, max_tokens: int = 1500, slots: tuple[str, ...] = SLOTS,
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
-                 hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None):
+                 hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
+                 role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = ""):
+        """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
+        after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
+        (a hard line below the caps). prompt_note: appended to the system prompt."""
         self.run_dir = Path(run_dir)
+        self.role = role
+        self.whitelist = whitelist
+        self.cost_stop_cny = cost_stop_cny
+        self.prompt_note = prompt_note
         self.dir = self.run_dir / subdir
         self.slots = tuple(slots)
         self.max_rejections = int(max_rejections)
@@ -335,6 +343,8 @@ class Planner:
 
     def messages(self, state: dict, slot: str) -> list[dict]:
         system = SYSTEM_PROMPT + (CODEGEN_PROMPT.format(left=self.codegen_left()) if self.codegen_left() else "")
+        if self.prompt_note:
+            system += "\n" + self.prompt_note
         user = (f"Proposal slot {slot} of {len(self.slots)} (independent of the other slot).\n\n"
                 f"MENU (family: field: type = default):\n{menu_digest(self.switches)}\n\n"
                 f"STATE:\n{json.dumps(state, indent=1, default=str)}")
@@ -351,6 +361,8 @@ class Planner:
         led = self._ledger()
         if led is not None and not led.planner_allowed():
             return f"cost governor: {float(led.fraction()):.1%} of a cap"
+        if led is not None and self.cost_stop_cny is not None and float(led.spent()[0]) >= self.cost_stop_cny:
+            return f"cost stop: task ledger at CNY {float(led.spent()[0]):.4f} >= {self.cost_stop_cny:g}"
         if self.round >= self.max_rounds:
             return f"max_rounds {self.max_rounds}"
         return None
@@ -379,6 +391,10 @@ class Planner:
         except MenuRejected as e:
             self.failed.append({"config": prop.config, "stage": e.stage, "reason": e.reason, "round": round_no})
             return f"menu {e.stage}: {e.reason}"
+        why = self.whitelist(adm.runner) if self.whitelist is not None else None
+        if why:
+            self.failed.append({"config": prop.config, "stage": "whitelist", "reason": why, "round": round_no})
+            return f"whitelist: {why}"
         key = config_key(adm.runner if cg is None else {**adm.runner, "codegen": cg})
         if key in seen:
             self.failed.append({"config": prop.config, "stage": "duplicate", "key": None,
@@ -418,7 +434,7 @@ class Planner:
             msgs = self.messages(state, slot)
             atomic_write_json(self.dir / "prompts" / f"{rno:02d}_{slot}.json", msgs)
             try:
-                res = self.llm.chat("pro", msgs, max_tokens=self.max_tokens, temperature=TEMPERATURE,
+                res = self.llm.chat(self.role, msgs, max_tokens=self.max_tokens, temperature=TEMPERATURE,
                                     purpose="planner", schema=Proposal)
             except BudgetExceeded as e:  # includes PlannerStopped
                 self.stopped = f"budget: {e}"

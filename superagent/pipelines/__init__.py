@@ -23,8 +23,38 @@ def register(name: str):
     return deco
 
 
+SEED_STEP = 1000  # seed_avg copies use seed, seed + 1000, seed + 2000, ...
+
+
+class SeedAveraged:
+    """`seed_avg: n` (menu shared knob): n copies of one config with different seeds, probabilities averaged.
+    The copies are fitted one after the other, so peak memory is one copy's during fit."""
+
+    def __init__(self, config: dict, spec):
+        self.n = int(config["seed_avg"])
+        inner = {k: v for k, v in config.items() if k != "seed_avg"}
+        seed = int(inner.get("seed", 42))
+        self.configs = []
+        for i in range(self.n):
+            c = {**inner, "seed": seed + SEED_STEP * i}
+            if isinstance(c.get("base"), dict) and "seed" in c["base"]:  # pairwise wrapper: its base model too
+                c["base"] = {**c["base"], "seed": c["seed"]}
+            self.configs.append(c)
+        self.spec = spec
+        self.models = [build(c, spec) for c in self.configs]  # validates every copy at build time
+
+    def fit(self, X, y):
+        self.models = [build(c, self.spec).fit(X, y) for c in self.configs]
+        return self
+
+    def predict_proba(self, X):
+        return np.mean([m.predict_proba(X) for m in self.models], axis=0)
+
+
 def build(config: dict, spec) -> Any:
     fam = config["family"]
+    if int(config.get("seed_avg", 1)) > 1:
+        return SeedAveraged(config, spec)
     if config.get("generated"):  # one gated generated function (codegen.py, 3.2) around a tabular pipeline
         from ..codegen import GeneratedModel
         inner = {k: v for k, v in config.items() if k not in {"generated", "name", "hypothesis", "threshold"}}

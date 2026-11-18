@@ -10,6 +10,9 @@
           random   menu configs sampled uniformly (ablation arm 4.1, no LLM calls; random_policy.py)
           portfolio  six fixed pipelines per route screened on a subsample, top three on all rows, then a stack
                    (ablation arm 4.4, no LLM calls; portfolio.py, portfolio.yaml)
+          whitelist  flash planner over low-risk configs (no codegen, no fine-tunes above 120M parameters, hard stop
+                   at CNY 15), then gated seed averaging and cross-fitted decision rules (mode 4.3; whitelist.py,
+                   postprocess.py); without an LLM the ladder runs under the same whitelist
           floor    no search
         select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
         The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
@@ -59,7 +62,8 @@ def _log(msg: str) -> None:
 
 # ----------------------------------------------------------------------------- run
 
-STRATEGIES = ("hybrid+", "ladder", "random", "portfolio", "floor")
+STRATEGIES = ("hybrid+", "ladder", "random", "portfolio", "whitelist", "floor")
+LLM_STRATEGIES = ("hybrid+", "whitelist")
 
 
 def load_config() -> dict:
@@ -111,7 +115,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
-                 "random": None, "portfolio": None, "diagnostics": diagnostics}
+                 "random": None, "portfolio": None, "whitelist": None, "diagnostics": diagnostics}
     if strategy == "floor":
         return out
 
@@ -147,6 +151,36 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["incumbent"] = s["incumbent"]
         except Exception as e:  # noqa: BLE001 - the floor still ships
             out["portfolio"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+        return out
+
+    if strategy == "whitelist":
+        from . import whitelist as W
+        try:
+            client, reason = build_llm(cfg, task_dir, run_dir, attempt)
+        except Exception as e:  # noqa: BLE001 - a broken LLM setup must not stop the run
+            client, reason = None, f"{type(e).__name__}: {str(e)[:300]}"
+        out["llm"] = {"available": client is not None, "reason": reason,
+                      "ledger": str(client.ledger.path) if client is not None else None}
+        if client is None:
+            _log(f"search: LLM unavailable ({reason}); default ladder under the whitelist instead")
+        try:
+            s = W.run(run_dir, client, floor_cfg, incumbent=out["incumbent"], budget_min=budget_min,
+                      t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, cfg=cfg, reason=reason)
+            pl, la = s.get("planner"), s.get("ladder")
+            if isinstance(pl, dict) and "error" not in pl:
+                out["planner"] = brief(pl)
+                if pl.get("llm_error") and not pl.get("llm_transient"):
+                    out["llm"]["refused"] = True
+            elif pl:
+                out["planner"] = pl
+            if isinstance(la, dict) and "error" not in la:
+                out["ladder"] = brief(la)
+            elif la:
+                out["ladder"] = la
+            out["whitelist"] = {"settings": s["settings"], "postprocess": s.get("postprocess")}
+            out["incumbent"] = s["incumbent"]
+        except Exception as e:  # noqa: BLE001 - the floor still ships
+            out["whitelist"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
         return out
 
     def ladder() -> None:
@@ -362,7 +396,7 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         if "lt" not in cache:
             from .loadgen import load_or_synthesize
             factory = None  # loader synthesis (3.3): LLM runs only, when the built-in reader fails or guesses
-            if strategy == "hybrid+" and (cfg.get("loader") or {}).get("synthesis", True):
+            if strategy in LLM_STRATEGIES and (cfg.get("loader") or {}).get("synthesis", True):
                 def factory():
                     return build_llm(cfg, task_dir, run_dir, f"{run_dir.name}-a{st.get('attempts')}")
             cache["lt"] = load_or_synthesize(task_dir, run_dir, factory, log=_log)
