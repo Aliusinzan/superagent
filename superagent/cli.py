@@ -14,6 +14,8 @@
                    at CNY 15), then gated seed averaging and cross-fitted decision rules (mode 4.3; whitelist.py,
                    postprocess.py); without an LLM the ladder runs under the same whitelist
           floor    no search
+          naive    ablation arm 0: the Nov 6 floor (modality-only router, library defaults, plain stratified
+                   folds that ignore detected structure), no search
         select: simplest gate-confirmed candidate within one SE, holdout overfit guard (selection.py).
         The floor is the fallback at every step: a failed search, selection or packaging of the pick ends in
         the floor's submission.
@@ -62,7 +64,7 @@ def _log(msg: str) -> None:
 
 # ----------------------------------------------------------------------------- run
 
-STRATEGIES = ("hybrid+", "ladder", "random", "portfolio", "whitelist", "floor")
+STRATEGIES = ("hybrid+", "ladder", "random", "portfolio", "whitelist", "floor", "naive")
 LLM_STRATEGIES = ("hybrid+", "whitelist")
 
 
@@ -116,7 +118,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
                  "random": None, "portfolio": None, "whitelist": None, "diagnostics": diagnostics}
-    if strategy == "floor":
+    if strategy in ("floor", "naive"):  # naive: ablation arm 0, the Nov 6 floor alone
         return out
 
     def brief(s: dict) -> dict:
@@ -456,15 +458,17 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     def s_folds():
         import pandas as pd
         y = pd.read_parquet(run_dir / "data" / "train.parquet", columns=[TARGET_COL])[TARGET_COL].to_numpy()
-        plan = F.make_folds(y, structure())
+        # arm 0 (naive): plain stratified folds, structure ignored (no grouping by detected entities)
+        plan = F.make_folds(y, {} if strategy == "naive" else structure())
         problems = F.check_contract(plan)
         if problems:
             raise CliError(f"fold plan breaks the data-split contract: {problems}")
         return F.save(plan, run_dir)
 
     def s_floor():
+        from .evaluate import route_floor_naive
         from .executor import family_param
-        cfg = route_floor(spec(), structure())
+        cfg = route_floor_naive(spec()) if strategy == "naive" else route_floor(spec(), structure())
         res = run_experiment(run_dir, FLOOR_EXP, cfg, timeout_s=timeout_min * 60)
         if res["status"] == "failed:oom" and family_param(cfg["family"], "device") is not None:
             # the floor is the run's safety net: out of GPU memory even at half batch -> once more on the CPU

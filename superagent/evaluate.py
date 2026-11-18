@@ -251,6 +251,23 @@ def final_fit_rows(train: pd.DataFrame, val: pd.DataFrame | None, plan: FoldPlan
 IMAGE_FLOOR_ENCODER = "facebook/dinov2-small"
 
 
+def route_floor_naive(spec) -> dict:
+    """Ablation arm 0: the floor as the Nov 6 plan wrote it. Modality only (no structure detectors), library
+    defaults: tabular LightGBM defaults + one-hot, text TF-IDF (word 1-2 + char 3-5) + logistic regression,
+    image frozen DINOv2-S + logistic regression, mixed LightGBM + TF-IDF SVD. The run's folds ignore structure too."""
+    if spec.modality == "text":
+        return {"family": "tfidf_linear", "name": "floor_naive_tfidf_linear"}
+    if spec.image_col and spec.modality in ("image", "mixed"):
+        from .encoders import available
+        from .menu import load_switches
+        if load_switches().get("embed_image", False) and available(IMAGE_FLOOR_ENCODER):
+            return {"family": "embed_image", "model": IMAGE_FLOOR_ENCODER, "name": "floor_naive_embed_image"}
+        return {"family": "image_cnn", "name": "floor_naive_image_cnn"}
+    if spec.modality == "mixed":
+        return {"family": "mixed_gbdt", "name": "floor_naive_mixed_gbdt"}
+    return {"family": "gbdt", "name": "floor_naive_gbdt", "encoding": "onehot"}
+
+
 def route_floor(spec, structure: dict) -> dict:
     """Pick the floor config from structure first, modality second. No task identity involved."""
     anti = structure.get("antisymmetry") or {}

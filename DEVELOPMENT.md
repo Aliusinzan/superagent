@@ -874,3 +874,13 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Own slip: a Git Bash heredoc containing nested triple quotes failed to parse; patch script written with the Write tool instead.
 - Full suite **399 passed, 1 skipped** (31.4 min). Committing 4.6; push to origin and gpu2. No gpu2 nightly (not a gate).
 - Commit dff7d21 pushed to origin and gpu2 (pulled there). Session 30 ends.
+
+### 2026-11-18 — Session 31 start
+- Read PLAN.md status + dev log tail. User: "pick up from PLAN.md and do the offline task". Open targets unchanged (coupon floor 74.63 vs 75.8; coupon ops 75.29 vs ~76.4; both wait on TA Q3). 4.5 / 4.7 need the API, so the offline item is S20: LLM-free ablation arms on the sample tasks.
+
+### 2026-11-18 — Session 31: S20 offline part (arm 0 + ablation runner + table from logs)
+- Arm 0 was not built. `evaluate.route_floor_naive(spec)`: the Nov 6 floor table, modality only (tabular LightGBM defaults + one-hot; text TF-IDF word 1-2 + char 3-5 + LR; image DINOv2-S + LR, CNN fallback; mixed mixed_gbdt). `cli`: strategy `naive` (folds from `make_folds(y, {})`, i.e. plain stratified, structure ignored; naive router for the floor; no search). Profile leak-drop still runs (generic, not routing).
+- `scripts/ablation.py`: arms naive (0), floor (1), ladder, random (3* = without schema engineer), portfolio (8), whitelist (S3* without LLM); one run folder per task x arm under `runs/ablation/<label>/`, each run then `verify` (verify.txt). LLM switched off for every child by blanking SA_LLM_BASE_URL, SA_LLM_API_KEY and SA_LLM_API_KEY_FILE (empty path = no key file).
+- `scripts/make_report.py`: table (markdown + json) from state.json, exps/<final>/cv.json + config.json, final/hashes.json, verify.txt only; CV ± SE, val, deltas vs arm 1, exps, minutes, prediction hash. No test score (vault untouched).
+- `tests/test_ablation.py` 4 passed (naive router by modality incl. pair task -> tfidf_linear; CLI naive: folds get {} structure, no search, resume skips 9; runner env gives `api_key() is None`; make_report on two synthetic runs). Targeted regression (cli, search, random_policy, evaluate) 41 passed.
+- Queued on gpu2 (`jobs/queue.json` s31-ablation-llm-free): `ablation.py --label s31 --budget-min 90` on coupon and headlines (6 arms each, sequential), then `make_report.py runs\ablation\s31`.

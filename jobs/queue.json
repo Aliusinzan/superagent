@@ -1,13 +1,13 @@
 {
-  "queue_id": "s27-bench-gpu2-encoders-2",
+  "queue_id": "s31-ablation-llm-free",
   "jobs": [
     {
-      "name": "bench_gpu2_embed",
-      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2 --only embed --out bench\\hardware_gpu2.json"
+      "name": "ablation_s31",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s31 --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
     },
     {
-      "name": "bench_gpu2_finetune",
-      "cmd": "& .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine gpu2 --only finetune --out bench\\hardware_gpu2.json"
+      "name": "ablation_s31_report",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s31"
     }
   ]
 }
