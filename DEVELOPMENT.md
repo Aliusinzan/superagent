@@ -737,3 +737,8 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Tests: test_llm_ledger 27 passed (new: tiered + platform prices, late release / unknown official rejected, platform call charged at the official price with platform_cost_cny logged, profile resolution + env override, list_models free, real prices.yaml prices every profile model).
 - **Full suite: 359 passed, 1 skipped** (firewall-only test) in 23.7 min. PLAN.md open question on Pro/Flash updated (narrowed; live test of both pending the platform URL + key).
 - Commit d69f0bb pushed to origin and gpu2; gpu2 pulled. No gpu2 nightly (not a gate). S13 rest waits on the platform base URL + key.
+
+### 2026-11-18 — DeepSeek priced at standard (peak) rates, not off-peak
+- User (2026-11-18): be conservative, use standard rates. `prices.yaml` DeepSeek now at standard (peak) official prices: deepseek-v4-pro 9.0 / 27.0, deepseek-flash 2.0 / 8.0 CNY per M (were off-peak 4.5 / 13.5 and 1 / 4). Qwen unchanged (no off-peak tier). ledger.py docstring + PLAN.md updated.
+- `llm_smoke.py --plan`: deepseek worst case per attempt **CNY 9.39** (78% of the ¥12 attempt cap, governor switches pro->flash; 1 full attempt within the ¥17 task cap; was 4.69); qwen 11.54 unchanged.
+- test_llm_ledger 27 passed (tests use synthetic prices; the real-file test still prices every profile model). Full suite not rerun (price data only).

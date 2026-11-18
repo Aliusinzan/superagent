@@ -4,7 +4,7 @@ One persistent ledger per task: `<task_ledger_dir>/llm_calls.jsonl`, shared by e
 restart and repetition of that task. Each attempt also writes `<run_dir>/experiments.jsonl`.
 
 Money is course-accounted: tokens as reported by the API times the official list price as of
-2026-10-21 (`prices.yaml`, CNY per million tokens, uncached input price, DeepSeek off-peak).
+2026-10-21 (`prices.yaml`, CNY per million tokens, uncached input price, DeepSeek standard (peak) price, not off-peak).
 Calls actually go through a serving platform whose model ids map to those official models
 (`prices.yaml` `platform:`); the platform's own price, when known, is logged per call as
 `platform_cost_cny`, but the caps and the governor use the official price only.
