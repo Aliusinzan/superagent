@@ -717,3 +717,6 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Ladder (no-LLM fallback): fine-tune rungs last before the stack: pair route `pair_diff_finetune`, text route `finetune_text` (bge-small, profile length), image route `finetune_convnext_tiny` (spec's image default). Floor strategy unchanged. test_search updated; test_search + test_finetune 14 passed.
 - beans `finetune_image` ConvNeXt-T (the image ladder rung), defaults: **CV 97.85 ± 0.83, val 99.25**, 4.0 min (estimate 14.8). timm backbone path works.
 - **Full suite: 354 passed, 1 skipped** (firewall-only test) in 23.6 min. Real tasks (`--strategy floor`, runs/s24_*): coupon `8E1BF5D7041C4CAE`, headlines `8E27FF4BCD179009`, both verify ok. PLAN.md: P4 checked, fine-tuning question resolved, status + next session updated. No gpu2 nightly (not a gate).
+
+### 2026-11-18 — P4 rest committed and pushed
+- Commit 77744cb pushed to origin and gpu2; gpu2 pulled (at 77744cb). No gpu2 nightly (not a gate). Session 24 ends at this module boundary. Next: S13 rest if API details arrive, else gpu2 embed/finetune benchmark rates, Tier 3 leftovers / P3 once practice sets are named.
