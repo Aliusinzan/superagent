@@ -118,16 +118,50 @@
       }
     },
     "embed_text": {
-      "error": "EncoderUnavailable: weights for 'BAAI/bge-small-en-v1.5' are not cached under D:\\hf_home\\hub\\models--BAAI--bge-small-en-v1.5"
+      "seconds": 1.127,
+      "units": 33792,
+      "sec_per_unit": 3.335918856533891e-05,
+      "rows_per_s": 908.4,
+      "load_s": 14.43,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      }
     },
     "embed_image": {
-      "error": "EncoderUnavailable: weights for 'facebook/dinov2-small' are not cached under D:\\hf_home\\hub\\models--facebook--dinov2-small"
+      "seconds": 3.866,
+      "units": 11264,
+      "sec_per_unit": 0.00034321125710237965,
+      "rows_per_s": 132.4,
+      "load_s": 0.85,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
     },
     "finetune_text": {
-      "error": "EncoderUnavailable: weights for 'BAAI/bge-small-en-v1.5' are not cached under D:\\hf_home\\hub\\models--BAAI--bge-small-en-v1.5"
+      "seconds": 3.597,
+      "units": 33792,
+      "sec_per_unit": 0.00010643733723962139,
+      "rows_per_s": 284.7,
+      "load_s": 0.44,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      },
+      "sec_per_unit_16": 8.829261067710308e-05,
+      "rows_per_s_16": 343.2
     },
     "finetune_image": {
-      "error": "EncoderUnavailable: weights for 'facebook/dinov2-small' are not cached under D:\\hf_home\\hub\\models--facebook--dinov2-small"
+      "seconds": 2.869,
+      "units": 5632,
+      "sec_per_unit": 0.0005094476029828921,
+      "rows_per_s": 89.2,
+      "load_s": 0.36,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
     }
   },
   "bench_minutes": 0.66
