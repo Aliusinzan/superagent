@@ -116,6 +116,18 @@
         "width": 32,
         "batch_size": 64
       }
+    },
+    "embed_text": {
+      "error": "EncoderUnavailable: weights for 'BAAI/bge-small-en-v1.5' are not cached under D:\\hf_home\\hub\\models--BAAI--bge-small-en-v1.5"
+    },
+    "embed_image": {
+      "error": "EncoderUnavailable: weights for 'facebook/dinov2-small' are not cached under D:\\hf_home\\hub\\models--facebook--dinov2-small"
+    },
+    "finetune_text": {
+      "error": "EncoderUnavailable: weights for 'BAAI/bge-small-en-v1.5' are not cached under D:\\hf_home\\hub\\models--BAAI--bge-small-en-v1.5"
+    },
+    "finetune_image": {
+      "error": "EncoderUnavailable: weights for 'facebook/dinov2-small' are not cached under D:\\hf_home\\hub\\models--facebook--dinov2-small"
     }
   },
   "bench_minutes": 0.66

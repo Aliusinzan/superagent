@@ -1,5 +1,5 @@
 {
-  "queue_id": "s27-bench-gpu2-encoders-1",
+  "queue_id": "s27-bench-gpu2-encoders-2",
   "jobs": [
     {
       "name": "bench_gpu2_embed",
