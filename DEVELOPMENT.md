@@ -736,3 +736,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Note for the live test: planner max_tokens 1500 includes reasoning tokens on thinking models; the smoke test records finish_reason and reasoning tokens to see whether 1500 is enough.
 - Tests: test_llm_ledger 27 passed (new: tiered + platform prices, late release / unknown official rejected, platform call charged at the official price with platform_cost_cny logged, profile resolution + env override, list_models free, real prices.yaml prices every profile model).
 - **Full suite: 359 passed, 1 skipped** (firewall-only test) in 23.7 min. PLAN.md open question on Pro/Flash updated (narrowed; live test of both pending the platform URL + key).
+- Commit d69f0bb pushed to origin and gpu2; gpu2 pulled. No gpu2 nightly (not a gate). S13 rest waits on the platform base URL + key.
