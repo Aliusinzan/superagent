@@ -253,11 +253,36 @@ def test_registered_names_and_readmes_are_neutral(fp):
 
 
 def test_seeded_sets_declare_caps_config_and_leaks(fp):
-    """P5 step 4: p03-p05 carry the card-checked config / leak columns and the per-modality row caps."""
+    """P5 step 4: p03-p08 carry the card-checked config / leak columns and the per-modality row caps."""
     assert fp.SETS["p03"].config == "split" and fp.SETS["p03"].cap <= 20_000
     assert fp.SETS["p04"].kind == "table" and fp.SETS["p04"].cap <= 100_000
     p05 = fp.SETS["p05"]
     assert p05.kind == "image" and p05.cap <= 8_000 and set(p05.leak) == {"image_id", "label_cat_dog"}
+    # s40: p06-p08
+    p06, p07, p08 = fp.SETS["p06"], fp.SETS["p07"], fp.SETS["p08"]
+    assert p06.kind == "table" and p06.config == "subscription" and p06.cap <= 100_000 and "duration" not in p06.leak
+    assert p07.kind == "table" and p07.cap <= 100_000 and len(p07.columns) == 55 and p07.columns[-1] == p07.target
+    assert p07.skip_rows == 1
+    assert len(set(p07.columns)) == 55
+    assert p08.kind == "text" and p08.cap == 0  # ~12k rows: under the 20k text cap without subsampling
+
+
+def test_headerless_data_file_named_by_columns(fp, monkeypatch, tmp_path):
+    """s40: a headerless `.data` file (no split name -> pool) is read with the spec's names; a count mismatch fails."""
+    rows = "".join(f"{i},{i * 2},{1 + i % 3}\n" for i in range(60)).encode()
+    _fake_hub(fp, monkeypatch, tmp_path, {"x.data": rows, "loader.py": b"raise SystemExit"})
+    spec = _spec(fp, kind="table", target="y", columns=("a", "b", "y"))
+    frames, hashes = fp.read_hub(spec)
+    assert list(hashes) == ["x.data"] and list(frames["all"].columns) == ["a", "b", "y"]
+    assert len(frames["all"]) == 60  # the first line is data, not a header
+    out, _ = fp.normalise(frames, spec)
+    assert sum(len(v) for v in out.values()) == 60
+    with pytest.raises(RuntimeError, match="2 column names for a file with 3 fields"):
+        fp.read_hub(_spec(fp, kind="table", target="y", columns=("a", "y")))
+    # a header line that does not fit the rows (fewer names) is skipped with skip_rows
+    _fake_hub(fp, monkeypatch, tmp_path, {"x.data": b"a,y\n" + rows})
+    frames, _ = fp.read_hub(_spec(fp, kind="table", target="y", columns=("a", "b", "y"), skip_rows=1))
+    assert len(frames["all"]) == 60 and frames["all"]["a"].iloc[0] == 0
 
 
 def test_readme_refuses_a_dataset_name(fp):

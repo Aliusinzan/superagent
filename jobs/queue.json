@@ -1,9 +1,9 @@
 {
-  "queue_id": "s39-practice-timing-r2",
+  "queue_id": "s40-practice-timing",
   "jobs": [
     {
-      "name": "time_p03_p05_s39",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data\\practice --sets p04 p03 p05 --strategies floor ladder --budget-min 90 --label s39"
+      "name": "time_p06_p08_s40",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data\\practice --sets p06 p07 p08 --strategies floor ladder --budget-min 90 --label s40"
     }
   ]
 }

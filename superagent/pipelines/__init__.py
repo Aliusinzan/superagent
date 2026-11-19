@@ -288,6 +288,16 @@ class GBDTCore:
             Z = Z.set_axis([f"f{i}" for i in range(Z.shape[1])], axis=1)
         return Z
 
+    _LGB_REFUSED = frozenset('",:[]{}')  # LightGBM: "Do not support special JSON characters in feature name"
+
+    def _lgb_frame(self, Z):
+        """LightGBM refuses JSON characters in feature names (a one-hot column `col==New York, NY` or a column
+        named `a:b`). Such frames are renamed positionally, dtypes kept; frames with clean names pass unchanged,
+        so tasks that trained before keep their exact models."""
+        if getattr(self, "lgb_renamed", False) and isinstance(Z, pd.DataFrame):
+            return Z.set_axis([f"f{i}" for i in range(Z.shape[1])], axis=1)
+        return Z
+
     def fit(self, Z, y, sample_weight=None):
         y = np.asarray(y)
         self.classes_ = np.unique(y)
@@ -295,8 +305,10 @@ class GBDTCore:
             self.model = None
             return self
         if self.backend == "lightgbm":  # labels as given (floor path unchanged)
+            self.lgb_renamed = isinstance(Z, pd.DataFrame) and any(
+                set(str(c)) & self._LGB_REFUSED for c in Z.columns)
             self.model = self._model(len(self.classes_))
-            self.model.fit(Z, y, sample_weight=sample_weight)
+            self.model.fit(self._lgb_frame(Z), y, sample_weight=sample_weight)
             return self
         yy = np.searchsorted(self.classes_, y)  # XGBoost/CatBoost multiclass needs labels 0..m-1
         self.model = self._model(len(self.classes_))
@@ -315,7 +327,7 @@ class GBDTCore:
             out[:, int(self.classes_[0])] = 1.0
             return out
         if self.backend == "lightgbm":
-            return _proba_full(self.model.classes_, self.model.predict_proba(Z), self.k)
+            return _proba_full(self.model.classes_, self.model.predict_proba(self._lgb_frame(Z)), self.k)
         Z = self._cat_frame(Z)[0] if self.backend == "catboost" else self._xgb_frame(Z)
         return _proba_full(self.classes_, self.model.predict_proba(Z), self.k)
 

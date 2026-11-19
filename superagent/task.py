@@ -485,6 +485,18 @@ def _metric_from_text(readme: str, meta: dict, warnings: list[str]) -> str:
 
 # ----------------------------------------------------------------------------- column typing
 
+# scripts written without spaces between words (CJK ideographs, kana, Thai): whitespace splitting sees a whole
+# sentence as one token, so each character there counts as half a word (about two characters per word)
+_UNSPACED = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+
+
+def _word_count(s: pd.Series) -> pd.Series:
+    """Approximate words per value: whitespace tokens of the spaced part plus half the unspaced characters."""
+    unspaced = s.str.count(_UNSPACED.pattern)
+    spaced = s.str.replace(_UNSPACED.pattern, " ", regex=True).str.split().str.len()
+    return spaced + unspaced / 2
+
+
 def _is_text_col(s: pd.Series) -> bool:
     if s.dtype != object and not pd.api.types.is_string_dtype(s):
         return False
@@ -492,7 +504,7 @@ def _is_text_col(s: pd.Series) -> bool:
     if len(v) == 0:
         return False
     sample = v.sample(min(len(v), 2000), random_state=0)
-    avg_tokens = sample.str.split().str.len().mean()
+    avg_tokens = _word_count(sample).mean()
     uniq = v.nunique() / len(v)
     return bool(avg_tokens > 8 or (avg_tokens >= 3 and uniq > 0.5))
 

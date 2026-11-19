@@ -52,12 +52,21 @@ class Spec:
     url_sha256: str = ""          # ... with this sha256 (required with url)
     member: str = ""              # CSV member inside a zip URL
     csv_sep: str = ","
+    columns: tuple[str, ...] = () # column names for a headerless delimited file (e.g. UCI `.data`); () = header row
+    skip_rows: int = 0            # with `columns`: leading lines to skip (a header line that does not fit the data)
     sha256: dict[str, str] = field(default_factory=dict)  # optional expected sha256 per repo file
     leak: tuple[str, ...] = ()    # columns dropped before anything is written (e.g. post-outcome fields)
     cap: int = 0                  # max total rows over all splits (0 = none); stratified, keeps split ratios
     val_frac: float = 0.15        # carved from train when the source has no val split
     test_frac: float = 0.20       # carved from the pool when the source has no test split
 
+
+# headerless 55-column file: names from the source's attribute description (10 numeric, 4 + 40 one-hot, target)
+COVER_COLUMNS: tuple[str, ...] = (
+    "Elevation", "Aspect", "Slope", "Horizontal_Distance_To_Hydrology", "Vertical_Distance_To_Hydrology",
+    "Horizontal_Distance_To_Roadways", "Hillshade_9am", "Hillshade_Noon", "Hillshade_3pm",
+    "Horizontal_Distance_To_Fire_Points",
+    *(f"Wilderness_Area{i}" for i in range(1, 5)), *(f"Soil_Type{i}" for i in range(1, 41)), "Cover_Type")
 
 SETS: dict[str, Spec] = {
     "p01": Spec(
@@ -86,11 +95,33 @@ SETS: dict[str, Spec] = {
         repo="timm/oxford-iiit-pet", revision="089695c834a7deb60505b7cc506672db1c31a6aa",
         # image_id is the source file stem (breed name + number); label_cat_dog is a function of label
         leak=("image_id", "label_cat_dog"), cap=8_000),
+    # p06-p08 seeded s40 after checking each card at the pinned sha. Metric from the P5 selection (no card
+    # lists one): p06 ROC AUC (binary, ~12% positive), p07 macro F1 (7 imbalanced classes), p08 accuracy
+    # (2 balanced classes).
+    "p06": Spec(
+        "table", "successful_subscription", "ROC AUC",
+        "Predict whether a customer subscribes to a term deposit offered in a phone campaign, from personal, "
+        "account and contact-history attributes.",
+        # the post-outcome call-length field is already absent at this revision, so no leak column to declare
+        repo="mstz/bank", revision="85b317e60823df66b078bd0b8ffc97e3d9276feb", config="subscription",
+        cap=50_000),
+    "p07": Spec(
+        "table", "Cover_Type", "macro F1",
+        "Predict the forest cover class (labels 1-7) of a 30 m land cell from terrain, distance and "
+        "one-hot area and soil indicators.",
+        repo="mstz/covertype", revision="72ae206f21f416f3e7981183537e9ab071aff006",
+        # line 1 is a 52-name header (one `wilderness_area` field) over 55-field rows that match the source's
+        # attribute description, so it is skipped and the rows named here; ~581k rows, stratified subsample
+        columns=COVER_COLUMNS, skip_rows=1, cap=50_000),
+    "p08": Spec(
+        "text", "label", "accuracy",
+        "Classify Chinese-language customer reviews as negative (0) or positive (1).",
+        repo="seamew/ChnSentiCorp", revision="5fad0d07523f9c5fc76b8babaca9ab6fdeb6af2d"),  # .arrow; script unread
 }
 
 SPLIT_ALIASES = {"train": "train", "training": "train", "validation": "val", "valid": "val", "val": "val",
                  "dev": "val", "test": "test", "testing": "test"}
-DATA_EXT = (".parquet", ".arrow", ".csv")
+DATA_EXT = (".parquet", ".arrow", ".csv", ".data")
 
 
 # ---------------------------------------------------------------- network (monkeypatched in tests)
@@ -150,14 +181,27 @@ def read_arrow(path: Path):
     return table.to_pandas()
 
 
-def _read_file(path: Path, sep: str = ","):
+def _read_file(path: Path, sep: str = ",", columns: tuple[str, ...] = (), skip_rows: int = 0):
     import pandas as pd
     s = path.suffix.lower()
     if s == ".parquet":
         return pd.read_parquet(path)
     if s == ".arrow":
         return read_arrow(path)
+    if columns:
+        return read_headerless(path, sep, columns, skip_rows)
     return pd.read_csv(path, sep=sep)
+
+
+def read_headerless(src, sep: str, columns: tuple[str, ...], skip_rows: int = 0):
+    """A delimited file without a usable header row, named by `columns` after skipping `skip_rows` lines;
+    the field count must match exactly."""
+    import pandas as pd
+    df = pd.read_csv(src, sep=sep, header=None, skiprows=skip_rows)
+    if df.shape[1] != len(columns):
+        raise RuntimeError(f"{len(columns)} column names for a file with {df.shape[1]} fields")
+    df.columns = list(columns)
+    return df
 
 
 def read_hub(spec: Spec) -> tuple[dict, dict[str, str]]:
@@ -177,7 +221,7 @@ def read_hub(spec: Spec) -> tuple[dict, dict[str, str]]:
         if f in spec.sha256 and spec.sha256[f] != h:
             raise RuntimeError(f"{spec.repo}:{f}: sha256 {h} != pinned {spec.sha256[f]}")
         hashes[f] = h
-        parts.setdefault(split, []).append(_read_file(local, spec.csv_sep))
+        parts.setdefault(split, []).append(_read_file(local, spec.csv_sep, spec.columns, spec.skip_rows))
     if not parts:
         raise RuntimeError(f"{spec.repo}@{spec.revision}: no data files found (config={spec.config!r})")
     if len(parts) > 1 and "all" in parts:
@@ -198,7 +242,11 @@ def read_url_csv(spec: Spec) -> tuple[dict, dict[str, str]]:
     if spec.member:
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             raw = z.read(spec.member)
-    return {"all": pd.read_csv(io.BytesIO(raw), sep=spec.csv_sep)}, {spec.url: h}
+    if spec.columns:
+        df = read_headerless(io.BytesIO(raw), spec.csv_sep, spec.columns, spec.skip_rows)
+    else:
+        df = pd.read_csv(io.BytesIO(raw), sep=spec.csv_sep)
+    return {"all": df}, {spec.url: h}
 
 
 # ---------------------------------------------------------------- split normaliser
@@ -299,8 +347,9 @@ def load_specs(path: Path) -> dict[str, Spec]:
         if not re.fullmatch(r"r\d+", name):
             raise ValueError(f"reserved set name {name!r} must match r<digits>")
         fields = dict(fields)
-        if "leak" in fields:
-            fields["leak"] = tuple(fields["leak"])
+        for key in ("leak", "columns"):
+            if key in fields:
+                fields[key] = tuple(fields[key])
         out[name] = Spec(**fields)
     return out
 
