@@ -11,7 +11,9 @@ or that value x 100 (a percentage). If any number is untraceable, one repair cal
 text still has one, the LLM summary is left out and the report says so. `report/summary.json` records both
 texts, the numbers found and the check. `run_report.md` is not in `final/hashes.json`, so this runs after
 packaging without touching the submission files. A deterministic cost section (official and platform totals from
-the task ledger, written after the call so it includes it) follows the summary.
+the task ledger, written after the call so it includes it) follows the summary. It is the only statement of spend:
+the facts given to the LLM carry the caps but no spend figures, because a snapshot taken before the report call
+would understate the final bill (RUN_1 FAULT-2).
 """
 from __future__ import annotations
 
@@ -33,7 +35,8 @@ COST_HEADING = "## LLM cost (from the task ledger)"
 SYSTEM_PROMPT = """You write the summary section of an AutoML run report for a course submission.
 You get FACTS, a JSON record taken from the run's logs. Write 150-350 words of plain markdown prose (bullets are
 fine, no headings, no tables): the task and validation design, what the search tried and why, which hypotheses
-were confirmed or refuted, what was selected and why, and the LLM cost.
+were confirmed or refuted, what was selected and why. Do not state any LLM spend: the exact spend (including this
+summary's own call) is printed by a program in a section after yours. You may mention the cost caps in FACTS.
 
 Number rule (strict, checked by a program): every number you write must appear in FACTS. You may round a number
 or write a fraction as a percentage (0.7463 -> 74.63%). Never compute new numbers: no differences, sums, ratios
@@ -96,16 +99,9 @@ def facts(run_dir: Path, ledger=None) -> dict:
                       "holdout": {k: _r(v) for k, v in ho.items() if k in
                                   ("holdout", "cv_mean", "drop", "threshold", "floor_holdout", "reason", "fallback")}},
     }
-    if ledger is not None:
-        t, a = ledger.spent()
-        out["llm_cost_cny"] = {"task_spent": _r(float(t)), "attempt_spent": _r(float(a)),
-                               "task_cap": _r(float(ledger.caps.task)), "attempt_cap": _r(float(ledger.caps.attempt))}
-        try:
-            pt = platform_totals(ledger.path)
-            out["llm_cost_cny"]["platform_task_billed"] = _r(float(pt["total"]))
-            out["llm_cost_cny"]["platform_attempt_billed"] = _r(float(pt["per_attempt"].get(str(ledger.attempt), 0)))
-        except Exception:  # noqa: BLE001 - the official figures stand
-            pass
+    if ledger is not None:  # caps only: spend is stated by cost_section() after the report call (FAULT-2)
+        out["llm_cost_cny"] = {"task_cap": _r(float(ledger.caps.task)), "attempt_cap": _r(float(ledger.caps.attempt)),
+                               "spend": "stated in the deterministic LLM cost section, after the report call"}
     return out
 
 

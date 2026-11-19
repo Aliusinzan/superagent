@@ -173,3 +173,25 @@ def test_report_ends_with_cost_section_including_its_own_call(tmp_path, stub):
     assert f"CNY {fmt(ledger_total(cli.ledger.path))} for the task" in cost and ledger_total(cli.ledger.path) > 0
     RP.write_summary(run, cli)    # a rerun replaces both sections
     assert (run / "final" / "run_report.md").read_text(encoding="utf-8").count(RP.COST_HEADING) == 1
+
+
+def test_report_narrative_gets_no_pre_call_spend(tmp_path, stub):
+    """RUN_1 FAULT-2: the facts snapshot predates the report call, so spend must not reach the narrative.
+    A spend figure the LLM writes is untraceable; the only spend in the report is the final ledger total."""
+    run, cv = _report_run(tmp_path)
+    cli = _client(tmp_path, stub)
+    cli.chat("flash", [{"role": "user", "content": "earlier planner call"}], max_tokens=50, purpose="planner")
+    from superagent.ledger import ledger_total, fmt
+    before = ledger_total(cli.ledger.path)
+    assert before > 0
+    stub.script = [_text(f"Task spend was {float(before):.4f} CNY."), _text("The run stayed inside its caps.")]
+    out = RP.write_summary(run, cli)
+    assert out["included"] and out["attempts"] == 2
+    facts = json.loads((run / "report" / "facts.json").read_text(encoding="utf-8"))
+    assert set(facts["llm_cost_cny"]) == {"task_cap", "attempt_cap", "spend"}
+    rec = json.loads((run / "report" / "summary.json").read_text(encoding="utf-8"))
+    assert rec["attempts"][0]["untraceable"] == [f"{float(before):.4f}"]
+    rep = (run / "final" / "run_report.md").read_text(encoding="utf-8")
+    final = ledger_total(cli.ledger.path)
+    assert final > before and f"{float(before):.4f}" not in rep
+    assert f"CNY {fmt(final)} for the task" in rep.split(RP.COST_HEADING)[1]

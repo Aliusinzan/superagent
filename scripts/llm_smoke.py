@@ -6,14 +6,17 @@
     python scripts/llm_smoke.py --profile qwen
 
 Live calls go through superagent/llm.py (base URL and key from the environment variables named in
-config.yaml `llm`). Ledger, cache and summary: runs/llm_smoke/<profile>/. Costs are official prices
-(the caps' basis); the platform's own price is shown where prices.yaml `platform:` has one.
+config.yaml `llm`). Every live smoke gets its own ledger and cache in runs/llm_smoke/<profile>/<run id>/ (a
+timestamp), so pass 1 always reaches the endpoint; the smoke fails if pass 1 replays from a cache or pass 2
+sends a request. The latest summary is also copied to runs/llm_smoke/<profile>/summary.json. Costs are official
+prices (the caps' basis); the platform's own price is shown where prices.yaml `platform:` has one.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -99,8 +102,17 @@ def cmd_plan(cfg: dict, prices: dict[str, Price], prompt_scale: float) -> int:
     return 0
 
 
-def client_for(cfg: dict, prices: dict, models: dict, tag: str) -> LLMClient:
+def run_id() -> str:
+    """A fresh id per live smoke: its ledger and cache start empty (RUN_1 FAULT-1)."""
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def client_for(cfg: dict, prices: dict, models: dict, tag: str, rid: str | None = None) -> LLMClient:
     d = ROOT / "runs" / "llm_smoke" / tag
+    if rid:
+        d = d / rid
+        if (d / "ledger" / "cache").exists() and any((d / "ledger" / "cache").iterdir()):
+            raise SystemExit(f"smoke cache {d / 'ledger' / 'cache'} is not empty; refusing to replay a live smoke")
     led = Ledger(d / "ledger", "smoke", prices, Caps.from_config(cfg), run_dir=d)
     llm = cfg.get("llm") or {}
     kw = {k: llm[k] for k in ("base_url_env", "api_key_env", "extra_body") if llm.get(k)}
@@ -112,8 +124,9 @@ def cmd_live(cfg: dict, prices: dict, models: dict, tag: str, max_tokens: int) -
         if models.get(role) not in prices:
             print(f"{role}: model {models.get(role)!r} has no price in prices.yaml; not called")
             return 2
-    cli = client_for(cfg, prices, models, tag)
-    report: dict = {"profile": tag, "models": models, "calls": []}
+    rid = run_id()
+    cli = client_for(cfg, prices, models, tag, rid)
+    report: dict = {"profile": tag, "run_id": rid, "models": models, "calls": []}
     ok = True
     for pass_no in (1, 2):
         before = cli.requests_sent
@@ -137,14 +150,22 @@ def cmd_live(cfg: dict, prices: dict, models: dict, tag: str, max_tokens: int) -
                   + f" json={'ok' if res.parsed else 'FAILED'} answer={'ok' if good else 'WRONG'}"
                   + (f" self-reported family={res.parsed.model_family}" if res.parsed else ""))
         sent = cli.requests_sent - before
+        replayed = [c["role"] for c in report["calls"] if c["pass"] == 1 and c["replay"]]
+        if pass_no == 1 and (replayed or sent != 2):
+            print(f"pass 1 must reach the endpoint for both roles: sent {sent} requests (expected 2)"
+                  + (f", replayed from cache: {replayed}" if replayed else ""))
+            ok = False
         if pass_no == 2 and sent:
             print(f"cached rerun sent {sent} requests (expected 0)")
             ok = False
     task, _ = cli.ledger.spent()
     report.update({"ledger_total_cny": fmt(task), "requests_sent": cli.requests_sent, "ok": ok,
                    "ledger": str(cli.ledger.path.relative_to(ROOT))})
-    dest = ROOT / "runs" / "llm_smoke" / tag / "summary.json"
-    dest.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    dest = ROOT / "runs" / "llm_smoke" / tag / rid / "summary.json"
+    text = json.dumps(report, indent=2, default=str)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text, encoding="utf-8")
+    (dest.parent.parent / "summary.json").write_text(text, encoding="utf-8")  # latest run
     print(f"ledger total CNY {task:.6f}; {'OK' if ok else 'PROBLEMS'}; summary {dest.relative_to(ROOT)}")
     return 0 if ok else 1
 
