@@ -1,6 +1,7 @@
 """Command line entry point (module 1.13). One command per action, no prompts.
 
     superagent run <task_dir> --out <run_dir> [--timeout-min M] [--strategy S] [--budget-min B] [--no-diagnostics]
+                   [--no-pool-val]
         Stages (each recorded in run/state.json; a re-run resumes after the last finished stage):
         load -> structure -> profile -> seal -> folds -> floor -> search -> select -> package
         search, by strategy (default from config.yaml):
@@ -21,6 +22,9 @@
         the floor's submission.
         --no-diagnostics: the hybrid+ planner sees profile and leaderboard only (mode 4.2; config.yaml
         `planner.diagnostics`; a resumed run keeps its setting).
+        --no-pool-val: keep the given val split out of fitting (selection score only). Default: config.yaml
+        `pool_val` (true since the TA's 2026-11-19 answer: val rows join the folds, holdout and final refit);
+        a resumed run keeps its setting.
         --watchdog: also schedule `superagent watchdog <run_dir>` every 10 minutes (removed when the run finishes).
     superagent verify <run_dir>
         Input manifest hashes unchanged, final/hashes.json (predictions + solution files) unchanged, the packaged
@@ -334,7 +338,7 @@ def _package_current(st) -> bool:
 
 
 def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str | None = None,
-        budget_min: float | None = None, diagnostics: bool | None = None) -> dict:
+        budget_min: float | None = None, diagnostics: bool | None = None, pool_val: bool | None = None) -> dict:
     """Run (or resume) every stage. Holds the run folder: a second live process is refused, and a heartbeat
     thread keeps <run_dir>/heartbeat.json fresh for the watchdog."""
     from .watchdog import Heartbeat, run_lock
@@ -345,7 +349,7 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
     run_lock(run_dir)
     hb = Heartbeat(run_dir).start()
     try:
-        out = _run(task_dir, run_dir, timeout_min, strategy, budget_min, diagnostics)
+        out = _run(task_dir, run_dir, timeout_min, strategy, budget_min, diagnostics, pool_val)
     except FATAL_ERRORS as e:
         # the same input fails the same way again: the watchdog must not restart it (heartbeat status "fatal")
         from .state import State
@@ -360,7 +364,7 @@ def run(task_dir: Path, run_dir: Path, timeout_min: float = 120, strategy: str |
 
 
 def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None, budget_min: float | None,
-         diagnostics: bool | None = None) -> dict:
+         diagnostics: bool | None = None, pool_val: bool | None = None) -> dict:
     from . import folds as F
     from .evaluate import route_floor
     from .executor import run_experiment
@@ -389,6 +393,11 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     if diagnostics is None:
         diagnostics = bool((cfg.get("planner") or {}).get("diagnostics", True))
     st.set("diagnostics", bool(diagnostics))
+    if pool_val is None:  # P1: flag, else the run's earlier setting, else config.yaml
+        pool_val = st.get("pool_val")
+    if pool_val is None:
+        pool_val = bool(cfg.get("pool_val", False))
+    st.set("pool_val", bool(pool_val))
     if st.get("t_start") is None:  # the time budget runs from the first attempt; a resume continues the clock
         st.set("t_start", time.time())
 
@@ -421,6 +430,10 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
 
     def s_structure():
         s = detect_structure(lt())
+        if pool_val and lt().val is not None:  # P1: group ids for every pooled row (train then val)
+            from .structure import pooled_entity_groups
+            s["entities"].update(pooled_entity_groups(lt(), s))
+            s["pooled_val_rows"] = len(lt().val)
         atomic_write_json(run_dir / "structure.json", s)
         anti = s.get("antisymmetry") or {}
         return {"parallel": [(p["a"], p["b"], p["kind"]) for p in s.get("parallel", [])],
@@ -447,7 +460,7 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         return out
 
     def s_seal():
-        res = seal(lt(), run_dir)
+        res = seal(lt(), run_dir, pool_val=bool(pool_val))
         # later stages read run_dir/data and sealed/; free the raw frames before the workers start (fault case 2:
         # ~3 GB at 2M x 200 held through floor and search). lt() reloads lazily if anything still asks.
         cache.pop("lt", None)
@@ -459,7 +472,8 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         import pandas as pd
         y = pd.read_parquet(run_dir / "data" / "train.parquet", columns=[TARGET_COL])[TARGET_COL].to_numpy()
         # arm 0 (naive): plain stratified folds, structure ignored (no grouping by detected entities)
-        plan = F.make_folds(y, {} if strategy == "naive" else structure())
+        pooled = bool(json.loads((run_dir / "manifest.json").read_text(encoding="utf-8")).get("pooled_val_rows"))
+        plan = F.make_folds(y, {} if strategy == "naive" else structure(), pool_val=pooled)
         problems = F.check_contract(plan)
         if problems:
             raise CliError(f"fold plan breaks the data-split contract: {problems}")
@@ -709,6 +723,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="wall-clock budget in minutes (default: config.yaml budget.t_budget_min)")
     r.add_argument("--no-diagnostics", action="store_true",
                    help="mode 4.2: the planner sees profile and leaderboard only (default: config.yaml planner.diagnostics)")
+    r.add_argument("--no-pool-val", action="store_true",
+                   help="keep val out of fitting (default: config.yaml pool_val; P1, TA 2026-11-19)")
     r.add_argument("--watchdog", action="store_true",
                    help="schedule a watchdog check every 10 minutes that restarts this run if it dies")
     v = sub.add_parser("verify", help="pre-submission check of a finished run folder")
@@ -757,6 +773,8 @@ def _main_run(a) -> int:
             cmd += ["--budget-min", f"{a.budget_min:g}"]
         if a.no_diagnostics:
             cmd += ["--no-diagnostics"]
+        if a.no_pool_val:
+            cmd += ["--no-pool-val"]
         if a.watchdog:
             cmd += ["--watchdog"]
         watch = W.write_watch(out_dir, cmd, os.getcwd(), schedule=a.watchdog)
@@ -764,7 +782,7 @@ def _main_run(a) -> int:
         if a.watchdog:
             W.install(out_dir, os.getcwd())
         res = run(a.task_dir, a.out, a.timeout_min, a.strategy, a.budget_min,
-                  False if a.no_diagnostics else None)
+                  False if a.no_diagnostics else None, False if a.no_pool_val else None)
     except Exception as e:  # noqa: BLE001 - one clear line for the user; details are in state.json
         print(f"superagent run failed: {type(e).__name__}: {e}", file=sys.stderr)
         return 1

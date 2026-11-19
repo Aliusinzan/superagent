@@ -12,6 +12,7 @@ seeds: [42]
 folds: 5
 holdout_frac: 0.10           # 0.15 when under 5,000 rows
 holdout_frac_small: 0.15
+pool_val: true               # P1: val joins folds, holdout and final refit (TA, 2026-11-19: pooling allowed; test only for final evaluation)
 
 # VRAM guard = measured usable memory minus 1.5 GB margin; filled from bench/hardware.json.
 # These are fallbacks only, used if hardware.json is missing.

@@ -31,7 +31,10 @@ def hash_tree(root: Path) -> dict[str, str]:
             for p in sorted(root.rglob("*")) if p.is_file()}
 
 
-def seal(lt: LoadedTask, run_dir: Path) -> dict:
+def seal(lt: LoadedTask, run_dir: Path, pool_val: bool = False) -> dict:
+    """Seal the test features and write the labelled data. pool_val (P1, TA 2026-11-19): the given val rows are
+    appended to train (train rows first, then val) and no val file is written, so val joins the folds, the
+    holdout carving and the final refit; the test set stays untouched."""
     run_dir = Path(run_dir)
     sealed = run_dir / "sealed"
     sealed.mkdir(parents=True, exist_ok=True)
@@ -39,17 +42,26 @@ def seal(lt: LoadedTask, run_dir: Path) -> dict:
     test.to_parquet(sealed / "test_X.parquet")
     data = run_dir / "data"
     data.mkdir(exist_ok=True)
-    lt.train.to_parquet(data / "train.parquet")
-    if lt.val is not None:
-        lt.val.to_parquet(data / "val.parquet")
+    pooled = pool_val and lt.val is not None
+    if pooled:
+        cols = list(lt.train.columns)
+        if set(lt.val.columns) != set(cols):
+            raise ValueError("cannot pool val into train: column sets differ")
+        pd.concat([lt.train, lt.val[cols]], ignore_index=True).to_parquet(data / "train.parquet")
+    else:
+        lt.train.to_parquet(data / "train.parquet")
+        if lt.val is not None:
+            lt.val.to_parquet(data / "val.parquet")
     manifest = {
         "task_dir": lt.spec.task_dir,
         "inputs": hash_tree(Path(lt.spec.task_dir)),
         "sealed_test_X": sha256_file(sealed / "test_X.parquet"),
         "test_rows": len(test),
+        "pooled_val_rows": len(lt.val) if pooled else 0,
     }
     atomic_write_json(run_dir / "manifest.json", manifest)
-    return {"test_rows": len(test), "n_inputs": len(manifest["inputs"])}
+    return {"test_rows": len(test), "n_inputs": len(manifest["inputs"]),
+            "pooled_val_rows": manifest["pooled_val_rows"]}
 
 
 def check_manifest(run_dir: Path) -> list[str]:

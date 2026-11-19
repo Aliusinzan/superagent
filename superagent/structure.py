@@ -166,6 +166,35 @@ def _dedup_frame(df: pd.DataFrame, spec) -> pd.DataFrame:
     return out
 
 
+def _pair_groups(ta: np.ndarray, comp_ids: np.ndarray) -> dict:
+    """Fold groups from pair components; one giant component -> group by the first member instead."""
+    largest_share = float(np.bincount(comp_ids).max()) / len(comp_ids)
+    if largest_share <= 0.2:
+        return {"groups": comp_ids.tolist(), "group_source": "pair_components"}
+    # partial leakage via the second member
+    _, first_ids = np.unique(ta, return_inverse=True)
+    return {"groups": first_ids.tolist(), "group_source": "pair_first_member",
+            "note": (f"largest pair component holds {largest_share:.0%} of rows; grouped by first member, "
+                     "second-member entities may still recur across folds")}
+
+
+def pooled_entity_groups(lt: LoadedTask, structure: dict) -> dict:
+    """Entity groups over train + val rows (in that order), for pooled folds (P1, TA 2026-11-19). The grouped vs
+    stratified decision itself stays the one made on the given split (val_row_overlap); only the group ids are
+    recomputed so every pooled row has one. Empty when the split gave no groups."""
+    ent = structure.get("entities") or {}
+    pc = next((c for c in ent.get("candidates", []) if c["kind"] == "pair_components"), None)
+    if ent.get("groups") is None or pc is None or lt.val is None:
+        return {}
+    ca, cb = pc["columns"]
+    pooled = pd.concat([lt.train[[ca, cb]], lt.val[[ca, cb]]], ignore_index=True)
+    ta, tb = _norm_text(pooled[ca]).to_numpy(), _norm_text(pooled[cb]).to_numpy()
+    _, comp_ids = np.unique(_components(ta, tb), return_inverse=True)
+    out = _pair_groups(ta, comp_ids)
+    out.setdefault("note", None)
+    return out
+
+
 def detect_entities(lt: LoadedTask, pairs: list[dict]) -> dict:
     """Recurring entities and how much val shares with train."""
     tr, va = lt.train, lt.val
@@ -187,16 +216,7 @@ def detect_entities(lt: LoadedTask, pairs: list[dict]) -> dict:
             "kind": "pair_components", "columns": [ca, cb], "n_groups": int(comp_ids.max() + 1),
             "recurring_values": recurring, "largest_group": int(np.bincount(comp_ids).max()),
             "val_row_overlap": None if overlap is None else round(overlap, 4)})
-        largest_share = float(np.bincount(comp_ids).max()) / len(comp_ids)
-        if largest_share <= 0.2:
-            res["groups"] = comp_ids.tolist()
-            res["group_source"] = "pair_components"
-        else:  # one giant component: group by the first member instead (partial leakage via the second)
-            _, first_ids = np.unique(ta, return_inverse=True)
-            res["groups"] = first_ids.tolist()
-            res["group_source"] = "pair_first_member"
-            res["note"] = (f"largest pair component holds {largest_share:.0%} of rows; grouped by first member, "
-                           "second-member entities may still recur across folds")
+        res.update(_pair_groups(ta, comp_ids))
     # single high-cardinality columns that repeat (ids, users, texts)
     for c in lt.spec.feature_cols:
         s = tr[c]

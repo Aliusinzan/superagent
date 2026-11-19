@@ -7,10 +7,12 @@ Rule: internal validation must look like the real train -> test relationship.
 The internal holdout (10%, 15% under 5k rows) is carved first with the same scheme and is never
 seen by experiments or the planner; it is used once, at final selection.
 
-Data-split contract (default, until the TA allows pooling):
+Data-split contract:
   train   : fit (through folds), select (through folds), final refit
-  val     : selection only (a fixed extra score), never fitted   [pool_val=False]
-  holdout : nothing until the final check; then included in the final refit
+  val     : pool_val=False: selection only (a fixed extra score), never fitted
+            pool_val=True (TA, 2026-11-19; config.yaml `pool_val`): appended to train at seal time, so it is
+            fitted and selected through the folds, may land in the holdout, and joins the final refit
+  holdout : carved from the data allowed for fitting; nothing until the final check; then in the final refit
   test    : predicted once, after the model lock
 """
 from __future__ import annotations
@@ -75,7 +77,8 @@ def choose_groups(structure: dict, n_rows: int) -> tuple[np.ndarray | None, str 
 
 
 def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int] | None = None,
-               holdout_frac: float | None = None, n_repeats: int = 1) -> FoldPlan:
+               holdout_frac: float | None = None, n_repeats: int = 1, pool_val: bool = False) -> FoldPlan:
+    """y covers every row allowed for fitting (train, plus val when pool_val). pool_val only records the fact."""
     y = np.asarray(y).astype(int)
     n = len(y)
     seeds = list(seeds or [42])
@@ -83,6 +86,8 @@ def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int
     if holdout_frac is None:
         holdout_frac = 0.15 if n < 5000 else 0.10
     groups, gsrc, reason = choose_groups(structure, n)
+    if groups is not None and len(groups) != n:  # e.g. train-only groups with val pooled in (structure.py)
+        raise ValueError(f"entity groups cover {len(groups)} rows but there are {n} labelled rows to fold")
     # rare classes: never ask for more folds than the smallest class allows
     min_class = int(np.bincount(y).min())
     k = max(2, min(n_folds, min_class))
@@ -111,12 +116,14 @@ def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int
             fold_of[r, rest[va]] = fi
     return FoldPlan(scheme="grouped" if groups is not None else "stratified", reason=reason, n_folds=k,
                     seeds=[base + r for r in range(n_repeats)], fold_of=fold_of, groups=groups,
-                    group_source=gsrc, notes=notes)
+                    group_source=gsrc, pool_val=pool_val, notes=notes)
 
 
 def check_contract(plan: FoldPlan) -> list[str]:
     """Problems with a fold plan (empty = valid). Run as a unit test and at runtime."""
     problems = []
+    if plan.groups is not None and len(plan.groups) != plan.fold_of.shape[1]:
+        return ["groups do not cover every fold row"]
     ho = plan.holdout_mask
     for r in range(plan.fold_of.shape[0]):
         if not np.array_equal(plan.fold_of[r] == HOLDOUT, ho):

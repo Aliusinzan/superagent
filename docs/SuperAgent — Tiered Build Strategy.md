@@ -285,7 +285,7 @@ This table is implemented in `folds.py` and checked by a unit test, so no later 
 | Test features | No | No | No | Predicted once, after the lock |
 | Test labels | Never | Never | Never | Read once by the scorer |
 
-Until the TA answers, the default is the conservative one: fit on train, select on val and on train folds, and refit on train only. If the schema engineer later changes the fold scheme, every candidate's score is recomputed on the new folds before any paired comparison.
+Until the TA answers, the default is the conservative one: fit on train, select on val and on train folds, and refit on train only. **TA answer (2026-11-19): pooling allowed.** Built as P1: `config.yaml` `pool_val: true` appends val to train at seal time, so val is fitted and selected through the folds, may land in the holdout, and joins the final refit; `--no-pool-val` restores the conservative default. If the schema engineer later changes the fold scheme, every candidate's score is recomputed on the new folds before any paired comparison.
 
 ### Generality tests
 

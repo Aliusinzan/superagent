@@ -16,3 +16,7 @@ Modules whose acceptance test failed three times. Each entry: date, module, what
 
 ## 2026-11-19 — both coupon entries above: UNBLOCKED
 - TA (Chengwei, email 2026-11-19): train and validation may be pooled for cross-validation and the final refit; the test set only for final evaluation. Path: P1 `pool_val` in `make_folds`, then rerun the coupon floor (expect ~75.4) and ops (expect ~76.0). Entries stay until the reruns meet or the targets are formally restated.
+
+## 2026-11-19 — P1 `pool_val` built (session 38): reruns
+- Gate 1 coupon floor: **MET.** Pooled run protocol (holdout carved from train + val, 5 stratified folds): floor CV **75.51 ± 0.44** end to end (`superagent run --strategy floor`, verify ok); seeds 42/43/44 75.51/75.31/75.07. Inside 75.8 ± 1. First entry closed.
+- 2.6 coupon hand ops: **still open.** Same protocol, seeds 42/43/44: ops 75.94/76.00/75.61 (mean 75.85), +0.43 to +0.69 over the floor; ~0.55 below ~76.4 (pooled without a holdout was 76.02: the 10% holdout costs ~0.2). Options for the user: accept "ops beat the floor under the run's protocol" (true on all 3 seeds; `test_coupon_pooled_floor_and_ops`) as the restated target, or keep it open for the planner's runs.

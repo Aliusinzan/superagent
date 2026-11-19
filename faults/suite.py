@@ -433,9 +433,9 @@ def case1(out: Path, mode: str) -> dict:
     c.check("inputs are x1, x2, lvl", sorted(sp["feature_cols"]) == ["lvl", "x1", "x2"])
     c.check("id column row_id", sp["id_col"] == "row_id")
     c.check("all training labels kept", sp["n_rows"]["train"] == len(tr) and sp["n_rows"]["val"] == len(va))
-    lab = pd.read_parquet(c.run / "data" / "train.parquet")
+    lab = pd.read_parquet(c.run / "data" / "train.parquet").iloc[:len(tr)]  # pooled (P1): train rows come first
     c.check("labels in place (x1 still numeric)", pd.api.types.is_float_dtype(lab["x1"]) and
-            lab["x1"].round(6).equals(tr["x1"].round(6).reset_index(drop=True)))
+            lab["x1"].round(6).reset_index(drop=True).equals(tr["x1"].round(6).reset_index(drop=True)))
     c.check("prediction IDs = test row_ids", (_preds(c.run).iloc[:, 0].to_numpy() == te["row_id"].to_numpy()).all())
     c.check("log names the repairs", "train.csv: repaired: trailing delimiter" in log
             and "val.csv: repaired: empty column" in log)
@@ -850,8 +850,10 @@ def case14(out: Path, mode: str) -> dict:
     c.check("separate label layout", sp["sources"].get("layout") == "tables_separate_labels")
     tr = pd.read_parquet(c.run / "data" / "train.parquet")
     classes = sp["classes"]
+    # pooled (P1): train rows first, then val rows; unpooled: train rows only
+    want = list(truth["train"]) + (list(truth["val"]) if len(tr) > len(truth["train"]) else [])
     c.check("train labels match the label file in row order",
-            [classes[i] for i in tr["__target__" if "__target__" in tr else tr.columns[-1]]] == list(truth["train"]))
+            [classes[i] for i in tr["__target__" if "__target__" in tr else tr.columns[-1]]] == want)
     c.check("val rows loaded", sp["n_rows"]["val"] == len(truth["val"]))
     folds = json.loads((c.run / "folds.json").read_text(encoding="utf-8"))
     c.check("random (stratified) folds", folds.get("scheme") == "stratified")
