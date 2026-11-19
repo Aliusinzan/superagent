@@ -741,8 +741,16 @@ def main(argv: list[str] | None = None) -> int:
     g = w.add_mutually_exclusive_group()
     g.add_argument("--install", action="store_true", help="schedule this check every 10 minutes")
     g.add_argument("--uninstall", action="store_true", help="remove the scheduled check")
+    c = sub.add_parser("costs", help="LLM spend per task ledger and run attempt under a folder (read-only)")
+    c.add_argument("path", type=Path, nargs="?", default=Path("runs"),
+                   help="runs folder, run batch, run dir or ledger file (default: runs)")
+    c.add_argument("--detail", action="store_true", help="split each attempt by purpose and model")
     a = ap.parse_args(argv)
 
+    if a.cmd == "costs":
+        from .costs import report
+        print(report(a.path, detail=a.detail))
+        return 0
     if a.cmd == "run":
         return _main_run(a)
     if a.cmd == "watchdog":
