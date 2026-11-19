@@ -422,8 +422,10 @@ CONTRACTS = {
 
 
 def _trace(tb: str | None) -> str:
+    """Last TRACE_LINES lines, absolute paths cut to their file name (2.14: no task folder in repair prompts)."""
+    from .hygiene import redact_paths
     lines = (tb or "").splitlines()
-    return "\n".join(lines[-TRACE_LINES:])
+    return redact_paths("\n".join(lines[-TRACE_LINES:]))
 
 
 def _code_sha(source: str) -> str:

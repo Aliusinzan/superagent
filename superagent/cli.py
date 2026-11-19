@@ -106,7 +106,7 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     root = Path(os.environ.get("SA_LEDGER_ROOT") or (run_dir.parent / "ledgers"))
     tdir = root / task_dir.name
     ledger = Ledger(tdir, attempt, prices, Caps.from_config(cfg), run_dir=run_dir)
-    return LLMClient.from_config(cfg, ledger, tdir / "cache"), None
+    return LLMClient.from_config(cfg, ledger, tdir / "cache", redact=(task_dir.name,)), None
 
 
 def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: dict, *, t_start: float,

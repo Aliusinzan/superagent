@@ -205,10 +205,10 @@ def test_every_registered_set_is_pinned(fp):
 
 def test_fetch_writes_task_labels_and_manifest(fp, monkeypatch, tmp_path):
     _fake_hub(fp, monkeypatch, tmp_path, {"data/train-0.parquet": _frame(200, 0, classes=2)})
-    monkeypatch.setitem(fp.SETS, "tiny", _spec(fp, kind="table"))
-    fp.fetch("tiny", tmp_path / "d")
-    task = tmp_path / "d" / "tasks" / "tiny"
-    labels = tmp_path / "d" / "practice_labels" / "tiny"
+    monkeypatch.setitem(fp.SETS, "p99", _spec(fp, kind="table"))
+    fp.fetch("p99", tmp_path / "d")
+    task = tmp_path / "d" / "tasks" / "p99"
+    labels = tmp_path / "d" / "practice_labels" / "p99"
     assert "label" not in pd.read_csv(task / "test.csv").columns
     assert len(pd.read_csv(labels / "test_labels.csv")) == len(pd.read_csv(task / "test.csv")) == 40
     man = json.loads((labels / "manifest.json").read_text(encoding="utf-8"))
@@ -228,3 +228,39 @@ def test_unnamed_file_beside_named_splits_ignored(fp, monkeypatch, tmp_path):
     _fake_hub(fp, monkeypatch, tmp_path, {"data/train.parquet": _frame(30), "data/extra.parquet": _frame(99, 500)})
     frames, hashes = fp.read_hub(_spec(fp))
     assert list(frames) == ["train"] and len(frames["train"]) == 30 and list(hashes) == ["data/train.parquet"]
+
+
+def _source_tokens(s) -> set[str]:
+    """Distinctive words of a set's source (repo owner/name or URL path), lower case, 4+ letters."""
+    import re
+    src = (s.repo or s.url).lower()
+    return {t for t in re.split(r"[^a-z0-9]+", src) if len(t) >= 4} - {"https", "http", "dataset", "datasets",
+                                                                       "data", "archive", "files"}
+
+
+def test_registered_names_and_readmes_are_neutral(fp):
+    """2.14: practice folders are p<NN>; neither the heading nor the description names the source dataset."""
+    for name, s in fp.SETS.items():
+        assert fp.NAME_RE.fullmatch(name) and name.startswith("p"), name
+        readme = fp._readme(name, s.desc, s.target, s.metric, "layout").lower()
+        assert readme.startswith(f"# task {name}\n")
+        hits = {t for t in _source_tokens(s) if t in readme}
+        assert not hits, (name, hits)
+
+
+def test_readme_refuses_a_dataset_name(fp):
+    with pytest.raises(ValueError, match="not neutral"):
+        fp._readme("beans_leaf_disease", "d", "y", "accuracy", "x")
+
+
+def test_reserved_specs_load_from_outside_file(fp, tmp_path):
+    p = tmp_path / "reserved.json"
+    p.write_text(json.dumps({"r1": {"kind": "table", "target": "y", "metric": "MCC", "desc": "d",
+                                    "url": "https://example.org/x.csv", "url_sha256": "0" * 64,
+                                    "leak": ["after"]}}), encoding="utf-8")
+    specs = fp.load_specs(p)
+    assert specs["r1"].leak == ("after",) and specs["r1"].metric == "MCC"
+    p.write_text(json.dumps({"students": {"kind": "table", "target": "y", "metric": "m", "desc": "d"}}),
+                 encoding="utf-8")
+    with pytest.raises(ValueError, match="r<digits>"):
+        fp.load_specs(p)

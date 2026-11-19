@@ -20,11 +20,12 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 - Any LLM API call goes through `superagent/llm.py`. Nothing else may import `openai` or post HTTP requests.
 
 ## Cost accounting (TA, 2026-11-19)
-- Cache-hit tokens: charge at full standard input price; no cache discount.
+- Cache-hit tokens: charge at the full uncached input price; no cache discount.
 - Thinking/reasoning tokens: output tokens at output price; don't add them again if already in the API-reported output total.
-- Local/quantized eligible models: tokenizer-estimated input/output counts acceptable, at the original model's official standard rate.
+- Local/quantized eligible models: tokenizer-estimated input/output counts acceptable, at the original model's official rate (the same rate as the API model in `prices.yaml`).
 - Retries, failed calls, aborted runs: count every retry with reported usage toward the RMB 20 task budget. If a failed request returns no usage, log the attempt but don't count it.
-- Cost log per call: model, provider, input/output/cached token counts, unit price, call cost; plus total cost per task and the execution logs. Reference prices remain official Qwen/DeepSeek standard as of 2026-10-21; an all-group announcement is pending.
+- Cost log per call: model, provider, input/output/cached token counts, unit price, call cost; plus total cost per task and the execution logs. Reference prices: official Qwen/DeepSeek as of 2026-10-21. DeepSeek at the official **off-peak** price regardless of call time (TA confirmed 2026-11-19; user switched from standard the same day).
+- Budget scope (TA, 2026-11-19): RMB 20 applies to the final evaluation run of each task; development and ablation runs do not count.
 
 ## Never
 - **Never open, list or read `C:\sa_vault\`.** It holds test labels. Only the scorer reads it, after the model lock.

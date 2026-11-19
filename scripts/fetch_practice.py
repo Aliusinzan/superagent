@@ -1,7 +1,11 @@
 """Download public practice sets into the task-folder layout the agent reads.
 
 Usage:
-    python scripts/fetch_practice.py --data C:\\sa_data [--only NAME ...]
+    python scripts/fetch_practice.py --data C:\\sa_data [--only NAME ...] [--specs FILE]
+
+Names are neutral (`p01`..`p08` practice, `r1`..`r4` reserved): no folder name, README heading or description names
+the source dataset (2.14). Reserved specs are not in the repo: pass them with `--specs` (a JSON file
+{name: {Spec fields}} kept outside the repo; names must match r<digits>).
 
 For each set, writes
     <data>/tasks/<name>/            README.md, train/val features + labels, test features WITHOUT labels
@@ -56,10 +60,10 @@ class Spec:
 
 
 SETS: dict[str, Spec] = {
-    "beans_leaf_disease": Spec(
+    "p01": Spec(
         "image", "labels", "accuracy", "Classify bean leaf photos as healthy or one of two diseases.",
         repo="AI-Lab-Makerere/beans", revision="27aa014ce09b193e1a6f58112d4a66e0eddb69c5"),
-    "fake_job_postings": Spec(
+    "p02": Spec(
         "table", "fraudulent", "macro F1",
         "Predict whether a job posting is fraudulent from its title, salary range, description, "
         "required experience and required education.",
@@ -266,8 +270,27 @@ def normalise(frames: dict, spec: Spec) -> tuple[dict, dict]:
 
 
 # ---------------------------------------------------------------- writer
+NAME_RE = re.compile(r"(?:p\d{2}|r\d+)")
+
+
+def load_specs(path: Path) -> dict[str, Spec]:
+    """Reserved specs from a JSON file outside the repo: {name: {Spec fields}}; names r<digits> only."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    out = {}
+    for name, fields in raw.items():
+        if not re.fullmatch(r"r\d+", name):
+            raise ValueError(f"reserved set name {name!r} must match r<digits>")
+        fields = dict(fields)
+        if "leak" in fields:
+            fields["leak"] = tuple(fields["leak"])
+        out[name] = Spec(**fields)
+    return out
+
+
 def _readme(name: str, desc: str, target: str, metric: str, layout: str) -> str:
-    return (f"# {name}\n\n{desc}\n\n{layout}\n\nThe target is `{target}`. "
+    if not NAME_RE.fullmatch(name):
+        raise ValueError(f"set name {name!r} is not neutral (p<NN> or r<N>)")
+    return (f"# Task {name}\n\n{desc}\n\n{layout}\n\nThe target is `{target}`. "
             f"Submissions are evaluated with {metric} on the test set.\n")
 
 
@@ -279,8 +302,8 @@ def load(spec: Spec) -> tuple[dict, dict]:
     return out, stats
 
 
-def fetch(name: str, data: Path) -> None:
-    spec = SETS[name]
+def fetch(name: str, data: Path, sets: dict[str, Spec] | None = None) -> None:
+    spec = (sets or SETS)[name]
     task = data / "tasks" / name
     labels = data / "practice_labels" / name
     if task.exists():
@@ -329,10 +352,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--specs", type=Path, help="reserved-set specs JSON (kept outside the repo)")
     a = ap.parse_args()
+    sets = dict(SETS)
+    if a.specs:
+        sets.update(load_specs(a.specs))
     _endpoint()
-    for name in a.only or list(SETS):
-        fetch(name, a.data)
+    for name in a.only or list(sets):
+        fetch(name, a.data, sets)
     return 0
 
 

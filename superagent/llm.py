@@ -35,6 +35,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from .hygiene import scrub_messages
 from .ledger import Ledger, PlannerStopped, estimate_prompt_tokens
 from .state import atomic_write_json
 
@@ -158,7 +159,7 @@ class LLMClient:
                  base_url: str | None = None, api_key: str | None = None,
                  base_url_env: str = "SA_LLM_BASE_URL", api_key_env: str = "SA_LLM_API_KEY",
                  max_retries: int = 3, backoff_s: float = 1.0, timeout_s: float = 120.0,
-                 json_mode: bool = True, extra_body: dict | None = None):
+                 json_mode: bool = True, extra_body: dict | None = None, redact: tuple[str, ...] = ()):
         if not models.get("pro") or not models.get("flash"):
             raise ValueError("models must name both a 'pro' and a 'flash' model")
         self.ledger = ledger
@@ -174,6 +175,7 @@ class LLMClient:
         self.extra_body = dict(extra_body) if extra_body else None
         self._client = None
         self.requests_sent = 0
+        self.redact = tuple(redact)  # protected names (the task folder name): see hygiene.scrub
 
     @classmethod
     def from_config(cls, cfg: dict, ledger: Ledger, cache_dir: Path, **kw) -> "LLMClient":
@@ -230,6 +232,7 @@ class LLMClient:
         """Cached completion; sends at most 1 + max_retries requests on a miss."""
         if role not in ("pro", "flash"):
             raise ValueError(f"role must be 'pro' or 'flash', got {role!r}")
+        messages = scrub_messages(messages, self.redact)  # 2.14: no paths, URLs or task names leave the agent
         model = self.ledger.model_for(role, self.models)
         hit = self._cache_get(role, messages, model)
         if hit is not None:

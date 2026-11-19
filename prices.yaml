@@ -1,7 +1,7 @@
 # Official standard list prices as of 2026-10-21, CNY per million tokens.
 # Course rule (TA Chengwei, 2026-11-16): vendor's official Qwen/DeepSeek API prices as of 2026-10-21, NOT platform prices.
-# DeepSeek: the official off-peak price may be used regardless of call time, but we use the STANDARD (peak) price
-# (user, 2026-11-18: be conservative). Quantized/local models: price of the
+# DeepSeek: the official OFF-PEAK price is used regardless of call time (TA confirmed 2026-11-19; user switched from
+# standard the same day). Quantized/local models: price of the
 # corresponding original model. No cache discounts, promotions or free credits (always the uncached input price).
 # Usage is spot-checked: record every call.
 #
@@ -19,19 +19,19 @@ as_of: 2026-10-21
 currency: CNY
 
 official:
-  # ---- DeepSeek (https://api-docs.deepseek.com/zh-cn/quick_start/pricing; standard (peak) price; off-peak = half, since 2026-08-17)
+  # ---- DeepSeek (https://api-docs.deepseek.com/zh-cn/quick_start/pricing; OFF-PEAK price (TA 2026-11-19); standard = double; off-peak = half since 2026-08-17)
   deepseek-v4-pro:
     vendor: deepseek
     release_date: 2026-08-13
-    input_per_m: 9.0          # standard (peak), cache miss (off-peak 4.5)
-    output_per_m: 27.0        # standard (peak) (off-peak 13.5)
+    input_per_m: 4.5          # off-peak, cache miss (standard 9.0)
+    output_per_m: 13.5        # off-peak (standard 27.0)
     source_url: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
     checked_on: 2026-11-18
   deepseek-flash:
     vendor: deepseek
     release_date: 2026-10-17  # alias; serves DeepSeek-V4.1-Flash-1017 (V4.1-Flash 2026-09-10). Floating: re-check it still points to a model released by 2026-10-21 before every evidence run
-    input_per_m: 2.0          # standard (peak), cache miss (off-peak 1.0)
-    output_per_m: 8.0         # standard (peak) (off-peak 4.0)
+    input_per_m: 1.0          # off-peak, cache miss (standard 2.0)
+    output_per_m: 4.0         # off-peak (standard 8.0)
     source_url: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
     checked_on: 2026-11-18
 
