@@ -19,6 +19,13 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 - Code must run on Python >= 3.11 (the venv is 3.14). No 3.12+ only syntax.
 - Any LLM API call goes through `superagent/llm.py`. Nothing else may import `openai` or post HTTP requests.
 
+## Cost accounting (TA, 2026-11-19)
+- Cache-hit tokens: charge at full standard input price; no cache discount.
+- Thinking/reasoning tokens: output tokens at output price; don't add them again if already in the API-reported output total.
+- Local/quantized eligible models: tokenizer-estimated input/output counts acceptable, at the original model's official standard rate.
+- Retries, failed calls, aborted runs: count every retry with reported usage toward the RMB 20 task budget. If a failed request returns no usage, log the attempt but don't count it.
+- Cost log per call: model, provider, input/output/cached token counts, unit price, call cost; plus total cost per task and the execution logs. Reference prices remain official Qwen/DeepSeek standard as of 2026-10-21; an all-group announcement is pending.
+
 ## Never
 - **Never open, list or read `C:\sa_vault\`.** It holds test labels. Only the scorer reads it, after the model lock.
 - Never use task names, dataset names or file names to choose behaviour. Routing comes from data structure and the profile only.
