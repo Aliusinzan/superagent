@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 import typing
 from pathlib import Path
@@ -60,6 +61,7 @@ class _Op(BaseModel):
 
 
 class CrossOp(_Op):
+    """Categorical: the joined values of 2-3 columns (an interaction the trees need not find split by split)."""
     op: Literal["cross"]
     cols: list[str] = Field(min_length=2, max_length=3)
 
@@ -68,6 +70,7 @@ class CrossOp(_Op):
 
 
 class OrdinalMapOp(_Op):
+    """Numeric: position of the column's value in `order` (unknown or missing -> NaN)."""
     op: Literal["ordinal_map"]
     col: str
     order: list[Any] = Field(min_length=2)
@@ -77,6 +80,7 @@ class OrdinalMapOp(_Op):
 
 
 class EntityKeyOp(_Op):
+    """Categorical entity id from 1-16 columns (rows sharing all values are one entity) plus its training-fold count."""
     op: Literal["entity_key"]
     cols: list[str] = Field(min_length=1, max_length=16)
 
@@ -85,6 +89,7 @@ class EntityKeyOp(_Op):
 
 
 class EntityRateOp(_Op):
+    """Smoothed target rate per entity (the joined values of `cols`), out-of-fold inside each training fold."""
     op: Literal["entity_rate"]
     cols: list[str] = Field(min_length=1, max_length=16)
     smoothing: float = Field(10.0, ge=0, le=1000)
@@ -94,7 +99,8 @@ class EntityRateOp(_Op):
 
 
 class MatchLookupOp(_Op):
-    """For each row, read the column that `table` assigns to the row's `key` value (key value -> column)."""
+    """For each row, the value of the column that `table` assigns to the row's `key` value ({key value: column});
+    categorical, plus its position in `order` when given (see hints.lookup_candidates)."""
     op: Literal["match_lookup"]
     key: str
     table: dict[str, str] = Field(min_length=1, max_length=50)
@@ -647,14 +653,72 @@ def usable_encoders(spec) -> dict[str, list[str]]:
     return {k: [m for m, i in REGISTRY.items() if i["kind"] == k and available(m)] for k in kinds}
 
 
+_STOP_TOKENS = {"and", "the", "for", "less", "than", "more", "out", "not", "with", "per"}
+
+
+def _name_tokens(s) -> set[str]:
+    """Lower-case word tokens of a column name or value: camelCase and non-alphanumerics split; digits kept;
+    words shorter than 3 letters and a few connectives dropped."""
+    s = re.sub(r"([a-z])([A-Z])", lambda m: m.group(1) + " " + m.group(2), str(s))
+    s = re.sub(r"([A-Za-z])([0-9])|([0-9])([A-Za-z])", lambda m: " ".join(g for g in m.groups() if g), s)
+    toks = re.split(r"[^0-9a-zA-Z]+", s.lower())
+    return {w for w in toks if w and (w.isdigit() or (len(w) >= 3 and w not in _STOP_TOKENS))}
+
+
+def lookup_candidates(spec, profile: dict | None) -> list[dict]:
+    """Categorical columns whose values name other columns (value and column name share a word): each such
+    key column is a candidate for match_lookup, whose `table` maps a key value to the column it names. Pure
+    header/value structure from the profile (all values of a column of <= 50 levels); no task identity.
+    A key qualifies when >= 2 of its values each name a column, and those columns are >= 2 different ones."""
+    cols = (profile or {}).get("columns") or {}
+    feats = [c for c in spec.feature_cols if c != spec.image_col and c not in set(spec.text_cols)]
+    col_toks = {c: _name_tokens(c) for c in feats}
+    out = []
+    for key in feats:
+        info = cols.get(key) or {}
+        tops = info.get("top_values") or []
+        n = info.get("n_unique") or 0
+        if info.get("kind") != "categorical" or not 2 <= n <= 50 or len(tops) < n:
+            continue
+        table: dict[str, list[str]] = {}
+        for tv in tops:
+            vt = {w for w in _name_tokens(tv.get("value")) if not w.isdigit()}
+            if not vt:
+                continue
+            best, hits = 0, []
+            for c, ct in col_toks.items():
+                if c == key:
+                    continue
+                k = len(vt & ct)
+                if k and k > best:
+                    best, hits = k, [c]
+                elif k and k == best:
+                    hits.append(c)
+            if hits and len(hits) <= 3:
+                table[str(tv.get("value"))] = hits
+        if len(table) >= 2 and len({c for v in table.values() for c in v}) >= 2:
+            out.append({"key": key, "value_to_columns": table})
+    return out
+
+
 def admissible_hints(spec, profile: dict | None = None) -> dict:
     """Structure-driven notes for the planner prompt: which forms the menu admits on this task's structure and
-    which it refuses (the same rules as _check_pair_order). Empty when the structure calls for nothing special."""
+    which it refuses (the same rules as _check_pair_order), and match_lookup candidates (lookup_candidates).
+    Empty when the structure calls for nothing special."""
+    out: dict = {}
+    lk = lookup_candidates(spec, profile)
+    if lk:
+        out["lookup_candidates"] = {
+            "candidates": lk,
+            "note": "the key column's values name other columns; match_lookup(key, table={value: column}) reads, "
+                    "per row, the column its key value names (one column per value: pick it where several are "
+                    "listed; values left out of table give missing). Give `order` when the read columns share "
+                    "ordered levels. Usable in feature_ops of gbdt / linear, with or without other ops."}
     pair = _antisymmetric_pair(profile)
     if pair is None or not spec.text_cols or not set(spec.text_cols) <= set(pair):
-        return {}
+        return out
     a, b = pair
-    return {"antisymmetric_text_pair": {
+    return {**out, "antisymmetric_text_pair": {
         "pair": pair,
         "admitted": [f"pairwise difference or siamese over tfidf_linear, embed_linear (a = {a!r}, b = {b!r})",
                      "pairwise difference or cross over finetune_text",

@@ -52,7 +52,7 @@ def messages(planner, k: int = MAX_OPENING) -> list[dict]:
     state = planner.compressed_state()
     state.pop("last_attempts", None)
     state.pop("failed_configs", None)
-    user = (f"MENU (family: field: type = default):\n{menu_digest(planner.switches)}\n\n"
+    user = (f"MENU (family: field: type = default):\n{menu_digest(planner.switches, planner.spec, planner.profile or None)}\n\n"
             f"STATE:\n{json.dumps(state, indent=1, default=str)}")
     return [{"role": "system", "content": SYSTEM_PROMPT.format(k=k)}, {"role": "user", "content": user}]
 

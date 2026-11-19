@@ -194,7 +194,8 @@ def menu_digest(switches: dict | None = None, spec=None, profile: dict | None = 
             if k in d.get("required", []):
                 s += " (required)"
             fields.append(s)
-        lines.append(f"{head}: " + "; ".join(fields))
+        desc = "" if fam else " ".join((d.get("description") or "").split())
+        lines.append(f"{head}: " + "; ".join(fields) + (f"  -- {desc}" if desc else ""))
     if spec is not None:
         from .menu import usable_encoders
         enc = usable_encoders(spec)
