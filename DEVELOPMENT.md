@@ -1080,3 +1080,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - **Gate 2A MET** (both tasks, one unattended run each on the same code, >= 1 accepted + >= 1 rejected, ledger tests green). Tagged `v0.2a` at 53a81f3.
 - Nightly on gpu2 NOT queued: clean_clone_check.ps1 runs every task folder with config defaults (hybrid+, t_budget 240): paid calls if gpu2 holds a key, else ~10 x 240 min ladder. Needs a strategy/budget parameter first (next session). User asked to end the session after the paid run.
 - Open target: coupon planner 76.13 (seed 42) vs ~76.4 still open; noted in PLAN.md.
+- Committed 9dc8744, pushed origin + gpu2 with tag v0.2a. Session 44 ends.
