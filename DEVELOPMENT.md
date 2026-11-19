@@ -994,3 +994,12 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - 18:01 gpu2 fetch failed: huggingface.co unreachable and hf-mirror.com returns SSL UNEXPECTED_EOF (5 retries). Ended sa_job (no fetch process or .partial left). Copied tasks/p03-p05 + practice_labels/p03-p05 from main via tar over ssh (771 MB, mostly p05): file counts 4/4/7350 and test_labels.csv sha256 identical on both machines. queue.json -> s39-practice-timing-r2 (timing job only). PLAN.md: s39 status with ETA + next-session checks; P5 line marks step 4 seeded.
 - 18:01 Pushed 5995a09 to origin and gpu2; gpu2 pulled, sa_job started on queue s39-practice-timing-r2. Session ends at this module boundary; next session reads status.json + runs/practice_timing/s39/summary.json.
 - 18:02 Correction: the gpu2 job started 18:02, so the ETA in PLAN.md is now 21:00-23:00 (+08:00).
+
+## 2026-11-19 — Session 40: P5 step 4 verdict (timing), then seed p06-p08
+- 19:01 Open target unchanged at session start: coupon hand-written ops 75.85% CV pooled vs ~76.4% (user's call pending).
+- 19:01 gpu2 `time_p03_p05_s39` done: exit 0, 43.29 min (18:01-18:45; far under the 21:00-23:00 estimate). scp'd `runs/practice_timing/s39/summary.json` + `summary.md` to main.
+- Results (gpu2, --budget-min 90, no LLM, every run rc 0 + verify ok; no rung timed out, failed or was refused):
+  - p04 tabular 22124/3905/6508: floor 0.18 min (gbdt MCC CV 0.638); ladder 3.2 min, 6 exps (catboost 2.58 min dominates; stack 0.6388 not kept, final = floor). 0.12 min per 1k fit rows.
+  - p03 text 15983/1997/2000: floor 0.98 min (tfidf macro-F1 0.836); ladder 16.9 min, 7 exps (finetune_text 10.8 min -> 0.894 = final l05; frozen bge-small 0.648). 0.94 min per 1k fit rows.
+  - p05 image 3128/552/3669: floor 1.97 min (embed_image acc 0.956); ladder 18.5 min, 6 exps (finetune_convnext_tiny 12.7 min -> 0.935; dinov2-base 0.962 = final l01). 5.0 min per 1k fit rows.
+- Verdict: caps hold, no change. Linear extrapolation at the caps: text 20k -> ~21 min, images 8k -> ~45 min, tabular 100k -> ~12 min, all well inside a 90-min practice budget and leaving room for planner rounds. Fine-tune rungs are ~60-70% of ladder time on text/image.
