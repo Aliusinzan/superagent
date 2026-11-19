@@ -939,3 +939,5 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - **FAULT-2a/2b fixed** (`superagent/report.py`): `facts()` no longer gives the LLM any spend figure (only `task_cap`, `attempt_cap` and a note that spend is in the deterministic section); the prompt now says not to state spend. The deterministic "LLM cost" section, written after the report call, is the only spend statement. New test `test_report_narrative_gets_no_pre_call_spend` (a pre-call spend figure in the narrative is untraceable and repaired out; the report's only spend equals the final ledger).
 - No paid calls made this session.
 - Targeted suites (test_llm_smoke, test_report_analyst, test_llm_ledger, test_faults): **71 passed** (16:57); `llm_smoke.py --plan` ok. PLAN.md status updated; committing and pushing; full suite next.
+- Commit 85077df pushed to origin and gpu2. Full offline suite started alone -> runs/full_suite_s35.log.
+- **Full suite (s35): exit 0, 408 passed, 1 skipped (28:00)** (+4 new tests; skip = pre-existing firewall rule test). RUN_1 faults closed.
