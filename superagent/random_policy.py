@@ -225,7 +225,8 @@ def random_planner(run_dir: Path, *, incumbent: str, t_budget_min: float, t_star
                           hw=kw.get("hw"), switches=kw.get("switches"))
     pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
                  max_rounds=MAX_ROUNDS, diagnostics=False, timeout_s=timeout_s, slots=("A",),
-                 max_rejections=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX, hyp_prefix=HYP_PREFIX, **kw)
+                 max_rejections=10_000, max_empty_rounds=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX,
+                 hyp_prefix=HYP_PREFIX, **kw)
     pl.source = "random"
     prop.planner = pl
     return pl

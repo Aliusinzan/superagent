@@ -1,8 +1,11 @@
 """Planner, strategies S1 (menu) and S2 (diagnosis-driven hypotheses) (module 2.10).
 
 One round:
-  1. Stop rules, checked first: two `stop` answers, four non-confirmed rounds in a row, 80% of the time budget,
-     the cost governor's planner stop (90% of a cap), or `max_rounds`.
+  1. Stop rules, checked first: two `stop` answers, four non-confirmed rounds in a row (twice that while less
+     than EARLY_SHARE of the time budget is used, so a cheap early run of misses does not end a long search),
+     EMPTY_ROUNDS rounds in a row in which nothing ran (every proposal refused or skipped, queue empty; such
+     rounds do not count as non-confirmed), 80% of the time budget, the cost governor's planner stop (90% of a
+     cap), or `max_rounds`.
   2. Compressed state: profile digest, structure summary, top five of the leaderboard (CV on non-holdout folds,
      val score), last three attempts, failed configs, budget left, and (unless `diagnostics=False`, mode 4.2)
      the incumbent's diagnostics digest. Nothing computed on the internal holdout reaches the prompt.
@@ -47,7 +50,9 @@ from .state import append_jsonl, atomic_write_json, read_jsonl
 
 TEMPERATURE = 0.7
 STOP_ANSWERS = 2          # two `stop` answers end the loop
-MAX_REJECTIONS = 4        # four non-confirmed rounds in a row end the loop
+MAX_REJECTIONS = 4        # four non-confirmed rounds in a row end the loop ...
+EARLY_SHARE = 0.5         # ... or twice that many while less than this share of the time budget is used
+EMPTY_ROUNDS = 3          # rounds in a row with nothing run (all proposals refused / skipped) end the loop
 TIME_FRACTION = 0.80      # stop at 80% of the time budget
 MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same)
 QUEUE_MAX = 3
@@ -191,7 +196,8 @@ class Planner:
                  clock=time.time, max_tokens: int = 1500, slots: tuple[str, ...] = SLOTS,
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
                  hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
-                 role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = ""):
+                 role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = "",
+                 max_empty_rounds: int = EMPTY_ROUNDS):
         """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
         after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
         (a hard line below the caps). prompt_note: appended to the system prompt."""
@@ -203,6 +209,7 @@ class Planner:
         self.dir = self.run_dir / subdir
         self.slots = tuple(slots)
         self.max_rejections = int(max_rejections)
+        self.max_empty_rounds = int(max_empty_rounds)
         self.exp_prefix, self.hyp_prefix = exp_prefix, hyp_prefix
         self.subdir = subdir
         self.source = "planner"   # written into open hypothesis lines; the analyst and random policy override
@@ -235,6 +242,7 @@ class Planner:
         self.round = 0
         self.stop_answers = 0
         self.rejections = 0
+        self.empty_rounds = 0
         self.failed: list[dict] = []
         self.attempts: list[dict] = []
         for r in read_jsonl(self.dir / "rounds.jsonl"):
@@ -242,6 +250,7 @@ class Planner:
             self.incumbent = r["incumbent_after"]
             self.stop_answers = r["stop_answers"]
             self.rejections = r["rejections"]
+            self.empty_rounds = r.get("empty_rounds", 0)
             self.failed.extend(r.get("failed", []))
             if r.get("attempt"):
                 self.attempts.append(r["attempt"])
@@ -351,11 +360,19 @@ class Planner:
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     # ---- one round ----------------------------------------------------------------------
+    def rejection_limit(self) -> int:
+        """Non-confirmed rounds in a row that end the search: doubled while less than EARLY_SHARE of the time
+        budget is used (the limit scales with the time actually spent, never with a fixed budget)."""
+        early = self.minutes_used() < EARLY_SHARE * self.t_budget_min
+        return self.max_rejections * 2 if early else self.max_rejections
+
     def stop_reason(self) -> str | None:
         if self.stop_answers >= STOP_ANSWERS:
             return f"{self.stop_answers} stop answers"
-        if self.rejections >= self.max_rejections:
+        if self.rejections >= self.rejection_limit():
             return f"{self.rejections} non-confirmed rounds in a row"
+        if self.empty_rounds >= self.max_empty_rounds:
+            return f"{self.empty_rounds} rounds in a row with nothing run (all proposals refused or skipped)"
         if self.minutes_used() >= TIME_FRACTION * self.t_budget_min:
             return f"{TIME_FRACTION:.0%} of the time budget used"
         led = self._ledger()
@@ -470,13 +487,13 @@ class Planner:
         pool.sort(key=lambda q: (-q["ratio"], q["proposed_round"], q["slot"]))
         chosen = pool[0] if pool else None
         self.queue = pool[1:1 + QUEUE_MAX]
-        if chosen is None:
-            self.rejections += 1
+        # a round where nothing ran is not a refuted hypothesis: it counts toward EMPTY_ROUNDS instead
+        self.empty_rounds = self.empty_rounds + 1 if chosen is None else 0
         # the round's decision is on disk before its experiment runs, so a resume after a crash finishes this
         # round instead of asking the LLM again (the prompt carries the clock, so it would miss the cache)
         inflight = {"round": rno, "outcomes": outcomes, "chosen": chosen, "queue": self.queue,
                     "stop_answers": self.stop_answers, "rejections": self.rejections,
-                    "failed": self.failed[failed_before:]}
+                    "empty_rounds": self.empty_rounds, "failed": self.failed[failed_before:]}
         atomic_write_json(self.dir / "inflight.json", inflight)
         atomic_write_json(self.dir / "queue.json", self.queue)
         return self._finish_round(rno, inflight)
@@ -485,6 +502,7 @@ class Planner:
         self.queue = inflight["queue"]
         self.stop_answers = inflight["stop_answers"]
         self.rejections = inflight["rejections"]
+        self.empty_rounds = inflight.get("empty_rounds", 0)
         new_failed = list(inflight["failed"])
         failed_before = len(self.failed)
         self.failed.extend(new_failed)
@@ -494,7 +512,8 @@ class Planner:
                "chosen": None if chosen is None else {k: chosen[k] for k in ("key", "slot", "proposed_round",
                                                                               "ratio", "minutes")},
                "attempt": attempt, "incumbent_after": self.incumbent, "stop_answers": self.stop_answers,
-               "rejections": self.rejections, "failed": self.failed[failed_before:],
+               "rejections": self.rejections, "empty_rounds": self.empty_rounds,
+               "failed": self.failed[failed_before:],
                "queue": [q["key"] for q in self.queue], "minutes_used": round(self.minutes_used(), 2)}
         self.round = rno
         append_jsonl(self.dir / "rounds.jsonl", rec)

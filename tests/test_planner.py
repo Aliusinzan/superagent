@@ -173,7 +173,7 @@ def test_stop_rules_fire_before_any_call(tmp_path, stub):
     now[0] += 8.0 * 60                                                 # 80% of 10 minutes
     assert pl.run()["stop_reason"].startswith("80%") and stub.requests == []
     pl = PL.Planner(run, cli, switches=SWITCHES)
-    pl.rejections = PL.MAX_REJECTIONS
+    pl.rejections = pl.rejection_limit()       # 2 x MAX_REJECTIONS this early in the budget (s41)
     assert pl.step() is None and "non-confirmed" in pl.stopped
     # cost governor: an attempt already past 90% of its cap stops planner calls
     (tmp_path / "x").mkdir()

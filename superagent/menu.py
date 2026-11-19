@@ -569,6 +569,35 @@ def _check_data(cfg, spec) -> None:
         need(not bad, f"feature op {op.op} needs tabular columns; text/image columns: {bad}")
 
 
+def _antisymmetric_pair(profile: dict | None) -> list[str] | None:
+    """The pair (a, b) when the profile's structure digest says swapping it flips the label, else None."""
+    anti = ((profile or {}).get("structure") or {}).get("antisymmetry") or {}
+    pair = anti.get("pair") or []
+    return list(pair) if anti.get("antisymmetric") and len(pair) == 2 else None
+
+
+def _check_pair_order(cfg, spec, profile: dict | None) -> None:
+    """Refuse configs that provably cannot tell (a, b) from (b, a) on an antisymmetric pair: their features are
+    the same after a swap, so their accuracy is chance on the swapped half of the label signal. Order-free =
+    a TF-IDF bag of n-grams over both text sides joined (tfidf_linear when every text column is a pair side, or
+    pairwise cross over a tfidf_linear base). Encoders, fine-tunes, siamese/difference modes and tabular cross
+    keep the order and pass."""
+    pair = _antisymmetric_pair(profile)
+    if pair is None:
+        return
+    text = set(spec.text_cols)
+    why = None
+    if cfg.family == "tfidf_linear" and text and text <= set(pair):
+        why = "tfidf_linear joins both pair sides into one bag of n-grams"
+    elif (cfg.family == "pairwise" and cfg.mode == "cross" and cfg.base.family == "tfidf_linear"
+          and {cfg.a, cfg.b} == set(pair)):
+        why = "pairwise cross over tfidf_linear joins both pair sides into one bag of n-grams"
+    if why:
+        raise MenuRejected("data", f"{why}, so swapping {pair[0]!r} and {pair[1]!r} gives the same features; the "
+                                   "structure check found the label flips under that swap (antisymmetric pair). "
+                                   "Use pairwise difference or siamese, or an order-aware encoder.")
+
+
 def _check_entity_ops(cfg, run_dir: Path | None, data: tuple | None) -> None:
     """Entity ops (entity_key, entity_rate) only when val entities are seen in train (features.ENTITY_MIN_SEEN)."""
     ops = [op for op in cfg.feature_ops if op.op in ("entity_key", "entity_rate")]
@@ -856,6 +885,7 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         cfg = parse(raw)
         _check_switches(cfg, load_switches() if switches is None else switches)
         _check_data(cfg, spec)
+        _check_pair_order(cfg, spec, profile)
         runner = cfg.to_runner()
         for k in ("name", "hypothesis"):
             if getattr(cfg, k):

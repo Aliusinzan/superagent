@@ -229,7 +229,8 @@ def run_postprocess(run_dir: Path, *, incumbent: str, t_budget_min: float, t_sta
         prop = FixedProposer(run_dir, [cfg], metric.sign)
         pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
                      max_rounds=2, diagnostics=False, timeout_s=timeout_s, slots=("A",), max_rejections=10_000,
-                     subdir=SUBDIR, exp_prefix=EXP_PREFIX, hyp_prefix=HYP_PREFIX, hw=hw, switches=switches)
+                     max_empty_rounds=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX, hyp_prefix=HYP_PREFIX, hw=hw,
+                     switches=switches)
         pl.source = "postprocess"
         prop.planner = pl
         s = pl.run()

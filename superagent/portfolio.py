@@ -289,7 +289,7 @@ class Portfolio:
         prop = PortfolioProposer(self.run_dir, rungs, self.metric.sign)
         pl = Planner(self.run_dir, prop, incumbent=self.incumbent, t_budget_min=self.t_budget_min,
                      t_start=self.t_start, max_rounds=len(rungs) + 3, diagnostics=False, timeout_s=self.timeout_s,
-                     slots=("A",), max_rejections=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX,
+                     slots=("A",), max_rejections=10_000, max_empty_rounds=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX,
                      hyp_prefix=HYP_PREFIX, hw=self.hw, switches=self.switches, clock=self.clock)
         pl.source = "portfolio"
         prop.planner = pl
