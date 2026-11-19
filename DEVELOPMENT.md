@@ -916,3 +916,10 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - PLAN.md: Session 33 records the s31 report-step fault, its fix, the new queue, the ~11:55 ETA and the follow-up branch rule — including the correction that runner state is `idle` after success, so the `results` array and `last.exit` decide green, not the state string.
 - No code change. Commit and push both remotes before starting the run, per the long-run rule. Open targets unchanged (coupon floor 74.63 vs 75.8; ops 75.29 vs ~76.4; both wait on TA Q3).
 
+### 2026-11-19 11:56 — Hermes cron follow-up: s32 verdict GREEN, paid branch begins
+- Open targets unchanged (coupon floor 74.63 vs 75.8; ops 75.29 vs ~76.4; both wait on TA Q3).
+- gpu2 `runs\\status.json`: state `idle` (runner exited after a successful queue, NOT `done`), queue `s32-ablation-llm-free`, results `ablation_s32` exit 0 (134.68 min) and `ablation_s32_report` exit 0 (0.01 min), `last.exit 0`, heartbeat 11:49:18. No polling needed (runner exited, not running); nothing killed or re-queued.
+- **GREEN** — all six criteria met: queue id correct; both result exits 0; `last.exit` 0; scp'd `runs/ablation/s32/runs.jsonl` has 12 lines all `rc=0`/`verify_rc=0`; `ablation.json` has 12 rows all `complete=true`, `verify="ok"`, `llm_cny=0`; `ablation.md` has all 12 table rows. Files scp'd into `runs/ablation/s32/` on main.
+- Evidence dir for the paid branch: `runs/nightly-2026-11-19-s32/`. Caps confirmed in config.yaml: CNY 16 attempt / 18 task / 15 cost-stop. `superagent.llm.api_key() is not None` -> True (boolean only; key file never opened or printed).
+- GREEN branch only: the user's explicit paid-call go-ahead applies here. Next: llm_smoke.py --profile deepseek, then bounded live hybrid+ runs, full suite, RUN_1_FAULTS.md, commit/push, one fix session.
+
