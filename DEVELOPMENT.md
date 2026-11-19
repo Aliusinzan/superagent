@@ -1061,3 +1061,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 ## 2026-11-20 — Session 44
 - Open target unchanged: coupon hand-written ops 75.85% CV pooled vs ~76.4% (kept open).
 - TA Q4 answered (Chengwei, email relayed by the user): LLM rubric annotation of test inputs is **allowed** as described in the user's reply (label-free rubric features, rubric and keep/drop decided on train/val CV, test rows scored after the lock with the frozen rubric/prompt, cost reserved and counted toward RMB 20, no direct LLM labelling of test rows), on condition that feature construction and selection run autonomously inside the SuperAgent's complete run. PLAN.md open question marked resolved. 4.5 is still unbuilt.
+- Committed 627cf78, pushed origin. gpu2 push failed twice: sshd at 10.4.134.60:22 closes the connection right away (plain `ssh gpu2` too). gpu2 is behind by this doc-only commit; push again once ssh is back.
