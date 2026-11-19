@@ -993,3 +993,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - 17:43 Pushed cc86a47 to origin and gpu2; gpu2 pulled cleanly (no untracked blockers), sa_job started.
 - 18:01 gpu2 fetch failed: huggingface.co unreachable and hf-mirror.com returns SSL UNEXPECTED_EOF (5 retries). Ended sa_job (no fetch process or .partial left). Copied tasks/p03-p05 + practice_labels/p03-p05 from main via tar over ssh (771 MB, mostly p05): file counts 4/4/7350 and test_labels.csv sha256 identical on both machines. queue.json -> s39-practice-timing-r2 (timing job only). PLAN.md: s39 status with ETA + next-session checks; P5 line marks step 4 seeded.
 - 18:01 Pushed 5995a09 to origin and gpu2; gpu2 pulled, sa_job started on queue s39-practice-timing-r2. Session ends at this module boundary; next session reads status.json + runs/practice_timing/s39/summary.json.
+- 18:02 Correction: the gpu2 job started 18:02, so the ETA in PLAN.md is now 21:00-23:00 (+08:00).
