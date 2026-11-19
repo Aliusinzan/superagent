@@ -68,6 +68,24 @@ SETS: dict[str, Spec] = {
         "Predict whether a job posting is fraudulent from its title, salary range, description, "
         "required experience and required education.",
         repo="james-burton/fake_job_postings2", revision="932910661f1fb318a27580be9a652479ba7a094d"),
+    # p03-p05 seeded s39 after checking each card at the pinned sha. Metric: from the card's train-eval-index
+    # where it has one (p03), else the P5 selection (p04 MCC; p05 accuracy, classes ~balanced).
+    "p03": Spec(
+        "text", "label", "macro F1",
+        "Classify short English social-media posts into one of six affect categories (labels 0-5).",
+        repo="dair-ai/emotion", revision="cab853a1dbdf4c42c2b3ef2173804746df8825fe",
+        config="split", cap=20_000),  # `unsplit` overlaps the test split: never read
+    "p04": Spec(
+        "table", "income", "Matthews correlation coefficient (MCC)",
+        "Predict whether a person's yearly earnings exceed 50K from demographic and employment attributes. "
+        "Missing values are written as `?`.",
+        repo="scikit-learn/adult-census-income", revision="fbeef6ec0e6fd88a5028b94683144000a6b380d5",
+        cap=50_000),
+    "p05": Spec(
+        "image", "label", "accuracy", "Classify photos of cats and dogs into one of 37 breeds (labels 0-36).",
+        repo="timm/oxford-iiit-pet", revision="089695c834a7deb60505b7cc506672db1c31a6aa",
+        # image_id is the source file stem (breed name + number); label_cat_dog is a function of label
+        leak=("image_id", "label_cat_dog"), cap=8_000),
 }
 
 SPLIT_ALIASES = {"train": "train", "training": "train", "validation": "val", "valid": "val", "val": "val",

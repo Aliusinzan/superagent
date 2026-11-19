@@ -244,8 +244,20 @@ def test_registered_names_and_readmes_are_neutral(fp):
         assert fp.NAME_RE.fullmatch(name) and name.startswith("p"), name
         readme = fp._readme(name, s.desc, s.target, s.metric, "layout").lower()
         assert readme.startswith(f"# task {name}\n")
-        hits = {t for t in _source_tokens(s) if t in readme}
+        # the target column name is data, not the dataset's name (p04's column is `income`)
+        hits = {t for t in _source_tokens(s) - {s.target.lower()} if t in readme}
         assert not hits, (name, hits)
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_hygiene import DATASET_TERMS
+        assert not [t for t in DATASET_TERMS if t in s.desc.lower()], name
+
+
+def test_seeded_sets_declare_caps_config_and_leaks(fp):
+    """P5 step 4: p03-p05 carry the card-checked config / leak columns and the per-modality row caps."""
+    assert fp.SETS["p03"].config == "split" and fp.SETS["p03"].cap <= 20_000
+    assert fp.SETS["p04"].kind == "table" and fp.SETS["p04"].cap <= 100_000
+    p05 = fp.SETS["p05"]
+    assert p05.kind == "image" and p05.cap <= 8_000 and set(p05.leak) == {"image_id", "label_cat_dog"}
 
 
 def test_readme_refuses_a_dataset_name(fp):

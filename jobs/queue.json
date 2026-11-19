@@ -1,13 +1,13 @@
 {
-  "queue_id": "s32-ablation-llm-free",
+  "queue_id": "s39-practice-timing",
   "jobs": [
     {
-      "name": "ablation_s32",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s32 --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
+      "name": "fetch_p03_p05_s39",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\fetch_practice.py --data D:\\sa_data\\practice --only p03 p04 p05"
     },
     {
-      "name": "ablation_s32_report",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s32"
+      "name": "time_p03_p05_s39",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data\\practice --sets p04 p03 p05 --strategies floor ladder --budget-min 90 --label s39"
     }
   ]
 }
