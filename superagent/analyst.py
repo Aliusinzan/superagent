@@ -86,7 +86,7 @@ def open_hypotheses(planner, k: int = MAX_OPENING) -> dict:
         if res.parsed is None:
             rec["error"] = f"skipped: {res.error}"
         else:
-            seen = planner._executed_keys() | {q["key"] for q in planner.queue}
+            seen = planner.seen_labels()
             for i, raw in enumerate(res.parsed.hypotheses[:k], 1):
                 slot = f"analyst{i}"
                 try:

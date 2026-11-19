@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import math
 import time
+import typing
 from pathlib import Path
 from typing import Annotated, Any, Literal, Union
 
@@ -577,11 +578,15 @@ def _antisymmetric_pair(profile: dict | None) -> list[str] | None:
 
 
 def _check_pair_order(cfg, spec, profile: dict | None) -> None:
-    """Refuse configs that provably cannot tell (a, b) from (b, a) on an antisymmetric pair: their features are
-    the same after a swap, so their accuracy is chance on the swapped half of the label signal. Order-free =
-    a TF-IDF bag of n-grams over both text sides joined (tfidf_linear when every text column is a pair side, or
-    pairwise cross over a tfidf_linear base). Encoders, fine-tunes, siamese/difference modes and tabular cross
-    keep the order and pass."""
+    """On an antisymmetric pair (the structure check found the label flips when the two sides swap):
+    1. refuse configs that provably cannot tell (a, b) from (b, a): their features are the same after a swap, so
+       accuracy is chance on the swapped half of the label signal. Order-free = a TF-IDF bag of n-grams over both
+       text sides joined (tfidf_linear when every text column is a pair side, or pairwise cross over tfidf_linear).
+    2. refuse the plain text encoders (embed_linear, finetune_text) when every text column is a pair side: they
+       read the sides as one joined 'a [SEP] b' input with no built-in antisymmetry and must learn the order from
+       the data alone; the same base inside `pairwise` (difference scores both orders) states the structure.
+       Pairwise cross over finetune_text stays allowed (the explicit form of the joined input).
+    Siamese/difference modes, cross over other bases and tabular configs pass."""
     pair = _antisymmetric_pair(profile)
     if pair is None:
         return
@@ -596,6 +601,68 @@ def _check_pair_order(cfg, spec, profile: dict | None) -> None:
         raise MenuRejected("data", f"{why}, so swapping {pair[0]!r} and {pair[1]!r} gives the same features; the "
                                    "structure check found the label flips under that swap (antisymmetric pair). "
                                    "Use pairwise difference or siamese, or an order-aware encoder.")
+    if cfg.family in ("embed_linear", "finetune_text") and text and text <= set(pair):
+        raise MenuRejected("data", f"{cfg.family} reads {pair[0]!r} and {pair[1]!r} as one joined input with no "
+                                   "built-in antisymmetry, but the structure check found the label flips when the "
+                                   "sides swap (antisymmetric pair). Put the same base inside pairwise: "
+                                   f'{{"family": "pairwise", "mode": "difference", "a": "{pair[0]}", '
+                                   f'"b": "{pair[1]}", "base": {{"family": "{cfg.family}", "model": ...}}}}.')
+
+
+def family_fit(spec, profile: dict | None = None) -> dict[str, str]:
+    """Per menu family, whether the task's data can feed it: "ok", "hide" (no column of the kind it needs), or
+    "pair_base" (a tabular family on a task without tabular columns but with a text pair: usable only as a
+    pairwise base with text_repr stats). Uses each family's own *_needed() methods; pairwise needs two parallel
+    inputs from the structure check (or, without a profile, two text columns)."""
+    feats = set(spec.feature_cols)
+    text = set(spec.text_cols)
+    image = {spec.image_col} if spec.image_col else set()
+    tab = feats - text - image
+    st = (profile or {}).get("structure") or {}
+    parallel = st.get("parallel_inputs", st.get("parallel"))
+    has_pair = bool(parallel) if parallel is not None else len(text) >= 2
+    out: dict[str, str] = {}
+    for cls in typing.get_args(typing.get_args(MenuConfig)[0]):
+        fam = typing.get_args(cls.model_fields["family"].annotation)[0]
+        if fam == "pairwise":
+            out[fam] = "ok" if has_pair else "hide"
+            continue
+        if fam == "stack":
+            out[fam] = "ok"
+            continue
+        c = cls.model_construct()
+        if (c.text_needed() and not text) or (c.image_needed() and not image):
+            out[fam] = "hide"
+        elif c.tabular_needed() and not tab:
+            out[fam] = "pair_base" if (has_pair and text and fam in ("linear", "gbdt")) else "hide"
+        else:
+            out[fam] = "ok"
+    return out
+
+
+def usable_encoders(spec) -> dict[str, list[str]]:
+    """Registered encoders with cached weights, by kind, for the modalities the task has."""
+    from .encoders import REGISTRY, available
+    kinds = (["text"] if spec.text_cols else []) + (["image"] if spec.image_col else [])
+    return {k: [m for m, i in REGISTRY.items() if i["kind"] == k and available(m)] for k in kinds}
+
+
+def admissible_hints(spec, profile: dict | None = None) -> dict:
+    """Structure-driven notes for the planner prompt: which forms the menu admits on this task's structure and
+    which it refuses (the same rules as _check_pair_order). Empty when the structure calls for nothing special."""
+    pair = _antisymmetric_pair(profile)
+    if pair is None or not spec.text_cols or not set(spec.text_cols) <= set(pair):
+        return {}
+    a, b = pair
+    return {"antisymmetric_text_pair": {
+        "pair": pair,
+        "admitted": [f"pairwise difference or siamese over tfidf_linear, embed_linear (a = {a!r}, b = {b!r})",
+                     "pairwise difference or cross over finetune_text",
+                     "pairwise difference over linear or gbdt with text_repr stats",
+                     "stack of >= 2 finished experiments (members = experiment ids)"],
+        "refused": ["tfidf_linear, embed_linear or finetune_text over both sides joined (no pairwise wrapper)",
+                    "pairwise cross over tfidf_linear (order-free bag of n-grams)"],
+        "note": "pairwise difference over tfidf_linear without class_weight runs as the floor's pair_tfidf runner"}}
 
 
 def _check_entity_ops(cfg, run_dir: Path | None, data: tuple | None) -> None:

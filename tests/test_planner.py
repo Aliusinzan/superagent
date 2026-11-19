@@ -132,7 +132,7 @@ def test_scripted_run_logs_confirmed_and_refuted(tmp_path, stub):
     assert rounds[0]["queue"] and rounds[1]["queue"] == []
     r2 = {o["slot"]: o for o in rounds[1]["proposals"]}
     assert r2["A"]["outcome"] == "refused" and "schema" in r2["A"]["reason"]
-    assert r2["B"]["outcome"] == "refused" and r2["B"]["reason"] == "duplicate"
+    assert r2["B"]["outcome"] == "refused" and r2["B"]["reason"].startswith("duplicate: same runner config as experiment p01")
     assert {f["stage"] for f in rounds[1]["failed"]} == {"schema", "duplicate"}
 
     # ledger: six planner calls at temperature 0.7, all logged and priced; experiments recorded

@@ -13,7 +13,9 @@ One round:
      in the prompt, which also keeps their cache keys apart). Each proposal cites evidence and predicts a gain
      (metric units, positive = better, whatever the metric's direction).
   4. Every proposal passes `menu.admit` (schema, switches, data, hardware) and a duplicate check; refusals become
-     failed configs in the next state. Admitted proposals plus the queue compete on expected gain per minute
+     failed configs in the next state (a duplicate refusal names the experiment or queued proposal it matches and,
+     when the menu rewrote the config, the runner it became). With a `fallback` (hybrid+: the default ladder), a
+     round with nothing admissible runs the fallback's next unrun config instead of counting as empty. Admitted proposals plus the queue compete on expected gain per minute
      (predicted gain / menu time estimate); the best runs, the rest wait in the queue (at most QUEUE_MAX).
   5. The hypothesis is written to `hypotheses.jsonl` as `open`, the experiment runs, and the S7 paired gate
      against the incumbent closes it: `confirmed` (gate accepts; the candidate becomes the incumbent),
@@ -126,6 +128,11 @@ def normalised_keys(cfg: dict) -> set[str]:
     """Keys of a config as written and as the menu would hand it to the executor (defaults filled in), so a raw
     floor config and the same config proposed through the menu count as one."""
     keys = {config_key(cfg)}
+    if cfg.get("family") == "pair_tfidf":  # the floor's runner, stored bare: also its defaults-filled form, which
+        # is what pairwise difference + tfidf_linear (menu default knobs) becomes
+        full = {"C": 1.0, "word_ngrams": [1, 2], "char_ngrams": [3, 5], "max_features": 200_000, "seed": 42}
+        full.update({k: (list(v) if isinstance(v, tuple) else v) for k, v in cfg.items()})
+        keys.add(config_key(full))
     from .menu import MenuRejected, parse
     try:
         c = parse({k: v for k, v in cfg.items() if k not in ("name", "hypothesis")})
@@ -140,11 +147,14 @@ def normalised_keys(cfg: dict) -> set[str]:
     return keys
 
 
-def menu_digest(switches: dict | None = None) -> str:
-    """Compact text form of the menu schema: one line per field, switched-off families left out."""
-    from .menu import FLOOR_FAMILIES, describe, load_switches
+def menu_digest(switches: dict | None = None, spec=None, profile: dict | None = None) -> str:
+    """Compact text form of the menu schema: one line per field, switched-off families left out. With a task spec,
+    families the task's data cannot feed are left out too (menu.family_fit), and the registered encoders with
+    cached weights are listed for the `model` field."""
+    from .menu import FLOOR_FAMILIES, describe, family_fit, load_switches
     switches = load_switches() if switches is None else switches
     defs = describe()["$defs"]
+    fit = family_fit(spec, profile) if spec is not None else {}
 
     def ftype(p: dict) -> str:
         if "$ref" in p:
@@ -169,7 +179,11 @@ def menu_digest(switches: dict | None = None) -> str:
         fam = (props.get("family") or {}).get("const") or ((props.get("family") or {}).get("enum") or [None])[0]
         if fam and fam not in FLOOR_FAMILIES and not switches.get(fam, False):
             continue
+        if fam and fit.get(fam) == "hide":
+            continue
         head = f"family={fam}" if fam else name
+        if fam and fit.get(fam) == "pair_base":
+            head += " (no tabular columns here: only as a pairwise base, text_repr stats)"
         fields = []
         for k, p in props.items():
             if k in ("name", "hypothesis", "family"):
@@ -181,6 +195,12 @@ def menu_digest(switches: dict | None = None) -> str:
                 s += " (required)"
             fields.append(s)
         lines.append(f"{head}: " + "; ".join(fields))
+    if spec is not None:
+        from .menu import usable_encoders
+        enc = usable_encoders(spec)
+        if enc:
+            lines.append("ENCODERS for `model` (registered, weights cached; any other name is refused): "
+                         + "; ".join(f"{k}: {', '.join(v)}" for k, v in enc.items()))
     return "\n".join(lines)
 
 
@@ -197,10 +217,13 @@ class Planner:
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
                  hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
                  role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = "",
-                 max_empty_rounds: int = EMPTY_ROUNDS):
+                 max_empty_rounds: int = EMPTY_ROUNDS, fallback=None):
         """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
         after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
-        (a hard line below the caps). prompt_note: appended to the system prompt."""
+        (a hard line below the caps). prompt_note: appended to the system prompt. fallback: an object with
+        `next_config()` and a `used` name set (ladder.LadderProposer): when a round has nothing to run, its next
+        admissible unrun config runs instead (source "ladder"), so the empty-round stop fires only once the
+        fallback is used up."""
         self.run_dir = Path(run_dir)
         self.role = role
         self.whitelist = whitelist
@@ -210,6 +233,7 @@ class Planner:
         self.slots = tuple(slots)
         self.max_rejections = int(max_rejections)
         self.max_empty_rounds = int(max_empty_rounds)
+        self.fallback = fallback
         self.exp_prefix, self.hyp_prefix = exp_prefix, hyp_prefix
         self.subdir = subdir
         self.source = "planner"   # written into open hypothesis lines; the analyst and random policy override
@@ -280,8 +304,17 @@ class Planner:
     def _ledger(self):
         return getattr(self.llm, "ledger", None)
 
+    def _proposed_as(self) -> dict[str, dict]:
+        """exp_id -> the config as the proposer wrote it (hypotheses.jsonl `proposed_config`)."""
+        out = {}
+        for h in read_jsonl(self.run_dir / "hypotheses.jsonl"):
+            if h.get("status") == "open" and h.get("exp_id") and isinstance(h.get("proposed_config"), dict):
+                out[h["exp_id"]] = h["proposed_config"]
+        return out
+
     def leaderboard(self) -> list[dict]:
         rows = []
+        proposed = self._proposed_as()
         for d in sorted((self.run_dir / "exps").glob("*")):
             cv = self._cv(d.name)
             res = self._read_json(f"exps/{d.name}/result.json") or {}
@@ -292,10 +325,28 @@ class Planner:
                          "se": round(cv["se"], 5),
                          "val": None if cv.get("val_score") is None else round(cv["val_score"], 5),
                          "minutes": res.get("minutes"), "config": cfg, "incumbent": d.name == self.incumbent})
+            pa = proposed.get(d.name)
+            if pa is not None and pa.get("family") != cfg.get("family"):
+                rows[-1]["proposed_as"] = pa  # the menu rewrote it (e.g. pairwise difference + tfidf -> pair_tfidf)
         rows.sort(key=lambda r: -self.metric.sign * r["cv"])
         return rows
 
+    def seen_labels(self) -> dict[str, str]:
+        """Config key -> what already holds it (an experiment, a failed run, a queued proposal), so a duplicate
+        refusal can name the match."""
+        labels: dict[str, str] = {}
+        for f in self.failed:
+            if f.get("key"):
+                labels[f["key"]] = f"a run that failed in round {f.get('round')}"
+        for q in self.queue:
+            labels[q["key"]] = f"a queued proposal (round {q.get('proposed_round')}, slot {q.get('slot')})"
+        for r in self.leaderboard():
+            for k in normalised_keys(r["config"]):
+                labels[k] = f"experiment {r['exp_id']} ({r['family']}, cv {r['cv']})"
+        return labels
+
     def _executed_keys(self) -> set[str]:
+        """Keys of finished experiments and failed runs (queue not included)."""
         keys: set[str] = set()
         for r in self.leaderboard():
             keys |= normalised_keys(r["config"])
@@ -327,15 +378,28 @@ class Planner:
             else (list(cols)[:60] if cols else None),
             "structure": _structure_digest(self.structure) if self.structure else {},
             "incumbent": self.incumbent,
-            "leaderboard_top5": [{**r, "config": _short_json(r["config"], 600)} for r in lb[:5]],
+            "leaderboard_top5": [{**r, "config": _short_json(r["config"], 600),
+                                  **({"proposed_as": _short_json(r["proposed_as"], 400)} if "proposed_as" in r else {})}
+                                 for r in lb[:5]],
             "last_attempts": self.attempts[-3:],
             "failed_configs": [{"config": _short_json(f["config"], 300), "stage": f["stage"],
-                                "reason": f["reason"][:300]} for f in self.failed[-8:]],
+                                "reason": f["reason"][:420]} for f in self.failed[-8:]],
             "budget": budget,
+            "hints": self._hints(lb),
         }
         if self.diagnostics:
             state["incumbent_diagnostics"] = self._diagnostics_text()
         return state
+
+    def _hints(self, lb: list[dict]) -> dict:
+        """What the menu will admit for this task's data and structure (menu.admissible_hints), plus the finished
+        experiments a stack may combine."""
+        from .menu import admissible_hints
+        h = admissible_hints(self.spec, self.profile or None)
+        done = [r["exp_id"] for r in lb if r.get("family") != "stack"]
+        if len(done) >= 2:
+            h["stack_members_available"] = done[:8]
+        return h
 
     def _diagnostics_text(self) -> str | None:
         from .diagnostics import diagnose_experiment, digest
@@ -355,7 +419,8 @@ class Planner:
         if self.prompt_note:
             system += "\n" + self.prompt_note
         user = (f"Proposal slot {slot} of {len(self.slots)} (independent of the other slot).\n\n"
-                f"MENU (family: field: type = default):\n{menu_digest(self.switches)}\n\n"
+                f"MENU (family: field: type = default):\n"
+                f"{menu_digest(self.switches, self.spec, self.profile or None)}\n\n"
                 f"STATE:\n{json.dumps(state, indent=1, default=str)}")
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
@@ -384,7 +449,7 @@ class Planner:
             return f"max_rounds {self.max_rounds}"
         return None
 
-    def _admit(self, prop: Proposal, round_no: int, slot: str, seen: set[str]) -> dict | str:
+    def _admit(self, prop: Proposal, round_no: int, slot: str, seen: set[str] | dict[str, str]) -> dict | str:
         """Return a queue item, or a refusal reason (also recorded as a failed config)."""
         from .menu import MenuRejected, admit
         raw = dict(prop.config)
@@ -414,9 +479,14 @@ class Planner:
             return f"whitelist: {why}"
         key = config_key(adm.runner if cg is None else {**adm.runner, "codegen": cg})
         if key in seen:
+            what = seen.get(key) if isinstance(seen, dict) else None
+            reason = f"same runner config as {what or 'one already run or queued'}"
+            if adm.runner.get("family") != raw.get("family"):
+                reason += f"; the menu runs your config as {_short_json(adm.runner, 220)}"
+            reason += ". Change the family, base, mode or a hyperparameter."
             self.failed.append({"config": prop.config, "stage": "duplicate", "key": None,
-                                "reason": "same config already run or queued", "round": round_no})
-            return "duplicate"
+                                "reason": reason, "round": round_no})
+            return f"duplicate: {reason}"
         minutes = adm.estimate.get("minutes")
         if minutes is None:
             minutes = prop.est_minutes if prop.est_minutes and prop.est_minutes > 0 else 1.0
@@ -426,7 +496,10 @@ class Planner:
             self.failed.append({"config": prop.config, "stage": "time", "key": None, "round": round_no,
                                 "reason": f"estimate {minutes:.1f} min > {self.minutes_left():.1f} min left"})
             return "time"
-        seen.add(key)
+        if isinstance(seen, dict):
+            seen[key] = f"slot {slot} of round {round_no}"
+        else:
+            seen.add(key)
         item = {"runner": adm.runner, "key": key, "proposal": prop.model_dump(), "minutes": float(minutes),
                 "ratio": float(prop.predicted_gain) / max(float(minutes), MIN_MINUTES),
                 "proposed_round": round_no, "slot": slot}
@@ -464,7 +537,7 @@ class Planner:
             props.append({"slot": slot, "parsed": res.parsed, "skipped": res.skipped, "replay": res.replay,
                           "error": res.error})
 
-        seen = self._executed_keys() | {q["key"] for q in self.queue}
+        seen = self.seen_labels()
         fresh, outcomes = [], []
         for p in props:
             prop: Proposal | None = p["parsed"]
@@ -487,6 +560,13 @@ class Planner:
         pool.sort(key=lambda q: (-q["ratio"], q["proposed_round"], q["slot"]))
         chosen = pool[0] if pool else None
         self.queue = pool[1:1 + QUEUE_MAX]
+        # fallback only for a truly empty round (every proposal refused or skipped): a `stop` answer is the
+        # proposer's judgement that nothing beats the incumbent, not a failure to propose
+        if chosen is None and not any(o["outcome"] == "stop" for o in outcomes):
+            chosen = self._fallback_item(rno, seen)
+            if chosen is not None:
+                outcomes.append({"slot": "fallback", "outcome": "admitted", "ratio": chosen["ratio"],
+                                 "minutes": chosen["minutes"], "name": chosen["runner"].get("name")})
         # a round where nothing ran is not a refuted hypothesis: it counts toward EMPTY_ROUNDS instead
         self.empty_rounds = self.empty_rounds + 1 if chosen is None else 0
         # the round's decision is on disk before its experiment runs, so a resume after a crash finishes this
@@ -494,9 +574,37 @@ class Planner:
         inflight = {"round": rno, "outcomes": outcomes, "chosen": chosen, "queue": self.queue,
                     "stop_answers": self.stop_answers, "rejections": self.rejections,
                     "empty_rounds": self.empty_rounds, "failed": self.failed[failed_before:]}
+        # _finish_round adds the round's refusals (it also does so on resume): drop them here, or the failed list
+        # the next prompt shows would hold each refusal twice
+        del self.failed[failed_before:]
         atomic_write_json(self.dir / "inflight.json", inflight)
         atomic_write_json(self.dir / "queue.json", self.queue)
         return self._finish_round(rno, inflight)
+
+    def _fallback_item(self, rno: int, seen: dict[str, str]) -> dict | None:
+        """The next fallback config that passes admission (menu, duplicate, time), or None when used up. Refused
+        fallback configs are skipped quietly: they are not the proposer's ideas, so they stay out of the failed
+        list."""
+        if self.fallback is None:
+            return None
+        if getattr(self.fallback, "planner", None) is None:
+            self.fallback.planner = self  # the stack rung names the current incumbent
+        n0 = len(self.failed)
+        item = None
+        while item is None:
+            cfg = self.fallback.next_config()
+            if cfg is None:
+                break
+            self.fallback.used.add(cfg.get("name"))
+            prop = Proposal(action="experiment", config=cfg, predicted_gain=0.0,
+                            hypothesis=f"fallback ladder rung {cfg.get('name')}: the round had no admissible proposal",
+                            evidence="empty round (every proposal refused, skipped or a duplicate)")
+            got = self._admit(prop, rno, "fallback", seen)
+            if not isinstance(got, str):
+                got["source"] = "ladder"
+                item = got
+        del self.failed[n0:]
+        return item
 
     def _finish_round(self, rno: int, inflight: dict) -> dict:
         self.queue = inflight["queue"]
@@ -530,7 +638,8 @@ class Planner:
             append_jsonl(hyp_path, {"id": hid, "status": "open", "round": rno, "exp_id": exp_id,
                                     "incumbent": self.incumbent, "hypothesis": prop["hypothesis"],
                                     "evidence": prop["evidence"], "predicted_gain": prop["predicted_gain"],
-                                    "config": item["runner"], "source": item.get("source", self.source),
+                                    "config": item["runner"], "proposed_config": prop.get("config"),
+                                    "source": item.get("source", self.source),
                                     "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
         prev = self._read_json(f"exps/{exp_id}/result.json")
         cg_info = None

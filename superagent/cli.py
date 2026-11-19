@@ -220,8 +220,14 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             retry_s = 60.0 * float((cfg.get("llm") or {}).get("outage_retry_min", 5))
             while True:
                 try:
+                    from .ladder import ladder_fallback
+                    try:  # empty rounds run the next unrun ladder rung instead of ending the search
+                        fb = ladder_fallback(run_dir, floor_cfg)
+                    except Exception as e:  # noqa: BLE001 - the planner runs without a fallback
+                        fb = None
+                        _log(f"search: no ladder fallback ({type(e).__name__}: {str(e)[:120]})")
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
-                                 t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics)
+                                 t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb)
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
                     if "analyst" not in out:  # once per run (planner/analyst.json); a resume reads the record
                         try:

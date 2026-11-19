@@ -184,6 +184,22 @@ class LadderProposer:
                                        evidence="no-LLM default ladder (fixed order per route)"))
 
 
+def ladder_fallback(run_dir: Path, floor_cfg: dict, subdir: str = "planner") -> LadderProposer:
+    """The default ladder as the LLM planner's empty-round fallback (Planner(fallback=...)): same rungs and stack
+    rung, skipping rungs already run, queued or refused under `subdir`."""
+    from .metrics import get_metric
+    from .task import TaskSpec
+
+    run_dir = Path(run_dir)
+    spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+    st_path = run_dir / "structure.json"
+    structure = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
+    pr_path = run_dir / "profile.json"
+    prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
+    return LadderProposer(run_dir, default_ladder(spec, structure, floor_cfg, prof), get_metric(spec.metric).sign,
+                          subdir=subdir)
+
+
 def ladder_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
                    timeout_s: float, **kw):
     """A Planner driven by the ladder: one slot, no diagnostics, no rejection limit, own folder and ids."""
