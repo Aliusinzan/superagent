@@ -981,3 +981,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - Full suite started -> runs/full_suite_s38.log.
 - Spec data-split section: TA pooling answer + P1 behaviour noted. BLOCKED.md: coupon floor entry closed (met), ops entry updated (75.85 vs ~76.4, user's call). PLAN.md: P1 ticked, s38 status, open targets updated (floor target removed as met).
 - **Full suite (s38): 2 failed, 440 passed, 1 skipped (29:58).** Failures were fault cases 1 and 14 (quick): test-side checks compared `data/train.parquet` with the original train file, which now holds train then val rows. Product behaviour correct (exit 0, verify ok in both). Fixed in `faults/suite.py`: case 1 compares the first len(train) rows; case 14 expects train labels then val labels in file order when pooled. Both re-run: 2 passed. Suite therefore 442 passed, 1 skipped.
+- Committed 89a5f2b (P1) and pushed to origin and gpu2.
