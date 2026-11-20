@@ -179,7 +179,7 @@ def test_cli_hybrid_with_invalid_key_still_writes_a_valid_submission(tmp_path, m
         res = st["stages"]["search"]["result"]
         assert res["strategy"] == "hybrid+" and res["llm"]["available"] is True
         assert "AuthenticationError" in res["planner"]["llm_error"] and res["planner"]["rounds"] == 0
-        assert res["schema"]["refused"] is True                 # the first call is the schema engineer's (2.8)
+        assert res["planner"]["stop_reason"] == "LLM refused the parse-check call"   # the first call (2.3)
         assert res["ladder"]["rounds"] >= 3
         assert len(stub.requests) == 1                      # 401 is not retried
         led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")

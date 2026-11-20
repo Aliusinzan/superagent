@@ -115,7 +115,8 @@ def test_no_diagnostics_flag_removes_the_diagnostics_block(tmp_path, monkeypatch
     stub = Stub()
     opening = (200, json.dumps({"hypotheses": []}), {"prompt_tokens": 100, "completion_tokens": 10})  # analyst
     schema = (200, json.dumps({"names_meaningful": True, "ops": []}), {"prompt_tokens": 100, "completion_tokens": 10})
-    stub.script = [schema, opening, _reply(config=GBDT, gain=0.2), _reply("stop")]
+    parse = (200, json.dumps({"metric": None}), {"prompt_tokens": 100, "completion_tokens": 10})   # 2.3
+    stub.script = [parse, schema, opening, _reply(config=GBDT, gain=0.2), _reply("stop")]
     stub.default = _reply("stop")
     try:
         import superagent.ladder as L

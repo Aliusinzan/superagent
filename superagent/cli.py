@@ -212,6 +212,17 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             _log(f"search: LLM unavailable ({reason}); default ladder instead")
             use_ladder = True
         else:
+            pc = run_dir / "parse_check.json"
+            pc_rec = json.loads(pc.read_text(encoding="utf-8")) if pc.exists() else {}
+            if pc_rec.get("refused"):  # the key was refused at the load stage: no further LLM call this run
+                out["llm"]["refused"] = True
+                out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the parse-check call",
+                                  "incumbent": out["incumbent"], "llm_error": pc_rec.get("error"),
+                                  "llm_transient": False}
+                _log("search: LLM refused at the parse check; default ladder instead")
+                use_ladder = True
+                client = None
+        if client is not None:
             # An outage (every retry failed with a retryable error) is not the end of the LLM: the ladder runs
             # meanwhile and the planner is asked again after `llm.outage_retry_min`, while time remains.
             # A refusal (revoked key, 401/403) ends the LLM for this run.
@@ -457,7 +468,12 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
             if strategy in LLM_STRATEGIES and (cfg.get("loader") or {}).get("synthesis", True):
                 def factory():
                     return build_llm(cfg, task_dir, run_dir, f"{run_dir.name}-a{st.get('attempts')}")
-            cache["lt"] = load_or_synthesize(task_dir, run_dir, factory, log=_log)
+            t = load_or_synthesize(task_dir, run_dir, factory, log=_log)
+            if strategy in LLM_STRATEGIES and (cfg.get("loader") or {}).get("parse_check", True):
+                from .parsecheck import check  # 2.3: the LLM reads the README; the rule parse wins on disagreement
+                t = check(t, run_dir, lambda: build_llm(cfg, task_dir, run_dir,
+                                                        f"{run_dir.name}-a{st.get('attempts')}"), log=_log)
+            cache["lt"] = t
         return cache["lt"]
 
     def spec() -> TaskSpec:

@@ -220,7 +220,10 @@ def test_cli_hybrid_runs_the_schema_stage_before_the_planner(tmp_path, monkeypat
     from test_llm_ledger import MODELS, PRICES_YAML
     from test_search import _task
     stub = Stub()
-    stub.script = [_reply([{"op": "ordinal_map", "col": "lvl", "order": ["low", "mid", "high"], "why": "levels"}]),
+    parse = (200, json.dumps({"metric": "accuracy", "target": "label", "column_names": None}),
+             {"prompt_tokens": 200, "completion_tokens": 20})
+    stub.script = [parse,
+                   _reply([{"op": "ordinal_map", "col": "lvl", "order": ["low", "mid", "high"], "why": "levels"}]),
                    _reply([])]
     stub.default = (200, json.dumps({"action": "stop", "evidence": "enough"}),
                     {"prompt_tokens": 100, "completion_tokens": 20})
@@ -245,7 +248,10 @@ def test_cli_hybrid_runs_the_schema_stage_before_the_planner(tmp_path, monkeypat
         assert rec["rounds"][0]["bundle"]["status"] == "ok" and rec["rounds"][0]["hypothesis"]["id"] == "sh01"
         purposes = [c["purpose"] for c in read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
                     if c["status"] == "ok"]
-        assert purposes[:3] == ["schema", "schema", "analyst"] and "planner" in purposes
+        assert purposes[:4] == ["parse_check", "schema", "schema", "analyst"] and "planner" in purposes
+        pc = json.loads((run / "parse_check.json").read_text(encoding="utf-8"))   # 2.3: agrees, no warning
+        assert pc["agree"] == ["metric", "target"] and pc["warnings"] == [] and st["stages"]["load"]["result"][
+            "warnings"] == []
     finally:
         stub.close()
 

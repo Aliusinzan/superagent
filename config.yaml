@@ -54,6 +54,7 @@ whitelist:                   # mode 4.3 (--strategy whitelist; superagent/whitel
 
 loader:
   synthesis: true            # 3.3: hybrid+ runs ask the LLM for a load() when the built-in reader fails or guesses the target
+  parse_check: true          # 2.3: one flash call cross-checks metric / target / column names from the README
 
 llm:
   api_key_env: SA_LLM_API_KEY

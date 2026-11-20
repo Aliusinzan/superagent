@@ -5,7 +5,7 @@ Behaviour is a list of phases; each request is answered by the first phase whose
     {"after_requests": 2, "status": 401}       every request after the first 2 gets HTTP 401
 otherwise the next scripted reply (`script`), then `default`.
 
-Analyst, schema-engineer and run-report calls (modules 2.13, 2.8; told apart by their system prompt) get a
+Analyst, schema-engineer, parse-check and run-report calls (2.13, 2.8, 2.3; told apart by their system prompt) get a
 fixed neutral reply (no opening hypotheses; no feature ops; a summary without numbers) and never take a scripted reply; phases still apply to
 them, but `after_requests` counts only the other requests, so the scripts address planner/codegen calls.
 """
@@ -18,14 +18,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 USAGE = {"prompt_tokens": 3000, "completion_tokens": 150}
 FIXED = {"analyst": json.dumps({"hypotheses": []}), "report": "The run finished; see the sections above.",
-         "schema": json.dumps({"names_meaningful": True, "ops": []})}
+         "schema": json.dumps({"names_meaningful": True, "ops": []}),
+         "parse_check": json.dumps({"metric": None, "target": None, "column_names": None})}
 
 
 def kind(body: dict) -> str:
-    """'analyst', 'report', 'schema' or 'scripted', from the system prompt of a chat request."""
+    """'analyst', 'report', 'schema', 'parse_check' or 'scripted', from the system prompt of a chat request."""
     sys_ = next((m.get("content") or "" for m in body.get("messages") or [] if m.get("role") == "system"), "")
     if sys_.startswith("You are the analyst of an AutoML agent"):
         return "analyst"
+    if sys_.startswith("You read the README of a classification task"):
+        return "parse_check"
     if sys_.startswith("You are the schema engineer of an AutoML agent"):
         return "schema"
     if sys_.startswith("You write the summary section of an AutoML run report"):
