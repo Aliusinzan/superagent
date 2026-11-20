@@ -38,6 +38,8 @@ OPEN_ITEMS = [  # edit when a paid item runs or is approved
     "Not counted: `runs/k9_s50_p03` (s50 p03 rerun, 20:03): the process died before its first call settled; "
     "one unsettled `pro` reservation of CNY 0.0376 with no reported usage (TA rule: no usage, not counted). "
     "No extra spend approved for it.",
+    "Done s52 (2026-11-20, user-approved CNY 3.0 cap, p03 only, `--budget-min 1000`): K9 on p03 "
+    "(`runs/k9_s52_p03`, CNY 2.1471, confirmed +1.15 pts). K9 + K2 total CNY 5.4345 official, under the CNY 8 cap.",
     "Still deferred until the user gives a go-ahead: Gate 2 runs, K4, final-run evidence on the released and "
     "unseen tasks. Their ledgers appear here once run.",
 ]

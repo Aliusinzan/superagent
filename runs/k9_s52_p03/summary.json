@@ -1,0 +1,57 @@
+{
+ "dry": false,
+ "runs": [
+  {
+   "run": 1,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p03",
+   "modality": "text",
+   "text_cols": 1,
+   "minutes": 154.09,
+   "skipped": null,
+   "stop": null,
+   "error": null,
+   "labelled_items": 17948,
+   "projection": {
+    "rest_items": 17648,
+    "rest_cny": "2.112113",
+    "test_rows": 2000,
+    "test_hold_cny": "0.559400",
+    "allowed_cny": "7.181387",
+    "rest_minutes": 145.96,
+    "minutes_left": 197.23
+   },
+   "experiments": [
+    {
+     "exp_id": "r01",
+     "status": "ok",
+     "minutes": 0.096,
+     "cv": 0.16436,
+     "se": 0.00184
+    },
+    {
+     "exp_id": "r02",
+     "status": "ok",
+     "minutes": 0.027,
+     "cv": 0.84735,
+     "se": 0.00214
+    }
+   ],
+   "hypothesis": "confirmed",
+   "observed_gain": 0.01152,
+   "k9_gain": true,
+   "attributes": [
+    "emotional_intensity",
+    "specificity",
+    "self_focus",
+    "temporal_orientation",
+    "causal_explanation",
+    "social_orientation"
+   ],
+   "cny_official": "2.147065000"
+  }
+ ],
+ "k9_gains": 1,
+ "max_cny": 3.0,
+ "cny_official_total": 2.147065,
+ "k9_note": "K9 passes when Task A and two text practice sets each show a confirmed gain"
+}
