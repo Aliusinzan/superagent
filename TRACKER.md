@@ -1,6 +1,6 @@
 # TRACKER: LLM spend to date
 
-Generated 2026-11-20 23:15 CST by `python scripts/spending_report.py` from every `llm_calls.jsonl` under `runs/` and `prices.yaml`. **Do not edit by hand.** This is the one canonical spend tracker (it replaces `SPENDING.md`).
+Generated 2026-11-21 03:03 CST by `python scripts/spending_report.py` from every `llm_calls.jsonl` under `runs/` and `prices.yaml`. **Do not edit by hand.** This is the one canonical spend tracker (it replaces `SPENDING.md`).
 
 ## How to regenerate (after every run)
 
@@ -21,7 +21,7 @@ Generated 2026-11-20 23:15 CST by `python scripts/spending_report.py` from every
 
 | | Calls | Input tokens | Output tokens | Official ¥ (course) | Platform ¥ (billed) |
 |---|---:|---:|---:|---:|---:|
-| **All billed calls** | **2114** | **3,581,592** | **836,560** | **11.2137** | **5.6069** |
+| **All billed calls** | **2130** | **3,605,761** | **851,848** | **11.2990** | **5.6495** |
 
 Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls with usage: 0.
 
@@ -30,7 +30,7 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 | Model id sent | Official model | Official ¥/M in / out | Platform ¥/M in / out | Calls | In tokens | Out tokens | Official ¥ | Platform ¥ |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | DeepSeek-V4-Pro | deepseek-v4-pro | 4.5 / 13.5 | 2.25 / 6.75 | 166 | 1,003,430 | 81,460 | 5.6151 | 2.8076 |
-| DeepSeek-V4.1-Flash | deepseek-flash | 1.0 / 4.0 | 0.5 / 2.0 | 1948 | 2,578,162 | 755,100 | 5.5986 | 2.7993 |
+| DeepSeek-V4.1-Flash | deepseek-flash | 1.0 / 4.0 | 0.5 / 2.0 | 1964 | 2,602,331 | 770,388 | 5.6839 | 2.8419 |
 
 ## Per ledger (one row per run ledger, oldest first)
 
@@ -65,7 +65,13 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 | 2026-11-20 23:09 | `runs/k2_s53/ledgers6/p06/llm_calls.jsonl` | codegen | 3 | 3,695 | 3,179 | 0.0164 | 0.0082 |
 | 2026-11-20 23:11 | `runs/k2_s53/ledgers7/p07/llm_calls.jsonl` | codegen | 3 | 9,671 | 3,074 | 0.0220 | 0.0110 |
 | 2026-11-20 23:14 | `runs/k2_s53/ledgers8/p08/llm_calls.jsonl` | codegen | 2 | 1,297 | 2,084 | 0.0096 | 0.0048 |
-| **TOTAL** | | | **2114** | **3,581,592** | **836,560** | **11.2137** | **5.6069** |
+| 2026-11-21 02:40 | `runs/k2_s55/ledgers2/p02/llm_calls.jsonl` | codegen | 3 | 2,840 | 2,279 | 0.0120 | 0.0060 |
+| 2026-11-21 02:47 | `runs/k2_s55/ledgers3/p03/llm_calls.jsonl` | codegen | 2 | 1,531 | 2,161 | 0.0102 | 0.0051 |
+| 2026-11-21 02:48 | `runs/k2_s55/ledgers4/p04/llm_calls.jsonl` | codegen | 3 | 4,223 | 2,692 | 0.0150 | 0.0075 |
+| 2026-11-21 02:49 | `runs/k2_s55/ledgers6/p06/llm_calls.jsonl` | codegen | 3 | 4,037 | 2,606 | 0.0145 | 0.0072 |
+| 2026-11-21 02:58 | `runs/k2_s55/ledgers7/p07/llm_calls.jsonl` | codegen | 3 | 10,013 | 2,838 | 0.0214 | 0.0107 |
+| 2026-11-21 03:01 | `runs/k2_s55/ledgers8/p08/llm_calls.jsonl` | codegen | 2 | 1,525 | 2,712 | 0.0124 | 0.0062 |
+| **TOTAL** | | | **2130** | **3,605,761** | **851,848** | **11.2990** | **5.6495** |
 
 ## Not billed (stub or test clients, excluded from the totals)
 
@@ -80,7 +86,7 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 - `runs/llm_smoke/custom/ledger/llm_calls.jsonl`: official restated 0.0013 (as recorded at call time) -> 0.0006 (current prices.yaml).
 - `runs/ledgers/in_vehicle_coupon_recommendation/llm_calls.jsonl`: official restated 0.7125 (as recorded at call time) -> 0.3562 (current prices.yaml).
 - `runs/ledgers/headlines_ctr_clean/llm_calls.jsonl`: official restated 0.5913 (as recorded at call time) -> 0.2956 (current prices.yaml).
-- Recorded at call time, all billed ledgers: official 11.8669, platform 5.6069.
+- Recorded at call time, all billed ledgers: official 11.9522, platform 5.6495.
 
 ## Open paid items (not yet run)
 
@@ -88,4 +94,5 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 - Not counted: `runs/k9_s50_p03` (s50 p03 rerun, 20:03): the process died before its first call settled; one unsettled `pro` reservation of CNY 0.0376 with no reported usage (TA rule: no usage, not counted). No extra spend approved for it.
 - Done s52 (2026-11-20, user-approved CNY 3.0 cap, p03 only, `--budget-min 1000`): K9 on p03 (`runs/k9_s52_p03`, CNY 2.1471, confirmed +1.15 pts). K9 + K2 total CNY 5.4345 official, under the CNY 8 cap.
 - Done s53 (2026-11-20, user-approved CNY 1.5 cap): K2 live rerun on s51's fixes (`runs/k2_s53`, CNY 0.1341, FAIL 28.6%). K9 + K2 + K7 total CNY 5.7497 official, under the CNY 8 cap.
+- Done s55 (2026-11-21, user-approved CNY 1.5 cap, one run): K2 live confirmation of s54's fixes (`runs/k2_s55`, CNY 0.0853, PASS 0/16 = 0%). K9 + K2 + K7 total CNY 5.8350 official, under the CNY 8 cap.
 - Still deferred until the user gives a go-ahead: Gate 2 runs, K4, final-run evidence on the released and unseen tasks. Their ledgers appear here once run.

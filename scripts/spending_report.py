@@ -42,6 +42,8 @@ OPEN_ITEMS = [  # edit when a paid item runs or is approved
     "(`runs/k9_s52_p03`, CNY 2.1471, confirmed +1.15 pts). K9 + K2 total CNY 5.4345 official, under the CNY 8 cap.",
     "Done s53 (2026-11-20, user-approved CNY 1.5 cap): K2 live rerun on s51's fixes (`runs/k2_s53`, "
     "CNY 0.1341, FAIL 28.6%). K9 + K2 + K7 total CNY 5.7497 official, under the CNY 8 cap.",
+    "Done s55 (2026-11-21, user-approved CNY 1.5 cap, one run): K2 live confirmation of s54's fixes "
+    "(`runs/k2_s55`, CNY 0.0853, PASS 0/16 = 0%). K9 + K2 + K7 total CNY 5.8350 official, under the CNY 8 cap.",
     "Still deferred until the user gives a go-ahead: Gate 2 runs, K4, final-run evidence on the released and "
     "unseen tasks. Their ledgers appear here once run.",
 ]

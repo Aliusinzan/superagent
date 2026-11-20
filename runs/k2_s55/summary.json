@@ -1,0 +1,389 @@
+{
+ "dry": false,
+ "draft_role": "flash",
+ "threshold": 0.15,
+ "runs": [
+  {
+   "run": 1,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p01",
+   "modality": "image",
+   "base": null,
+   "not_applicable": "image-only input: codegen functions read table columns, not image files"
+  },
+  {
+   "run": 2,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p02",
+   "modality": "mixed",
+   "base": {
+    "family": "mixed_gbdt",
+    "name": "floor_mixed_gbdt"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 1.78,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 2.01,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 2.48,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.496728",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 3,
+   "normalized": 0,
+   "column_rewrites": 0,
+   "crash_stages": {},
+   "minutes": 6.27,
+   "cny_official": "0.011956000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 3,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p03",
+   "modality": "text",
+   "base": {
+    "family": "gbdt",
+    "name": "k2_gbdt_base"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.43,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.56,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.323904",
+   "requests": 2,
+   "functions": 2,
+   "crashes": 0,
+   "draft_functions": 2,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 2,
+   "accepted": 0,
+   "normalized": 0,
+   "column_rewrites": 0,
+   "crash_stages": {},
+   "minutes": 0.99,
+   "cny_official": "0.010175000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 4,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p04",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.42,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": [
+      "a0: kept the first 50 of 70 columns (cap 50); dropped ['len_relationship', 'words_relationship', 'digits_relationship', 'upper_relationship', 'punct_relationship', 'len_race', 'words_race', 'digits_race', 'upper_race', 'punct_race', 'len_sex', 'words_sex', 'digits_sex', 'upper_sex', 'punct_sex', 'len_native.country', 'words_native.country', 'digits_native.country', 'upper_native.country', 'punct_native.country']"
+     ]
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.68,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 0.32,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.524232",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 0,
+   "normalized": 0,
+   "column_rewrites": 1,
+   "crash_stages": {},
+   "minutes": 1.41,
+   "cny_official": "0.014991000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 5,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p05",
+   "modality": "image",
+   "base": null,
+   "not_applicable": "image-only input: codegen functions read table columns, not image files"
+  },
+  {
+   "run": 6,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p06",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.44,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.56,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 8.15,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.521208",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 0,
+   "normalized": 0,
+   "column_rewrites": 0,
+   "crash_stages": {},
+   "minutes": 9.15,
+   "cny_official": "0.014461000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 7,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p07",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.96,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.86,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 0.89,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.636216",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 3,
+   "normalized": 0,
+   "column_rewrites": 0,
+   "crash_stages": {},
+   "minutes": 2.71,
+   "cny_official": "0.021365000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 8,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p08",
+   "modality": "text",
+   "base": {
+    "family": "gbdt",
+    "name": "k2_gbdt_base"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.59,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.6,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false,
+     "rewrites": []
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.323872",
+   "requests": 2,
+   "functions": 2,
+   "crashes": 0,
+   "draft_functions": 2,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 2,
+   "accepted": 0,
+   "normalized": 0,
+   "column_rewrites": 0,
+   "crash_stages": {},
+   "minutes": 1.19,
+   "cny_official": "0.012373000",
+   "crash_rate": 0.0
+  }
+ ],
+ "requests": 16,
+ "functions": 16,
+ "crashes": 0,
+ "draft_functions": 16,
+ "draft_crashes": 0,
+ "no_code": 0,
+ "unrecovered": 0,
+ "clean_runs": 16,
+ "accepted": 6,
+ "normalized": 0,
+ "column_rewrites": 1,
+ "applicable_sets": 6,
+ "not_applicable_sets": 2,
+ "crash_rate": 0.0,
+ "draft_crash_rate": 0.0,
+ "unrecovered_rate": 0.0,
+ "stopped": null,
+ "projected_worst_case_cny": "2.826160",
+ "cny_official_total": "0.085321000",
+ "k2_pass": true
+}
