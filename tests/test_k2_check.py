@@ -55,6 +55,22 @@ def test_s50_crash_shapes_count_as_normalized_not_crashes(tmp_path):
     assert [c["purpose"] for c in llm.calls] == ["codegen", "codegen", "codegen_redraft"]
 
 
+def test_s53_shape_crashes_count_as_column_rewrites_not_crashes(tmp_path):
+    """s54: the s53 crash shapes (an all-missing parsed number, 82 columns from loops), replayed with stubs: no
+    crash, one call each, every rewrite listed in the request log."""
+    from test_codegen import MANY_COLUMNS, NO_DIGITS
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([NO_DIGITS, MANY_COLUMNS])
+    two = ONE + [("make_features", "parse numbers out of strings")]
+    row = K2.check_run(run, llm, draft_role="flash", base={"family": "linear", "C": 1.0}, cap=None,
+                       spent_before=Decimal(0), price=PRICE, requests=two, timeout_s=300)
+    assert row["crashes"] == 0 and row["functions"] == 2 and row["column_rewrites"] == 2
+    assert row["clean_runs"] == 2 and row["unrecovered"] == 0 and len(llm.calls) == 2
+    notes = [r["rewrites"] for r in row["request_log"]]
+    assert "first_num" in notes[0][0] and "max_num" in notes[0][0]
+    assert "first 50 of 82" in notes[1][0]
+
+
 def test_worst_case_counts_the_json_validation_repair():
     msgs = [{"role": "user", "content": "x" * 400}]
     one = K2.worst_case_cny(msgs, PRICE, 3000, 0)

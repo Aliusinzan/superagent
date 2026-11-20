@@ -1,0 +1,137 @@
+[
+ {
+  "set": "p02",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "accepted",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p02",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "accepted",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p02",
+  "exp": "k03",
+  "stage": "gate",
+  "outcome": "accepted",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p03",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p03",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": [
+   "a0: dropped 2 column(s) missing on every row of the 360-row dry-run sample: ['first_num', 'max_num']"
+  ]
+ },
+ {
+  "set": "p04",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": [
+   "a0: kept the first 50 of 75 columns (cap 50); dropped ['occupation__len', 'occupation__words', 'occupation__digits', 'occupation__upper', 'occupation__punct', 'relationship__len', 'relationship__words', 'relationship__digits', 'relationship__upper', 'relationship__punct', 'race__len', 'race__words', 'race__digits', 'race__upper', 'race__punct', 'sex__len', 'sex__words', 'sex__digits', 'sex__upper', 'sex__punct']"
+  ]
+ },
+ {
+  "set": "p04",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": [
+   "a0: dropped 7 column(s) missing on every row of the 521-row dry-run sample: ['workclass__num', 'marital.status__num', 'occupation__num', 'relationship__num', 'race__num', 'sex__num', 'native.country__num']",
+   "a0: kept the first 50 of 100 columns (cap 50); dropped ['relationship__last_ord', 'race__len', 'race__nwords', 'race__ndigits', 'race__nspace', 'race__nhyphen', 'race__nperiod', 'race__hasdigit', 'race__hasupper', 'race__first_ord', 'race__last_ord', 'sex__len', 'sex__nwords', 'sex__ndigits', 'sex__nspace', 'sex__nhyphen', 'sex__nperiod', 'sex__hasdigit', 'sex__hasupper', 'sex__first_ord']"
+  ]
+ },
+ {
+  "set": "p04",
+  "exp": "k03",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p06",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p06",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p06",
+  "exp": "k03",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p07",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "accepted",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p07",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "accepted",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p07",
+  "exp": "k03",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p08",
+  "exp": "k01",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ },
+ {
+  "set": "p08",
+  "exp": "k02",
+  "stage": "gate",
+  "outcome": "not_better",
+  "attempts": 1,
+  "rewrites": []
+ }
+]

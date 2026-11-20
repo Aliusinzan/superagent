@@ -27,8 +27,13 @@ Gates 1-5 failing ask the LLM (role `flash`) for a repair with the error and the
 most three repairs. A reply with no usable code (e.g. cut off at max_tokens) uses a repair slot for a fresh,
 shorter redraft. Before gate 1, `normalize_source` applies two recorded rewrites (s51, K2): the builtin name
 `object` used as a dtype becomes the string "object" (the builtin stays unavailable), and a `str.extract` pattern
-with no capture group is wrapped in one; the attempt records them (`normalized`) and keeps `code_raw.py`. The gate result decides `accepted`; the experiment and its codegen record go to
-`experiments.jsonl` (one line per exp_id).
+with no capture group is wrapped in one; the attempt records them (`normalized`) and keeps `code_raw.py`.
+At gate 4 (s54, K2), `select_columns` drops columns missing on every row of the dry-run sample and keeps only the
+first MAX_NEW_COLS when more come back; the kept list goes into the config (`generated.select`, so fit, CV and
+predict use exactly those columns, each still passing every output check) and the notes into the attempt record
+(`column_rewrites`) and the request summary (`rewrites`). Repairs echo the code as raw text (`echo_code`).
+The gate result decides `accepted`; the experiment and its codegen record go to `experiments.jsonl` (one line
+per exp_id).
 
 The fitted model pickles the function's SOURCE, not the function, and recompiles it on load through the same
 gate 1-2 checks and a restricted import hook, so a packaged solution needs no extra module file.
@@ -333,8 +338,47 @@ def _frame_equal(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     return True
 
 
-def check_features(out, X: pd.DataFrame) -> pd.DataFrame:
-    """Validate a make_features output; return it with `gen_` names and the input's index."""
+def select_columns(out) -> tuple[list | None, list[str]]:
+    """Gate 4 column selection on the dry-run sample (K2, s54): returns (kept raw column names or None, notes).
+
+    Two recorded rewrites, decided once on the sample and then fixed in the generated config (`select`):
+    columns missing on every sample row are dropped (they carry no information; s53 p03: a number parsed from
+    text that holds no digits), and when more than MAX_NEW_COLS remain only the first MAX_NEW_COLS are kept, in
+    the function's own order (s53 p04: loops over input columns returned 75 and 107). Nothing is selected (None)
+    when nothing would change, when the output is not a frame with unique column names, or when no column has a
+    value (then check_features rejects the output as before). The kept columns pass every check_features test
+    themselves; the cap of MAX_NEW_COLS still holds on what the model sees."""
+    if not isinstance(out, pd.DataFrame) or out.shape[1] == 0 or len(out) == 0 or not out.columns.is_unique:
+        return None, []
+    cols = list(out.columns)
+    empty = [c for c in cols if out[c].isna().all()]
+    keep = [c for c in cols if c not in set(empty)]
+    if not keep:
+        return None, []
+    notes = []
+    if empty:
+        notes.append(f"dropped {len(empty)} column(s) missing on every row of the {len(out)}-row dry-run sample: "
+                     f"{[str(c) for c in empty][:20]}")
+    if len(keep) > MAX_NEW_COLS:
+        notes.append(f"kept the first {MAX_NEW_COLS} of {len(keep)} columns (cap {MAX_NEW_COLS}); dropped "
+                     f"{[str(c) for c in keep[MAX_NEW_COLS:]][:20]}")
+        keep = keep[:MAX_NEW_COLS]
+    return (keep, notes) if notes else (None, [])
+
+
+def check_features(out, X: pd.DataFrame, *, select: list | None = None,
+                   allow_all_missing: bool = False) -> pd.DataFrame:
+    """Validate a make_features output; return it with `gen_` names and the input's index.
+
+    `select` (from select_columns at the dry run) keeps those raw columns, in that order; a selected column the
+    function did not return is a shape error. `allow_all_missing` skips only the all-missing test: used when
+    predicting (a test batch may lack a sparse value; missing values are the model's business there) and for the
+    two half-sample outputs of the row-independence check (the whole sample is checked strictly)."""
+    if select is not None and isinstance(out, pd.DataFrame):
+        absent = [c for c in select if c not in out.columns]
+        if absent:
+            raise CodegenRejected("shape", f"make_features did not return the selected column(s) {absent[:5]}")
+        out = out[list(select)]
     if not isinstance(out, pd.DataFrame):
         raise CodegenRejected("shape", f"make_features must return a DataFrame, got {type(out).__name__}")
     if len(out) != len(X):
@@ -363,8 +407,9 @@ def check_features(out, X: pd.DataFrame) -> pd.DataFrame:
             raise CodegenRejected("shape", f"column {c!r} has dtype {s.dtype}; use numbers, booleans or strings")
         else:
             out[c] = s.astype(object).where(s.notna(), None).map(lambda v: v if v is None else str(v))
-        if len(out) and out[c].isna().all():
-            raise CodegenRejected("shape", f"column {c!r} is missing on every row")
+        if len(out) and not allow_all_missing and out[c].isna().all():
+            raise CodegenRejected("shape", f"column {c!r} is missing on every row (return values the "
+                                           "input actually holds, or a default instead of NaN)")
     return out
 
 
@@ -395,8 +440,8 @@ def check_augment(out, X: pd.DataFrame, y: np.ndarray, n_classes: int) -> tuple[
     return X2[list(X.columns)].reset_index(drop=True), yi.astype(int)
 
 
-def apply_features(fn, X: pd.DataFrame) -> pd.DataFrame:
-    return check_features(fn(X.copy()), X)
+def apply_features(fn, X: pd.DataFrame, select: list | None = None, allow_all_missing: bool = False) -> pd.DataFrame:
+    return check_features(fn(X.copy()), X, select=select, allow_all_missing=allow_all_missing)
 
 
 # ----------------------------------------------------------------------------- the fitted model
@@ -415,6 +460,8 @@ class GeneratedModel:
         self.spec, self.inner = spec, dict(inner)
         self.kind, self.source = kind, str(generated["source"])
         self.gen_id = generated.get("id")
+        sel = generated.get("select")  # columns kept at the dry run (select_columns); None = all returned
+        self.select = [str(c) for c in sel] if sel is not None else None
         self.fn = compile_function(self.source, kind)
         self.columns: list[str] = []
         build(self.inner, spec)  # validate the inner config now
@@ -426,6 +473,7 @@ class GeneratedModel:
 
     def __setstate__(self, d):
         self.__dict__.update(d)
+        self.__dict__.setdefault("select", None)  # models pickled before s54
         self.fn = compile_function(self.source, self.kind)
 
     def fit(self, X, y):
@@ -433,7 +481,7 @@ class GeneratedModel:
         from .pipelines import build
         y = np.asarray(y)
         if self.kind == "make_features":
-            T = apply_features(self.fn, X)
+            T = apply_features(self.fn, X, self.select)
             self.columns = list(T.columns)
             self.model = build(self.inner, _OpsSpecView(self.spec, self.columns))
             self.model.fit(pd.concat([X, T], axis=1), y)
@@ -444,7 +492,7 @@ class GeneratedModel:
 
     def predict_proba(self, X):
         if self.kind == "make_features":
-            T = apply_features(self.fn, X)
+            T = apply_features(self.fn, X, self.select, allow_all_missing=True)
             for c in self.columns:  # a column the training rows had but these rows did not produce
                 if c not in T.columns:
                     T[c] = np.nan
@@ -467,10 +515,15 @@ def dry_run_worker(attempt_dir: Path) -> int:
         t0 = time.time()
         fn = compile_function(source, kind)
         if kind == "make_features":
-            T = apply_features(fn, X)
+            raw = fn(X.copy())
+            select, notes = select_columns(raw)
+            T = check_features(raw, X, select=select)
+            if select is not None:
+                out.update(select=[str(c) for c in select], column_rewrites=notes)
             half = len(X) // 2
             if half >= 1:  # row independence: f(all) == f(first half) ++ f(second half)
-                parts = pd.concat([apply_features(fn, X.iloc[:half]), apply_features(fn, X.iloc[half:])])
+                parts = pd.concat([apply_features(fn, X.iloc[:half], select, allow_all_missing=True),
+                                   apply_features(fn, X.iloc[half:], select, allow_all_missing=True)])
                 if list(parts.columns) != list(T.columns) or not _frame_equal(T, parts):
                     raise CodegenRejected("shape", "make_features must compute each row from that row alone: "
                                                    "its output on the sample differs from its output on the two "
@@ -535,6 +588,16 @@ def _record(run_dir: Path, rec: dict) -> None:
     err = f": {str(rec.get('error'))[:160]}" if rec.get("error") else ""
     print(f"[{time.strftime('%H:%M:%S')}] codegen {rec.get('exp_id')} attempt {rec.get('attempt')} "
           f"({rec.get('kind')}): {rec.get('stage')} {rec.get('outcome')}{err}", flush=True)
+    for note in (rec.get("normalized") or []) + (rec.get("column_rewrites") or []):
+        print(f"    rewrite: {note[:300]}", flush=True)
+
+
+def echo_code(source: str | None) -> str:
+    """The model's code as the assistant turn of a repair prompt: raw text, not json.dumps. JSON doubles every
+    backslash, and the 2.14 path scrubber (llm.chat) read `\\\\d+` in a regex as a UNC path and replaced it with
+    `<path>/d+`, so every repair of regex code showed the model a corrupted copy (s53 p03: the third repair copied
+    the corruption back). Raw source keeps single backslashes, which the scrubber leaves alone."""
+    return source or ""
 
 
 class CodeAnswer(BaseModel):
@@ -558,8 +621,14 @@ available: for dtypes write the STRING "object" (s.dtype == "object", s.astype("
 pd.api.types.is_string_dtype. str.format and the methods .query, .eval, .pipe are not available: use f-strings.
 Regular expressions: Series.str.extract / extractall need at least one capture group "(...)"; to count or test
 matches use str.count / str.contains / str.findall instead.
-Size: at most {max_lines} lines of code; never enumerate long lists of literal values, characters or keywords
-(at most 50 output columns are accepted). A reply cut off at the token limit is lost.
+Size: at most {max_lines} lines of code; never enumerate long lists of literal values, characters or keywords.
+A reply cut off at the token limit is lost.
+Columns: at most {max_cols} output columns IN TOTAL. A loop over input columns multiplies: features per column x
+number of columns must stay within {max_cols}, so loop over a few chosen columns or make one or two features
+each. Columns beyond the first {max_cols} are dropped.
+Values: you do not see the data, so a parsed value may be absent on every row (e.g. a number taken from text
+with no digits). Prefer counts and flags (0 when absent) over parsed values that are NaN when absent; a column
+missing on every row of the sample is dropped.
 Reply with only a JSON object: {{"code": "<python source>", "rationale": "<one sentence>"}}
 """
 
@@ -623,7 +692,7 @@ class Codegen:
 
     def messages(self, kind: str, brief: str, base_config: dict) -> list[dict]:
         system = SYSTEM_PROMPT.format(kind=kind, contract=CONTRACTS[kind], imports=", ".join(sorted(ALLOWED_IMPORTS)),
-                                      max_lines=MAX_CODE_LINES)
+                                      max_lines=MAX_CODE_LINES, max_cols=MAX_NEW_COLS)
         user = {"request": brief, "kind": kind, "base_config": base_config,
                 "task": {"metric": self.spec.metric, "n_classes": self.spec.n_classes,
                          "modality": self.spec.modality, "rows": self.spec.n_rows},
@@ -720,8 +789,14 @@ class Codegen:
                             "traceback": dr.get("traceback", "")}
                 else:
                     rec["dry_run"] = {k: dr[k] for k in ("columns", "nan_frac", "rows_in", "rows_out") if k in dr}
+            select = dr.get("select") if fail is None else None
+            if select is not None:  # recorded gate-4 column selection (select_columns); kept in the config
+                rec["column_rewrites"] = list(dr.get("column_rewrites") or [])
             if fail is None:
-                cfg = {**base_config, "generated": {"kind": kind, "source": source, "id": f"{exp_id}.a{n}"}}
+                gen = {"kind": kind, "source": source, "id": f"{exp_id}.a{n}"}
+                if select is not None:
+                    gen["select"] = select
+                cfg = {**base_config, "generated": gen}
                 res = run_experiment(self.run_dir, exp_id, cfg, timeout_s=self.timeout_s, mem_cap_gb=self.mem_cap_gb)
                 if res["status"] != "ok":
                     err = res.get("error") or {}
@@ -748,11 +823,12 @@ class Codegen:
             atomic_write_json(adir / "outcome.json", rec)
             if n == self.max_repairs:
                 break
-            repair = msgs + [{"role": "assistant", "content": json.dumps({"code": source})},
+            repair = msgs + [{"role": "assistant", "content": echo_code(source)},
                              {"role": "user", "content": f"Your function failed the `{fail['stage']}` gate:\n"
                                                          f"{fail['error']}\n\nTraceback (last {TRACE_LINES} lines):\n"
-                                                         f"{_trace(fail['traceback'])}\n\nReturn a corrected "
-                                                         "function as the same JSON object."}]
+                                                         f"{_trace(fail['traceback'])}\n\nReturn the corrected "
+                                                         "function as the same JSON object "
+                                                         "{\"code\": ..., \"rationale\": ...}."}]
             source, error = self._ask("flash", repair, "codegen_repair")
 
         last = attempts[-1] if attempts else {}
@@ -769,7 +845,9 @@ class Codegen:
                    "repairs": max(0, len(attempts) - 1), "accepted": accepted,
                    "final_stage": last.get("stage"), "final_outcome": last.get("outcome"),
                    "code_sha": last.get("code_sha"), "minutes": round((time.time() - t0) / 60, 3),
-                   "gate": gate}
+                   "gate": gate,
+                   "rewrites": [f"a{a['attempt']}: {note}" for a in attempts
+                                for note in (a.get("normalized") or []) + (a.get("column_rewrites") or [])]}
         atomic_write_json(done, summary)
         if not any(r.get("exp_id") == exp_id for r in read_jsonl(self.run_dir / "experiments.jsonl")):
             line = {"exp_id": exp_id, "status": res["status"], "outcome": "confirmed" if accepted else

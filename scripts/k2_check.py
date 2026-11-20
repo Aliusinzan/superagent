@@ -18,6 +18,9 @@ Definitions (computed from `<run>/codegen/attempts.jsonl`, one line per generate
     (requests still failing after the three flash repairs), and `normalized`: functions that went through the
     gates only after a recorded pre-gate rewrite (`codegen.normalize_source`, s51), so a reader can see how much
     of the crash rate the rewrites absorb (they are not crashes: the rewritten code passed every gate itself).
+    `column_rewrites` likewise counts functions whose output went through the gate-4 column selection
+    (`codegen.select_columns`, s54: all-missing columns dropped, more than 50 trimmed to the first 50); the kept
+    columns passed every output check. Each request's rewrite notes are listed in its `request_log` entry.
 
 Requests: the same three generic briefs on every set (two make_features, one augment; nothing names a task or
 dataset). The base config is the set's floor config when it is a tabular family (gbdt, mixed_gbdt, linear),
@@ -156,6 +159,7 @@ def classify(attempts: list[dict]) -> dict:
             "clean_runs": sum(1 for a in finals if a.get("stage") == "gate"),
             "accepted": sum(1 for a in finals if a.get("outcome") == "accepted"),
             "normalized": sum(1 for a in gen if a.get("normalized")),
+            "column_rewrites": sum(1 for a in gen if a.get("column_rewrites")),
             "crash_stages": stages}
 
 
@@ -192,7 +196,8 @@ def check_run(run: Path, client, *, draft_role: str, base: dict, cap: Decimal | 
         out = cg.attempt(kind, brief, base, exp_id=f"k{j:02d}", incumbent="floor")
         done.append({"exp_id": f"k{j:02d}", "kind": kind, "minutes": round((time.time() - t0) / 60, 2),
                      "attempts": out["codegen"]["attempts"], "final_stage": out["codegen"]["final_stage"],
-                     "final_outcome": out["codegen"]["final_outcome"], "accepted": out["codegen"]["accepted"]})
+                     "final_outcome": out["codegen"]["final_outcome"], "accepted": out["codegen"]["accepted"],
+                     "rewrites": out["codegen"].get("rewrites") or []})
     counts = classify(read_jsonl(run / "codegen" / "attempts.jsonl"))
     return {"request_log": done, "stop": stop, "worst_case_cny": str(worst_total.quantize(Decimal("1e-6"))), **counts}
 
@@ -254,7 +259,7 @@ def main(argv=None) -> int:
     ran = [r for r in rows if "functions" in r]
     tot = {k: sum(r[k] for r in ran) for k in ("requests", "functions", "crashes", "draft_functions",
                                                  "draft_crashes", "no_code", "unrecovered", "clean_runs", "accepted",
-                                                 "normalized")}
+                                                 "normalized", "column_rewrites")}
     crash_rate = rate(tot["crashes"], tot["functions"])
     summary = {"dry": a.dry, "draft_role": a.draft_role, "threshold": K2_THRESHOLD, "runs": rows, **tot,
                "applicable_sets": len(ran), "not_applicable_sets": sum(1 for r in rows if "not_applicable" in r),

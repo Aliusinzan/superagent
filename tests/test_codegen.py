@@ -327,6 +327,159 @@ def test_prompt_states_the_restricted_names_regex_and_size_rules(tmp_path):
         assert needle in system
 
 
+# ---------------------------------------------------------------------------- K2 s53 crash patterns (s54 fixes)
+# Shapes of the Flash drafts that crashed the live K2 rerun in s53 (runs/k2_s53), all at the shape gate: a number
+# parsed from text that holds no digits (p03 k02: `first_num` all-missing in the draft and all 3 repairs), and
+# loops over input columns returning 75 / 107 columns (p04 k01 / k02, cap 50). The fixture's string column `c`
+# holds only "a" / "b", so it has no digits, like p03's text.
+
+NO_DIGITS = r'''import numpy as np
+import pandas as pd
+
+
+def make_features(df):
+    s = df["c"].astype(str)
+    out = pd.DataFrame(index=df.index)
+    out["n_chars"] = s.str.len().astype(float)
+    nums = s.str.findall(r"-?\d+(?:\.\d+)?")
+    out["n_numbers"] = nums.map(len).astype(float)
+    out["first_num"] = nums.map(lambda v: float(v[0]) if v else np.nan)
+    out["max_num"] = nums.map(lambda v: max((float(x) for x in v), default=np.nan))
+    out["prod"] = df["x1"] * df["x2"]
+    return out.astype(float)
+'''
+MANY_COLUMNS = '''import numpy as np
+import pandas as pd
+
+
+def make_features(df):
+    out = {}
+    out["prod"] = df["x1"] * df["x2"]
+    for c in ["x1", "x2"]:
+        x = pd.to_numeric(df[c], errors="coerce")
+        for k in range(1, 41):
+            out[f"{c}__pow{k}"] = np.sign(x) * np.abs(x) ** (k / 10.0)
+    s = df["c"].astype(str)
+    out["c_len"] = s.str.len().astype(float)
+    return pd.DataFrame(out, index=df.index)
+'''
+ALL_EMPTY = r'''import numpy as np
+import pandas as pd
+
+
+def make_features(df):
+    nums = df["c"].astype(str).str.findall(r"\d+")
+    return pd.DataFrame({"first_num": nums.map(lambda v: float(v[0]) if v else np.nan)}, index=df.index)
+'''
+
+
+def test_select_columns_and_check_features_select():
+    X = pd.DataFrame({"a": [1.0, 2.0, 3.0]})
+    assert CG.select_columns(pd.DataFrame({"a": [1.0, 2.0, 3.0]})) == (None, [])          # nothing to change
+    keep, notes = CG.select_columns(pd.DataFrame({"a": [1.0, 2, 3], "e": [np.nan] * 3, "s": [None] * 3}))
+    assert keep == ["a"] and len(notes) == 1 and "missing on every row" in notes[0] and "'e'" in notes[0]
+    wide = pd.DataFrame({f"f{i}": [float(i)] * 3 for i in range(CG.MAX_NEW_COLS + 7)})
+    keep, notes = CG.select_columns(wide)
+    assert keep == [f"f{i}" for i in range(CG.MAX_NEW_COLS)] and "first 50 of 57" in notes[0]
+    assert CG.select_columns(pd.DataFrame({"e": [np.nan] * 3})) == (None, [])              # nothing would be left
+    dup = pd.DataFrame([[1.0, np.nan]] * 3, columns=["a", "a"])
+    assert CG.select_columns(dup) == (None, [])                                           # check_features rejects
+    # the gate itself is unchanged: an all-missing or >50-column output without a selection is still rejected
+    with pytest.raises(CG.CodegenRejected, match="missing on every row"):
+        CG.check_features(pd.DataFrame({"e": [np.nan] * 3}), X)
+    with pytest.raises(CG.CodegenRejected, match="1 to 50 new columns, got 57"):
+        CG.check_features(wide, X)
+    out = CG.check_features(pd.DataFrame({"a": [1.0, 2, 3], "e": [np.nan] * 3}), X, select=["a"])
+    assert list(out.columns) == ["gen_a"]
+    with pytest.raises(CG.CodegenRejected, match="selected column"):
+        CG.check_features(pd.DataFrame({"b": [1.0, 2, 3]}), X, select=["a"])
+    # allow_all_missing (predict, half samples) skips only that one test; inf is still rejected
+    assert CG.check_features(pd.DataFrame({"e": [np.nan] * 3}), X, allow_all_missing=True).shape == (3, 1)
+    with pytest.raises(CG.CodegenRejected, match="infinite"):
+        CG.check_features(pd.DataFrame({"a": [1.0, np.inf, 0]}), X, allow_all_missing=True)
+
+
+@pytest.mark.parametrize("draft,dropped,n_kept", [
+    (NO_DIGITS, ["first_num", "max_num"], 3),
+    (MANY_COLUMNS, ["x2__pow10", "c_len"], CG.MAX_NEW_COLS),
+])
+def test_s53_shape_crash_drafts_now_pass_with_a_recorded_selection(tmp_path, draft, dropped, n_kept):
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([draft])
+    out = CG.Codegen(run, llm, timeout_s=300, draft_role="flash").attempt(
+        "make_features", "row-wise features", BASE, exp_id="c12", incumbent="floor")
+    assert len(llm.calls) == 1 and out["codegen"]["attempts"] == 1 and out["codegen"]["final_stage"] == "gate"
+    assert out["result"]["status"] == "ok"
+    att = read_jsonl(run / "codegen" / "attempts.jsonl")
+    assert att[0]["stage"] == "gate" and att[0]["column_rewrites"]                       # recorded in the log
+    assert out["codegen"]["rewrites"] and out["codegen"]["rewrites"][0].startswith("a0: ")
+    gen = out["result"]["config"]["generated"]
+    assert gen["source"] == draft and len(gen["select"]) == n_kept                        # code itself unchanged
+    assert not set(dropped) & set(gen["select"])
+    assert att[0]["dry_run"]["columns"] == ["gen_" + c for c in gen["select"]]
+    # the fitted model uses exactly the kept columns and survives a pickle round trip
+    with open(run / "exps" / "c12" / "model.pkl", "rb") as f:
+        m = pickle.load(f)["model"]
+    assert m.columns == ["gen_" + c for c in gen["select"]]
+    X = pd.read_parquet(run / "sealed" / "test_X.parquet")
+    assert np.allclose(pickle.loads(pickle.dumps(m)).predict_proba(X), m.predict_proba(X))
+
+
+def test_all_missing_output_is_still_rejected(tmp_path):
+    """The selection never empties an output: a function with no informative column still fails the shape gate."""
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([ALL_EMPTY] * 4)
+    out = CG.Codegen(run, llm, timeout_s=300, draft_role="flash").attempt(
+        "make_features", "x", BASE, exp_id="c13", incumbent="floor")
+    att = read_jsonl(run / "codegen" / "attempts.jsonl")
+    assert [(a["stage"], a["outcome"]) for a in att] == [("shape", "rejected")] * 4
+    assert "missing on every row" in att[0]["error"] and "default instead of NaN" in att[0]["error"]
+    assert out["result"]["status"] == "failed:codegen" and not any(a.get("column_rewrites") for a in att)
+
+
+def test_predict_tolerates_a_batch_where_a_kept_column_is_empty(tmp_path):
+    """Missing values at predict time are the model's business (a test batch may hold no row with the value)."""
+    run = _run_dir(tmp_path)
+    from superagent.task import TaskSpec
+    spec = TaskSpec.from_json((run / "spec.json").read_text(encoding="utf-8"))
+    src = ("import pandas as pd\n\ndef make_features(df):\n"
+           "    return pd.DataFrame({'pos': df['x1'].where(df['x1'] > 0), 'prod': df['x1'] * df['x2']})\n")
+    m = CG.GeneratedModel(spec, {"kind": "make_features", "source": src}, {"family": "linear"})
+    tr = pd.read_parquet(run / "data" / "train.parquet")
+    m.fit(tr[spec.feature_cols], tr[TARGET_COL].to_numpy())
+    neg = tr[spec.feature_cols][tr["x1"] < 0].head(5)
+    assert m.predict_proba(neg).shape == (5, 2)
+    state = m.__getstate__()
+    state.pop("select")                                                  # a model pickled before s54
+    old = CG.GeneratedModel.__new__(CG.GeneratedModel)
+    old.__setstate__(state)
+    assert old.select is None and old.predict_proba(neg).shape == (5, 2)
+
+
+def test_repair_echoes_raw_code_so_the_path_scrubber_keeps_regexes(tmp_path):
+    """s53 p03: the repair echoed json.dumps(code); the 2.14 scrubber read the doubled backslashes of `\\d+` as a
+    UNC path and sent `<path>/d+`, and the third repair copied the corruption back."""
+    from superagent.hygiene import scrub_messages
+    bad = "import os\n" + NO_DIGITS
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([bad, GOOD])
+    CG.Codegen(run, llm, timeout_s=300, draft_role="flash").attempt("make_features", "x", BASE, exp_id="c14",
+                                                                     incumbent="floor")
+    repair = llm.calls[1]["messages"]
+    assert repair[-2] == {"role": "assistant", "content": bad}
+    sent = scrub_messages(repair)                                        # what llm.chat sends
+    assert sent[-2]["content"] == bad and r'r"-?\d+(?:\.\d+)?"' in sent[-2]["content"]
+    assert "<path>" not in sent[-2]["content"]
+    assert "<path>" in scrub_messages([{"role": "assistant", "content": json.dumps({"code": bad})}])[0]["content"]
+
+
+def test_prompt_states_the_column_budget_and_absent_value_rules(tmp_path):
+    system = CG.Codegen(_run_dir(tmp_path), ScriptedLLM([])).messages("make_features", "x", BASE)[0]["content"]
+    for needle in ("at most 50 output columns IN TOTAL", "loop over input columns multiplies",
+                   "absent on every row", "counts and flags"):
+        assert needle in system
+
+
 def test_augment_runs_through_cv(tmp_path):
     run = _run_dir(tmp_path)
     out = CG.Codegen(run, ScriptedLLM([AUGMENT]), timeout_s=300).attempt(

@@ -515,7 +515,7 @@ class LoaderSynth:
             atomic_write_json(adir / "outcome.json", rec)
             if n == self.max_repairs:
                 break
-            repair = msgs + [{"role": "assistant", "content": json.dumps({"code": source})},
+            repair = msgs + [{"role": "assistant", "content": CG.echo_code(source)},  # raw, see CG.echo_code
                              {"role": "user", "content": f"Your loader failed the `{fail['stage']}` check:\n"
                                                          f"{fail['error']}\n\nTraceback (last {CG.TRACE_LINES} "
                                                          f"lines):\n{CG._trace(fail['traceback'])}\n\nReturn a "
