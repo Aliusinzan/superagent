@@ -1248,3 +1248,4 @@ Original format line:, then what was done, the outcome, and any decisions made.
 - **Offline replay (no LLM; a repair request raises; `scripts/k2_replay_s53.py`, record `runs/k2_s54_replay/replay.json`):** all 16 s53 drafts (a0) on fresh copies of p02-p04, p06-p08 -> **16/16 reach gate 6 with zero repairs (0 crashes)**; gate outcomes match s53 (accepted p02 x3, p07 x2; rest not_better). Rewrites fired on 3: p03 k02 (dropped first_num, max_num), p04 k01 (75 -> 50), p04 k02 (7 all-missing dropped, 100 -> 50).
 - **Full offline suite (one clean run, 23:43-00:15): 545 passed, 1 skipped (32:11), pytest exit status 0** (read directly from `$?`, no trailing echo). = s51's 537 + 1 skip plus the 8 new tests.
 - No paid/API/LLM call this session. No live K2 rerun (awaits the user's go).
+- Committed 648bdd1, pushed HEAD -> main on origin and gpu2 (fast-forward 576fcbb..648bdd1). Session 54 ends at this module boundary; live K2 rerun awaits the user's go.
