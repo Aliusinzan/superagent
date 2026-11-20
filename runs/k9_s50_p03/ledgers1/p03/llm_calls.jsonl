@@ -1,0 +1,1 @@
+{"call_id": "cd38ce8491ef48418273c87b23546f39", "ts": 1795176228.0450683, "attempt": "k9_1", "status": "pending", "role": "pro", "model": "DeepSeek-V4-Pro", "purpose": "rubric", "prompt_tokens_est": 3862, "max_tokens": 1500, "reserved_cny": "0.037629000", "cache_key": "aa5694ffad97f97ea784635940ab6edcd6973beb3ba25b0ae5e9081b138f6e77"}

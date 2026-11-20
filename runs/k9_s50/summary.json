@@ -1,0 +1,139 @@
+{
+ "dry": false,
+ "runs": [
+  {
+   "run": 1,
+   "from_run": "C:\\superagent\\runs\\gate2a_s44b\\headlines",
+   "modality": "text",
+   "text_cols": 2,
+   "minutes": 92.01,
+   "skipped": null,
+   "stop": null,
+   "error": null,
+   "labelled_items": 9241,
+   "projection": {
+    "rest_items": 8941,
+    "rest_cny": "1.403141",
+    "test_rows": 3232,
+    "test_hold_cny": "1.191186",
+    "allowed_cny": "7.176214",
+    "rest_minutes": 108.45,
+    "minutes_left": 115.92
+   },
+   "experiments": [
+    {
+     "exp_id": "r01",
+     "status": "ok",
+     "minutes": 0.337,
+     "cv": 0.51335,
+     "se": 0.00531
+    },
+    {
+     "exp_id": "r02",
+     "status": "ok",
+     "minutes": 0.011,
+     "cv": 0.68398,
+     "se": 0.0066
+    }
+   ],
+   "hypothesis": "confirmed",
+   "observed_gain": 0.00228,
+   "k9_gain": true,
+   "attributes": [
+    "emotional_intensity",
+    "specificity",
+    "curiosity_gap",
+    "informality",
+    "stance_strength",
+    "narrative_personality"
+   ],
+   "cny_official": "1.635019000"
+  },
+  {
+   "run": 2,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p08",
+   "modality": "text",
+   "text_cols": 1,
+   "minutes": 73.49,
+   "skipped": null,
+   "stop": null,
+   "error": null,
+   "labelled_items": 8728,
+   "projection": {
+    "rest_items": 8428,
+    "rest_cny": "1.374551",
+    "test_rows": 1179,
+    "test_hold_cny": "0.337952",
+    "allowed_cny": "7.174613",
+    "rest_minutes": 67.74,
+    "minutes_left": 117.19
+   },
+   "experiments": [
+    {
+     "exp_id": "r01",
+     "status": "ok",
+     "minutes": 0.049,
+     "cv": 0.66442,
+     "se": 0.00488
+    },
+    {
+     "exp_id": "r02",
+     "status": "ok",
+     "minutes": 0.015,
+     "cv": 0.87633,
+     "se": 0.00536
+    }
+   ],
+   "hypothesis": "confirmed",
+   "observed_gain": 0.00914,
+   "k9_gain": true,
+   "attributes": [
+    "sentiment_intensity",
+    "specificity",
+    "argument_structure",
+    "topic_focus",
+    "register_formality",
+    "personal_narrative"
+   ],
+   "cny_official": "1.469289500"
+  },
+  {
+   "run": 3,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p03",
+   "modality": "text",
+   "text_cols": 1,
+   "minutes": 2.6,
+   "skipped": null,
+   "stop": "cost projection above the caller's spend limit",
+   "error": null,
+   "labelled_items": 17948,
+   "projection": {
+    "rest_items": 17648,
+    "rest_cny": "2.084758",
+    "test_rows": 2000,
+    "test_hold_cny": "0.534500",
+    "allowed_cny": "7.181735",
+    "rest_minutes": 139.36,
+    "minutes_left": 117.4,
+    "cost_limit_cny": "1.6056914999999996"
+   },
+   "experiments": null,
+   "hypothesis": null,
+   "observed_gain": null,
+   "k9_gain": false,
+   "attributes": [
+    "emotional_intensity",
+    "self_focus",
+    "specificity",
+    "temporal_orientation",
+    "interpersonal_orientation",
+    "certainty"
+   ],
+   "cny_official": "0.045663000"
+  }
+ ],
+ "k9_gains": 2,
+ "max_cny": 4.76,
+ "cny_official_total": 3.149971,
+ "k9_note": "K9 passes when Task A and two text practice sets each show a confirmed gain"
+}

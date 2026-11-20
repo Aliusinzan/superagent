@@ -1,0 +1,364 @@
+{
+ "dry": false,
+ "draft_role": "flash",
+ "threshold": 0.15,
+ "runs": [
+  {
+   "run": 1,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p01",
+   "modality": "image",
+   "base": null,
+   "not_applicable": "image-only input: codegen functions read table columns, not image files"
+  },
+  {
+   "run": 2,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p02",
+   "modality": "mixed",
+   "base": {
+    "family": "mixed_gbdt",
+    "name": "floor_mixed_gbdt"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 1.8,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 2.03,
+     "attempts": 1,
+     "final_stage": "llm",
+     "final_outcome": "no_code",
+     "accepted": false
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 2.29,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.216240",
+   "requests": 3,
+   "functions": 2,
+   "crashes": 0,
+   "draft_functions": 2,
+   "draft_crashes": 0,
+   "no_code": 1,
+   "unrecovered": 1,
+   "clean_runs": 2,
+   "accepted": 2,
+   "crash_stages": {},
+   "minutes": 6.11,
+   "cny_official": "0.036126000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 3,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p03",
+   "modality": "text",
+   "base": {
+    "family": "gbdt",
+    "name": "k2_gbdt_base"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.67,
+     "attempts": 2,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.93,
+     "attempts": 2,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.140536",
+   "requests": 2,
+   "functions": 4,
+   "crashes": 2,
+   "draft_functions": 2,
+   "draft_crashes": 2,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 2,
+   "accepted": 0,
+   "crash_stages": {
+    "ast": 1,
+    "dry_run": 1
+   },
+   "minutes": 1.6,
+   "cny_official": "0.018600000",
+   "crash_rate": 0.5
+  },
+  {
+   "run": 4,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p04",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.38,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.81,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 0.39,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.229992",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 0,
+   "crash_stages": {},
+   "minutes": 1.57,
+   "cny_official": "0.016001000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 5,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p05",
+   "modality": "image",
+   "base": null,
+   "not_applicable": "image-only input: codegen functions read table columns, not image files"
+  },
+  {
+   "run": 6,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p06",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.64,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.67,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 0.42,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.228480",
+   "requests": 3,
+   "functions": 3,
+   "crashes": 0,
+   "draft_functions": 3,
+   "draft_crashes": 0,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 0,
+   "crash_stages": {},
+   "minutes": 1.73,
+   "cny_official": "0.018391000",
+   "crash_rate": 0.0
+  },
+  {
+   "run": 7,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p07",
+   "modality": "tabular",
+   "base": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 1.39,
+     "attempts": 2,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.88,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "accepted",
+     "accepted": true
+    },
+    {
+     "exp_id": "k03",
+     "kind": "augment",
+     "minutes": 1.04,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.285984",
+   "requests": 3,
+   "functions": 4,
+   "crashes": 1,
+   "draft_functions": 3,
+   "draft_crashes": 1,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 3,
+   "accepted": 2,
+   "crash_stages": {
+    "ast": 1
+   },
+   "minutes": 3.32,
+   "cny_official": "0.035286000",
+   "crash_rate": 0.25
+  },
+  {
+   "run": 8,
+   "from_run": "C:\\superagent\\runs\\src_s46_practice\\p08",
+   "modality": "text",
+   "base": {
+    "family": "gbdt",
+    "name": "k2_gbdt_base"
+   },
+   "request_log": [
+    {
+     "exp_id": "k01",
+     "kind": "make_features",
+     "minutes": 0.71,
+     "attempts": 2,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    },
+    {
+     "exp_id": "k02",
+     "kind": "make_features",
+     "minutes": 0.88,
+     "attempts": 1,
+     "final_stage": "gate",
+     "final_outcome": "not_better",
+     "accepted": false
+    }
+   ],
+   "stop": null,
+   "worst_case_cny": "0.140520",
+   "requests": 2,
+   "functions": 3,
+   "crashes": 1,
+   "draft_functions": 2,
+   "draft_crashes": 1,
+   "no_code": 0,
+   "unrecovered": 0,
+   "clean_runs": 2,
+   "accepted": 0,
+   "crash_stages": {
+    "ast": 1
+   },
+   "minutes": 1.59,
+   "cny_official": "0.012989000",
+   "crash_rate": 0.3333
+  }
+ ],
+ "requests": 16,
+ "functions": 19,
+ "crashes": 4,
+ "draft_functions": 15,
+ "draft_crashes": 4,
+ "no_code": 1,
+ "unrecovered": 1,
+ "clean_runs": 15,
+ "accepted": 4,
+ "applicable_sets": 6,
+ "not_applicable_sets": 2,
+ "crash_rate": 0.2105,
+ "draft_crash_rate": 0.2667,
+ "unrecovered_rate": 0.0625,
+ "stopped": null,
+ "projected_worst_case_cny": "1.241752",
+ "cny_official_total": "0.137393000",
+ "k2_pass": false
+}

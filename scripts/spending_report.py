@@ -33,8 +33,13 @@ from superagent.ledger import Price, dec, load_prices, q9  # noqa: E402
 CST = timezone(timedelta(hours=8))
 ZERO = Decimal("0")
 OPEN_ITEMS = [  # edit when a paid item runs or is approved
-    "K9 rubric check (4.5), K2 codegen count (Gate 3), final-run evidence on the released and "
-    "unseen tasks: deferred until the user gives a go-ahead. Their ledgers appear here once run.",
+    "Done s50 (2026-11-20, user cap CNY 8 official for both): K2 codegen count (`runs/k2_s50`, CNY 0.1374) and "
+    "K9 rubric check (`runs/k9_s50`, CNY 3.1500; p03 stopped after its pilot by the check's CNY 4.76 cap).",
+    "Not counted: `runs/k9_s50_p03` (s50 p03 rerun, 20:03): the process died before its first call settled; "
+    "one unsettled `pro` reservation of CNY 0.0376 with no reported usage (TA rule: no usage, not counted). "
+    "No extra spend approved for it.",
+    "Still deferred until the user gives a go-ahead: Gate 2 runs, K4, final-run evidence on the released and "
+    "unseen tasks. Their ledgers appear here once run.",
 ]
 
 
