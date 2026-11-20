@@ -1,0 +1,302 @@
+{
+ "from_run": "C:\\superagent\\runs\\gate2a_s44b\\coupon",
+ "dry": false,
+ "runs": [
+  {
+   "run": 1,
+   "minutes": 3.45,
+   "error": null,
+   "skipped": null,
+   "fallback": null,
+   "proposed": [
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "match_lookup",
+    "cross",
+    "cross",
+    "cross"
+   ],
+   "k7_lookup_proposed": true,
+   "rounds": [
+    {
+     "bundle": {
+      "exp_id": "s01",
+      "status": "ok",
+      "minutes": 0.092,
+      "cv": 0.75723,
+      "se": 0.00502,
+      "vs_floor": {
+       "mean_diff": 0.00208,
+       "lower": 0.00026,
+       "accept": true
+      }
+     },
+     "kept": {
+      "exp_id": "s02",
+      "status": "ok",
+      "minutes": 0.071,
+      "cv": 0.7603,
+      "se": 0.00586,
+      "vs_floor": {
+       "mean_diff": 0.00515,
+       "lower": 0.00278,
+       "accept": true
+      }
+     },
+     "best": "s02",
+     "hypothesis": {
+      "id": "sh01",
+      "status": "confirmed",
+      "observed_gain": 0.00515
+     }
+    },
+    {
+     "bundle": {
+      "exp_id": "s03",
+      "status": "ok",
+      "minutes": 0.1,
+      "cv": 0.75405,
+      "se": 0.00434,
+      "vs_floor": {
+       "mean_diff": -0.0011,
+       "lower": -0.00211,
+       "accept": false
+      }
+     },
+     "kept": {
+      "exp_id": "s04",
+      "status": "ok",
+      "minutes": 0.077,
+      "cv": 0.75515,
+      "se": 0.005,
+      "vs_floor": {
+       "mean_diff": -0.0,
+       "lower": -0.00206,
+       "accept": false
+      }
+     },
+     "best": "s04",
+     "hypothesis": {
+      "id": "sh02",
+      "status": "refuted",
+      "observed_gain": -0.00515
+     }
+    }
+   ],
+   "incumbent": "s02",
+   "cny_official": "0.060106500"
+  },
+  {
+   "run": 2,
+   "minutes": 3.88,
+   "error": null,
+   "skipped": null,
+   "fallback": null,
+   "proposed": [
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "match_lookup",
+    "cross",
+    "cross",
+    "cross"
+   ],
+   "k7_lookup_proposed": true,
+   "rounds": [
+    {
+     "bundle": {
+      "exp_id": "s01",
+      "status": "ok",
+      "minutes": 0.094,
+      "cv": 0.76084,
+      "se": 0.0062,
+      "vs_floor": {
+       "mean_diff": 0.00569,
+       "lower": 0.00311,
+       "accept": true
+      }
+     },
+     "kept": {
+      "exp_id": "s02",
+      "status": "ok",
+      "minutes": 0.074,
+      "cv": 0.75811,
+      "se": 0.00538,
+      "vs_floor": {
+       "mean_diff": 0.00296,
+       "lower": 0.00076,
+       "accept": true
+      }
+     },
+     "best": "s01",
+     "hypothesis": {
+      "id": "sh01",
+      "status": "confirmed",
+      "observed_gain": 0.00569
+     }
+    },
+    {
+     "bundle": {
+      "exp_id": "s03",
+      "status": "ok",
+      "minutes": 0.098,
+      "cv": 0.75887,
+      "se": 0.00469,
+      "vs_floor": {
+       "mean_diff": 0.00372,
+       "lower": 0.00115,
+       "accept": true
+      }
+     },
+     "kept": {
+      "exp_id": "s04",
+      "status": "ok",
+      "minutes": 0.091,
+      "cv": 0.7615,
+      "se": 0.00477,
+      "vs_floor": {
+       "mean_diff": 0.00635,
+       "lower": 0.00467,
+       "accept": true
+      }
+     },
+     "best": "s04",
+     "hypothesis": {
+      "id": "sh02",
+      "status": "inconclusive",
+      "observed_gain": 0.00066
+     }
+    }
+   ],
+   "incumbent": "s01",
+   "cny_official": "0.059899500"
+  },
+  {
+   "run": 3,
+   "minutes": 3.58,
+   "error": null,
+   "skipped": null,
+   "fallback": null,
+   "proposed": [
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "ordinal_map",
+    "match_lookup",
+    "cross",
+    "cross",
+    "cross"
+   ],
+   "k7_lookup_proposed": true,
+   "rounds": [
+    {
+     "bundle": {
+      "exp_id": "s01",
+      "status": "ok",
+      "minutes": 0.087,
+      "cv": 0.76117,
+      "se": 0.00486,
+      "vs_floor": {
+       "mean_diff": 0.00602,
+       "lower": 0.0039,
+       "accept": true
+      }
+     },
+     "kept": {
+      "exp_id": "s02",
+      "status": "ok",
+      "minutes": 0.074,
+      "cv": 0.76205,
+      "se": 0.0049,
+      "vs_floor": {
+       "mean_diff": 0.0069,
+       "lower": 0.00429,
+       "accept": true
+      }
+     },
+     "best": "s02",
+     "hypothesis": {
+      "id": "sh01",
+      "status": "confirmed",
+      "observed_gain": 0.0069
+     }
+    },
+    {
+     "bundle": {
+      "exp_id": "s03",
+      "status": "ok",
+      "minutes": 0.101,
+      "cv": 0.75986,
+      "se": 0.00528,
+      "vs_floor": {
+       "mean_diff": 0.00471,
+       "lower": 0.00196,
+       "accept": true
+      }
+     },
+     "kept": {
+      "exp_id": "s04",
+      "status": "ok",
+      "minutes": 0.096,
+      "cv": 0.75767,
+      "se": 0.0057,
+      "vs_floor": {
+       "mean_diff": 0.00252,
+       "lower": -0.00049,
+       "accept": false
+      }
+     },
+     "best": "s03",
+     "hypothesis": {
+      "id": "sh02",
+      "status": "refuted",
+      "observed_gain": -0.00219
+     }
+    }
+   ],
+   "incumbent": "s02",
+   "cny_official": "0.061051500"
+  }
+ ],
+ "k7_hits": 3,
+ "k7_pass": true,
+ "candidates": [
+  {
+   "key": "coupon",
+   "value_to_columns": {
+    "Coffee House": [
+     "CoffeeHouse"
+    ],
+    "Restaurant(<20)": [
+     "RestaurantLessThan20",
+     "Restaurant20To50"
+    ],
+    "Carry out & Take away": [
+     "CarryAway"
+    ],
+    "Bar": [
+     "Bar"
+    ],
+    "Restaurant(20-50)": [
+     "RestaurantLessThan20",
+     "Restaurant20To50"
+    ]
+   }
+  }
+ ]
+}
