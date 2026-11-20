@@ -229,27 +229,64 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb)
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
-                    if "analyst" not in out:  # once per run (planner/analyst.json); a resume reads the record
+                    outage, schema_now = None, False
+                    if "schema" not in out and (cfg.get("planner") or {}).get("schema", True):
+                        # once per run (schema/schema.json): feature ops from names, README and values (2.8)
+                        from .schema import run_schema
                         try:
-                            an = open_hypotheses(pl)
-                            out["analyst"] = {"queued": len(an.get("queued", [])), "error": an.get("error"),
-                                              "refused": bool(an.get("refused"))}
-                        except Exception as e:  # noqa: BLE001 - the planner starts without opening hypotheses
-                            out["analyst"] = {"queued": 0, "error": f"{type(e).__name__}: {str(e)[:300]}",
-                                              "refused": False}
-                        _log(f"search: analyst queued {out['analyst']['queued']} opening hypotheses"
-                             + (f" ({out['analyst']['error'][:120]})" if out["analyst"]["error"] else ""))
-                        if out["analyst"]["refused"]:  # same as a planner refusal: no planner call, ladder
-                            out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the analyst call",
-                                              "incumbent": out["incumbent"], "llm_error": out["analyst"]["error"],
+                            sc = run_schema(pl)
+                            if sc.get("transient") and not sc.get("rounds"):
+                                # an outage: no record written; the ladder runs meanwhile, the stage is retried
+                                outage = {"llm_error": f"schema: {sc.get('error')}", "llm_transient": True}
+                                raise _Outage
+                            out["schema"] = {"rounds": len(sc.get("rounds") or []), "skipped": sc.get("skipped"),
+                                             "fallback": (sc.get("fallback") or {}).get("reason"),
+                                             "error": sc.get("error"), "refused": bool(sc.get("refused")),
+                                             "incumbent": sc.get("incumbent", pl.incumbent)}
+                        except _Outage:
+                            pass
+                        except Exception as e:  # noqa: BLE001 - the planner starts without the schema stage
+                            out["schema"] = {"rounds": 0, "error": f"{type(e).__name__}: {str(e)[:300]}",
+                                             "refused": False, "incumbent": pl.incumbent}
+                        schema_now = outage is None
+                    if schema_now:
+                        out["incumbent"] = pl.incumbent
+                        _log(f"search: schema stage {out['schema']['rounds']} round(s), incumbent {pl.incumbent}"
+                             + (f" ({out['schema'].get('skipped') or out['schema']['error'] or ''})"[:140]
+                                if out["schema"].get("skipped") or out["schema"]["error"] else ""))
+                        if out["schema"]["refused"]:  # same as a planner refusal: no further LLM call, ladder
+                            out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the schema call",
+                                              "incumbent": out["incumbent"], "llm_error": out["schema"]["error"],
                                               "llm_transient": False}
                             out["llm"]["refused"] = True
                             _log("search: LLM refused; default ladder continues")
                             use_ladder = True
                             break
-                    s = pl.run()
-                    out["planner"] = brief(s)
-                    out["incumbent"] = s["incumbent"]
+                    if outage is None:
+                        if "analyst" not in out:  # once per run (planner/analyst.json); a resume reads the record
+                            try:
+                                an = open_hypotheses(pl)
+                                out["analyst"] = {"queued": len(an.get("queued", [])), "error": an.get("error"),
+                                                  "refused": bool(an.get("refused"))}
+                            except Exception as e:  # noqa: BLE001 - the planner starts without opening hypotheses
+                                out["analyst"] = {"queued": 0, "error": f"{type(e).__name__}: {str(e)[:300]}",
+                                                  "refused": False}
+                            _log(f"search: analyst queued {out['analyst']['queued']} opening hypotheses"
+                                 + (f" ({out['analyst']['error'][:120]})" if out["analyst"]["error"] else ""))
+                            if out["analyst"]["refused"]:  # same as a planner refusal: no planner call, ladder
+                                out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the analyst call",
+                                                  "incumbent": out["incumbent"], "llm_error": out["analyst"]["error"],
+                                                  "llm_transient": False}
+                                out["llm"]["refused"] = True
+                                _log("search: LLM refused; default ladder continues")
+                                use_ladder = True
+                                break
+                    if outage is not None:
+                        s = outage
+                    else:
+                        s = pl.run()
+                        out["planner"] = brief(s)
+                        out["incumbent"] = s["incumbent"]
                 except Exception as e:  # noqa: BLE001
                     out["planner"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
                     _log(f"search: planner failed ({out['planner']['error'][:120]}); default ladder continues")
@@ -277,6 +314,10 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     if use_ladder:
         ladder()
     return out
+
+
+class _Outage(Exception):
+    """Internal: the schema call hit an LLM outage (handled like a planner outage in search)."""
 
 
 LEAK_MI = 0.95  # normalized mutual information above which a column is taken to determine the label

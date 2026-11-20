@@ -182,7 +182,7 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 
 ### Track C — Tier 2B (target Nov 22–26)
 
-- [ ] **S15. 2.8 `schema.py` (S7) + 2.14 prompt hygiene tests** **[API]**. Accept: K7 (coupon-to-venue lookup proposed in ≥ 2 of 3 runs); a grep of prompt templates and outgoing messages finds no task or dataset names.
+- [ ] **S15. [offline done s45: `superagent/schema.py`, 2.14 hygiene since s37; K7 paid check pending: `scripts/k7_check.py`] 2.8 `schema.py` (S7) + 2.14 prompt hygiene tests** **[API]**. Accept: K7 (coupon-to-venue lookup proposed in ≥ 2 of 3 runs); a grep of prompt templates and outgoing messages finds no task or dataset names.
 - [ ] **S16. 2.3 LLM task-parser cross-check** **[API]**; **2.5 neural runners** (TA allowed pretrained encoders, 2026-11-17). Gate 2 (spec section 6) → tag `v0.2`.
 
 ### Track D — Tier 3 hardening (3.1 offline from Nov 18; rest Nov 27–29)

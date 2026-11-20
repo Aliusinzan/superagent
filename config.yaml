@@ -42,6 +42,7 @@ planner:
   diagnostics: true          # false = mode 4.2 (profile + leaderboard only); CLI --no-diagnostics
   codegen: true              # 3.2 escape hatch as a restricted planner action (3.1 passed); K2 decides promotion
   codegen_max: 3             # codegen rounds per run while restricted
+  schema: true               # 2.8 schema engineer before the analyst (superagent/schema.py)
 
 whitelist:                   # mode 4.3 (--strategy whitelist; superagent/whitelist.py)
   rounds: 30                 # one flash proposal per round
