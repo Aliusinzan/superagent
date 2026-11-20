@@ -328,6 +328,46 @@ class Ledger:
             })
         return cost
 
+    # ---- standing holds (4.5: test-row annotation reserved before the search goes on) --------
+    def hold(self, amount: Decimal, *, purpose: str) -> str:
+        """Reserve `amount` CNY against both caps until `release`, across processes: the hold is a `pending`
+        line with no request behind it (role "hold"), so every later Ledger counts it (`_sum_file`) and the
+        governor sees less budget. Raises BudgetExceeded if it does not fit. Returns its call id."""
+        amount = q9(dec(amount))
+        with self._lock:
+            held = sum((r.reserved for r in self._open.values()), ZERO)
+            if self._task + held + amount > self.caps.task:
+                raise BudgetExceeded(f"task cap: hold {amount} does not fit under {self.caps.task} CNY")
+            if self._att + held + amount > self.caps.attempt:
+                raise BudgetExceeded(f"attempt cap: hold {amount} does not fit under {self.caps.attempt} CNY")
+            r = Reservation(uuid.uuid4().hex, "hold", amount)
+            self._open[r.call_id] = r
+            append_jsonl(self.path, {"call_id": r.call_id, "ts": time.time(), "attempt": self.attempt,
+                                     "status": "pending", "role": "hold", "model": "hold", "purpose": purpose,
+                                     "reserved_cny": fmt(amount)})
+        return r.call_id
+
+    def release(self, call_id: str) -> bool:
+        """End a hold (this process's or one an earlier process wrote): a `released` line at cost 0. False when
+        there is no open hold with that id."""
+        with self._lock:
+            rows = read_jsonl(self.path)
+            line = next((r for r in rows if r.get("call_id") == call_id and r.get("status") == "pending"
+                         and r.get("role") == "hold"), None)
+            if line is None or any(r.get("call_id") == call_id and r.get("status") != "pending" for r in rows):
+                self._open.pop(call_id, None)
+                return False
+            if self._open.pop(call_id, None) is None:  # counted in _task by _sum_file when this Ledger was built
+                amt = dec(line["reserved_cny"])
+                self._task -= amt
+                if line.get("attempt") == self.attempt:
+                    self._att -= amt
+            append_jsonl(self.path, {"call_id": call_id, "ts": time.time(), "attempt": line.get("attempt"),
+                                     "status": "released", "role": "hold", "model": "hold",
+                                     "purpose": line.get("purpose"), "cost_cny": fmt(ZERO),
+                                     "cum_task_cny": fmt(self._task), "cum_attempt_cny": fmt(self._att)})
+        return True
+
     # ---- experiments --------------------------------------------------------------------
     def experiment(self, record: dict) -> None:
         """Append one experiment record to `<run_dir>/experiments.jsonl`."""

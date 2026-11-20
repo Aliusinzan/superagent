@@ -44,6 +44,11 @@ planner:
   codegen_max: 3             # codegen rounds per run while restricted
   schema: true               # 2.8 schema engineer before the analyst (superagent/schema.py)
 
+rubric:                      # 4.5 rubric annotation of text rows (superagent/rubric.py; TA Q4 allowed 2026-11-20)
+  enabled: false             # off until K9 (gain on Task A + two text practice sets) passes; hybrid+ only
+  time_share: 0.25           # share of the planner's minutes left the stage may use
+  cost_share: 0.4            # share of the task budget left that labelled + test annotation may use
+
 whitelist:                   # mode 4.3 (--strategy whitelist; superagent/whitelist.py)
   rounds: 30                 # one flash proposal per round
   max_rejections: 10         # non-confirmed rounds in a row before the search stops

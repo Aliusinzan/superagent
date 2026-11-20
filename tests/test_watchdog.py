@@ -218,6 +218,7 @@ def test_schedule_install_and_uninstall(tmp_path):
 WRAPPER = r'''
 import sys
 from pathlib import Path
+sys.path.insert(0, __REPO__)  # this test's code tree, not the venv's editable install (another checkout)
 import superagent.cli as cli
 import superagent.menu as M
 ROOT = Path(sys.argv.pop(1))
@@ -246,14 +247,19 @@ def _wait(cond, timeout, what):
 def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monkeypatch):
     stub = Stub()
     opening = (200, json.dumps({"hypotheses": []}), {"prompt_tokens": 100, "completion_tokens": 10})  # analyst
-    stub.script = [opening, _reply(config=SLOW, gain=0.3), _reply("stop")]
+    parse = (200, json.dumps({"metric": "accuracy", "target": "label", "column_names": None}),
+             {"prompt_tokens": 100, "completion_tokens": 10})                                   # 2.3 parse check
+    schema = (200, json.dumps({"names_meaningful": True, "ops": []}),
+              {"prompt_tokens": 100, "completion_tokens": 10})                                  # 2.8: no ops
+    stub.script = [parse, schema, opening, _reply(config=SLOW, gain=0.3), _reply("stop")]
     stub.default = _reply("stop")
     try:
         root = tmp_path / "root"
         root.mkdir()
         (root / "prices.yaml").write_text(PRICES, encoding="utf-8")
         wrapper = tmp_path / "wrap.py"
-        wrapper.write_text(WRAPPER, encoding="utf-8")
+        wrapper.write_text(WRAPPER.replace("__REPO__", repr(str(Path(__file__).resolve().parents[1]))),
+                           encoding="utf-8")
         monkeypatch.setenv("SA_LLM_BASE_URL", stub.url)
         monkeypatch.setenv("SA_LLM_API_KEY", "k")
         monkeypatch.setenv("SA_LEDGER_ROOT", str(tmp_path / "ledgers"))
@@ -274,7 +280,7 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
             p.kill()
         proc.wait(timeout=30)
         requests_before = len(stub.requests)
-        assert requests_before == 3                       # analyst + round 1 (two slots)
+        assert requests_before == 5                       # parse check + schema + analyst + round 1 (two slots)
 
         st = json.loads((run / "state.json").read_text(encoding="utf-8"))
         assert st["stages"]["search"]["status"] == "running"
@@ -298,9 +304,9 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         assert [e["exp_id"] for e in read_jsonl(run / "experiments.jsonl")] == ["p01"]
         led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
         ids = [(r["call_id"], r["status"]) for r in led]
-        assert len(ids) == len(set(ids)) and sum(r["status"] == "ok" for r in led) == 6  # analyst, 2 x 2 planner, report
+        assert len(ids) == len(set(ids)) and sum(r["status"] == "ok" for r in led) == 8  # parse, schema, analyst, 2 x 2 planner, report
         problems, info = cli.verify_report(run)
-        assert problems == [] and info["ledger"]["lines"] == 12 and info["ledger"]["orphaned_pending"] == 0
+        assert problems == [] and info["ledger"]["lines"] == 16 and info["ledger"]["orphaned_pending"] == 0
         assert "restart 1/3" in (run / "watchdog.log").read_text(encoding="utf-8")
     finally:
         stub.close()

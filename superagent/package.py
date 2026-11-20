@@ -5,6 +5,7 @@ package(run_dir, exp_id) writes run/final/:
     solution/predict.py        standalone entry point (no LLM, no network)
     solution/model/model.pkl   fitted model + preprocessing + decision rule (from exps/<id>/model.pkl)
     solution/model/encoders/   weights of every frozen encoder the model uses (encoders.py): predicts offline
+    solution/model/rubric_scores.parquet  test rows' rubric scores (4.5), only for a model with the rubric op
     solution/meta.json         target, classes, feature columns, ID column
     solution/superagent/       vendored copy of the agent's Python code needed to unpickle and predict
     run_report.md              generated from spec, folds, result.json and the experiment log
@@ -71,6 +72,21 @@ def _ship_encoders(model_dir: Path) -> list[str]:
     return ids
 
 
+def _ship_rubric(run_dir: Path, exp_id: str, model_dir: Path) -> bool:
+    """4.5: a model that reads rubric scores ships the test rows' scores (annotated after the lock by
+    rubric.prepare_test) as model/rubric_scores.parquet. Missing scores -> PackageError (the floor ships)."""
+    from .rubric import SUBDIR, TEST_SCORES, rubric_op_of
+    dst = model_dir / "rubric_scores.parquet"
+    dst.unlink(missing_ok=True)
+    if rubric_op_of(run_dir, exp_id) is None:
+        return False
+    src = Path(run_dir) / SUBDIR / TEST_SCORES
+    if not src.exists():
+        raise PackageError(f"{exp_id} uses rubric scores but the test rows were not scored ({src.name} missing)")
+    shutil.copy2(src, dst)
+    return True
+
+
 def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     run_dir = Path(run_dir)
     exp = run_dir / "exps" / exp_id
@@ -83,6 +99,7 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     (sol / "model").mkdir(parents=True, exist_ok=True)
     shutil.copy2(exp / "model.pkl", sol / "model" / "model.pkl")
     _ship_encoders(sol / "model")
+    _ship_rubric(run_dir, exp_id, sol / "model")
     meta = {"target": spec["target"], "classes": spec["classes"], "feature_cols": spec["feature_cols"],
             "id_col": spec["id_col"], "metric": spec["metric"], "exp_id": exp_id}
     if spec.get("multilabel"):  # 4.6: label sets are written back in the task's own format

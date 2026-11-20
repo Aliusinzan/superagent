@@ -37,6 +37,7 @@ class Stub:
         self.requests: list[dict] = []
         self.script: list[tuple] = []
         self.default = (200, '{"ok": true}', {"prompt_tokens": 100, "completion_tokens": 20})
+        self.responder = None
         stub = self
 
         class H(BaseHTTPRequestHandler):
@@ -56,7 +57,12 @@ class Stub:
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stub.requests.append(body)
-                status, content, usage = stub.script.pop(0) if stub.script else stub.default
+                if stub.script:
+                    status, content, usage = stub.script.pop(0)
+                elif stub.responder is not None:  # computed reply from the request (rubric annotation tests)
+                    status, content, usage = stub.responder(body)
+                else:
+                    status, content, usage = stub.default
                 if status != 200:
                     out = {"error": {"message": f"stub {status}", "type": "x", "code": status}}
                 else:

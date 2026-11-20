@@ -11,6 +11,13 @@ Ops (schemas in menu.py; the planner / schema engineer proposes them, nothing he
     match_lookup(key, table, order)  for each row, the value of the column that `table` assigns to the row's
                                      `key` value (e.g. an offer type -> the matching "how often" column);
                                      categorical, plus its position in `order` when given
+    rubric(file, cols, attrs)        numeric: the LLM rubric scores (module 4.5, rubric.py) of the row's text,
+                                     looked up by a hash of its text columns in a scores file written before
+                                     the experiment ran. Label-free, so the whole table can be read in any
+                                     fold. Rows the table lacks (test rows during the search) are missing;
+                                     after the model lock the packaged predictor adds the test rows' scores
+                                     from `solution/model/rubric_scores.parquet` (`set_rubric_scores`).
+                                     Not on the planner's menu: only the rubric stage writes it.
 
 `FeaturedModel` wraps any tabular pipeline: fit = fit the ops on the training rows, append their columns,
 fit the inner pipeline on the widened frame. Because the executor fits one model per fold, every rate,
@@ -25,6 +32,8 @@ import numpy as np
 import pandas as pd
 
 NA = "<NA>"
+RUBRIC_TEXT_CHARS = 600  # characters per text column in one rubric item
+_RUBRIC_EXTERNAL: dict | None = None  # {"index": {key: row}, "scores": (n, attrs)} set by the packaged predictor
 ENTITY_MIN_SEEN = 0.5   # share of val rows whose entity appears in train, below which entity ops are refused
 INNER_FOLDS = 5
 
@@ -62,7 +71,56 @@ def _op_name(op: dict) -> str:
         return f"ordinal_map({op['col']})"
     if kind == "match_lookup":
         return f"match_lookup({op['key']})"
+    if kind == "rubric":
+        return "rubric"
     raise ValueError(f"unknown feature op {kind!r}")
+
+
+def rubric_items(X: pd.DataFrame, cols: list[str]) -> list[str]:
+    """One annotation item per row: the text column alone, or `name: text` lines for several text columns."""
+    def cell(v) -> str:
+        return "" if _norm_value(v) == NA else str(v)[:RUBRIC_TEXT_CHARS]
+    if len(cols) == 1:
+        return [cell(v) for v in X[cols[0]].tolist()]
+    parts = [[f"{c}: {cell(v)}" for v in X[c].tolist()] for c in cols]
+    return ["\n".join(t) for t in zip(*parts)]
+
+
+def rubric_key(item: str) -> str:
+    import hashlib
+    return hashlib.sha1(item.encode("utf-8")).hexdigest()[:20]
+
+
+def rubric_keys(X: pd.DataFrame, cols: list[str]) -> list[str]:
+    return [rubric_key(t) for t in rubric_items(X, cols)]
+
+
+def load_rubric_table(path) -> dict:
+    """{"index": {key: row}, "scores": float32 (n, attrs)} from a scores parquet (column `key` + a1..aK)."""
+    df = pd.read_parquet(path)
+    cols = [c for c in df.columns if c != "key"]
+    return {"index": {k: i for i, k in enumerate(df["key"].astype(str))},
+            "scores": df[cols].to_numpy(dtype="float32")}
+
+
+def set_rubric_scores(path=None) -> None:
+    """The packaged predictor's test-row scores (None clears them)."""
+    global _RUBRIC_EXTERNAL
+    _RUBRIC_EXTERNAL = load_rubric_table(path) if path is not None else None
+
+
+def _rubric_lookup(keys: list[str], table: dict, attrs: int) -> np.ndarray:
+    """Scores per key: the op's own table first, then the predictor's test-row table; missing -> NaN."""
+    out = np.full((len(keys), attrs), np.nan, dtype="float32")
+    for src in (table, _RUBRIC_EXTERNAL):
+        if not src:
+            continue
+        idx, sc = src["index"], src["scores"]
+        for i, k in enumerate(keys):
+            j = idx.get(k)
+            if j is not None and np.isnan(out[i]).all():
+                out[i] = sc[j][:attrs]
+    return out
 
 
 def entity_overlap(train: pd.DataFrame, other: pd.DataFrame, cols: list[str]) -> float:
@@ -81,6 +139,8 @@ class FeatureOps:
             _op_name(o)  # unknown op -> raises now
             if o["op"] == "match_lookup" and not o.get("table"):
                 raise ValueError("match_lookup needs a non-empty table {key value: column}")
+            if o["op"] == "rubric" and not (o.get("file") and o.get("cols") and int(o.get("attrs", 0)) > 0):
+                raise ValueError("rubric needs a scores file, text columns and attrs > 0")
         self.state: list[dict] = []
         self.kinds: dict[str, str] = {}   # new column -> "categorical" | "numeric"
 
@@ -129,6 +189,12 @@ class FeatureOps:
                     st["pos"] = {_norm_value(v): i for i, v in enumerate(o["order"])}
                     out[f"{name}#ord"] = self._ordinal(vals, st["pos"])
                     self.kinds[f"{name}#ord"] = "numeric"
+            elif kind == "rubric":
+                st["table"] = load_rubric_table(o["file"])
+                R = _rubric_lookup(rubric_keys(X, o["cols"]), st["table"], int(o["attrs"]))
+                for j in range(int(o["attrs"])):
+                    out[f"rubric#a{j + 1}"] = R[:, j]
+                    self.kinds[f"rubric#a{j + 1}"] = "numeric"
             self.state.append(st)
         return self._frame(out, X.index)
 
@@ -160,6 +226,10 @@ class FeatureOps:
                 out[name] = vals
                 if "pos" in st:
                     out[f"{name}#ord"] = self._ordinal(vals, st["pos"])
+            elif kind == "rubric":
+                R = _rubric_lookup(rubric_keys(X, o["cols"]), st["table"], int(o["attrs"]))
+                for j in range(int(o["attrs"])):
+                    out[f"rubric#a{j + 1}"] = R[:, j]
         return self._frame(out, X.index)
 
     # ------------------------------------------------------------------ helpers

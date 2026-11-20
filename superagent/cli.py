@@ -292,6 +292,36 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                                 _log("search: LLM refused; default ladder continues")
                                 use_ladder = True
                                 break
+                    if outage is None and "rubric" not in out and (cfg.get("rubric") or {}).get("enabled", False):
+                        # 4.5, once per run (rubric/rubric.json): label-free LLM rubric scores of the text rows
+                        from .rubric import run_rubric
+                        try:
+                            rb = run_rubric(pl, share=float((cfg.get("rubric") or {}).get("time_share", 0.25)),
+                                            cost_share=float((cfg.get("rubric") or {}).get("cost_share", 0.4)))
+                            if rb.get("transient") and not (run_dir / "rubric" / "rubric.json").exists():
+                                outage = {"llm_error": f"rubric: {rb.get('error')}", "llm_transient": True}
+                            else:
+                                out["rubric"] = {"skipped": rb.get("skipped"), "stop": rb.get("stop"),
+                                                 "error": rb.get("error"), "refused": bool(rb.get("refused")),
+                                                 "hypothesis": rb.get("hypothesis"), "incumbent": pl.incumbent}
+                        except Exception as e:  # noqa: BLE001 - the planner starts without rubric features
+                            out["rubric"] = {"error": f"{type(e).__name__}: {str(e)[:300]}", "refused": False,
+                                             "incumbent": pl.incumbent}
+                        if "rubric" in out:
+                            out["incumbent"] = pl.incumbent
+                            r = out["rubric"]
+                            _log(f"search: rubric stage {(r.get('hypothesis') or {}).get('status') or 'no test'}"
+                                 f", incumbent {pl.incumbent}"
+                                 + (f" ({(r.get('skipped') or r.get('stop') or r.get('error') or '')[:120]})"
+                                    if r.get("skipped") or r.get("stop") or r.get("error") else ""))
+                            if r["refused"]:
+                                out["planner"] = {"rounds": 0, "stop_reason": "LLM refused the rubric call",
+                                                  "incumbent": out["incumbent"], "llm_error": r["error"],
+                                                  "llm_transient": False}
+                                out["llm"]["refused"] = True
+                                _log("search: LLM refused; default ladder continues")
+                                use_ladder = True
+                                break
                     if outage is not None:
                         s = outage
                     else:
@@ -383,6 +413,31 @@ def llm_summary(run_dir: Path, task_dir: Path, cfg: dict, attempt: str) -> dict:
     _log(f"report: LLM summary {'included' if out.get('included') else 'left out'}"
          + (f" ({str(out['error'])[:120]})" if out.get("error") else ""))
     return out
+
+
+def _rubric_test(run_dir: Path, task_dir: Path, cfg: dict, final: str, attempt: str, st) -> str:
+    """Package stage, 4.5: score the test rows with the frozen rubric when the selected model reads rubric
+    scores (else release the test hold). Returns the experiment to package: the floor when scoring fails."""
+    from .rubric import prepare_test
+    try:
+        client, reason = build_llm(cfg, task_dir, run_dir, attempt)
+    except Exception as e:  # noqa: BLE001
+        client, reason = None, f"{type(e).__name__}: {str(e)[:300]}"
+    try:
+        out = prepare_test(run_dir, final, client)
+    except Exception as e:  # noqa: BLE001 - the floor needs no rubric scores
+        st.event("package_fallback", exp_id=final, error=f"rubric test scoring: {type(e).__name__}: {str(e)[:400]}")
+        _log(f"package: rubric test scoring failed ({type(e).__name__}: {str(e)[:120]}); packaging the floor")
+        if client is not None:
+            from .rubric import RECORD, SUBDIR
+            hold = (json.loads((run_dir / SUBDIR / RECORD).read_text(encoding="utf-8")).get("hold") or {})
+            if hold.get("call_id"):
+                client.ledger.release(hold["call_id"])
+        return FLOOR_EXP
+    if out.get("uses_rubric"):
+        _log(f"package: rubric scores for {out.get('scored', '?')} test items"
+             + (" (reused)" if out.get("reused") else "") + (f"; LLM {reason}" if client is None else ""))
+    return final
 
 
 def _package_current(st) -> bool:
@@ -578,6 +633,8 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
     def s_package():
         final = st.result("select")["final"]
         res = None
+        if (run_dir / "rubric" / "rubric.json").exists():  # 4.5: after the lock, score test rows or release the hold
+            final = _rubric_test(run_dir, task_dir, cfg, final, f"{run_dir.name}-a{st.get('attempts')}", st)
         if final != FLOOR_EXP:
             try:
                 res = package(run_dir, final)

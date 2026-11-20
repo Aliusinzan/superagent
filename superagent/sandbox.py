@@ -117,11 +117,15 @@ def worker_env(base: dict | None = None, guard: bool = True) -> dict:
     """The worker's environment: no secrets, offline hubs, dead proxies, the in-process network guard."""
     env = {k: v for k, v in (os.environ if base is None else base).items() if not _SECRET.search(k)}
     env.update(_OFFLINE)
+    # the worker imports the same code tree as its parent (REPO), not whatever copy an editable install of the
+    # venv points at (a git worktree or a second clone sharing one venv would otherwise run the other tree)
+    rest = [p for p in [env.get("PYTHONPATH")] if p]
     if guard:
         env["SA_SANDBOX"] = "1"
-        env["PYTHONPATH"] = os.pathsep.join([str(SITE_DIR)] + [p for p in [env.get("PYTHONPATH")] if p])
+        env["PYTHONPATH"] = os.pathsep.join([str(SITE_DIR), str(REPO)] + rest)
     else:
         env.pop("SA_SANDBOX", None)
+        env["PYTHONPATH"] = os.pathsep.join([str(REPO)] + rest)
     return env
 
 

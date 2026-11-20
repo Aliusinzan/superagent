@@ -32,15 +32,23 @@ def predict_frame(solution_dir: Path, test: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"test input lacks feature columns: {missing}")
     enc_dir = solution_dir / "model" / "encoders"
-    if enc_dir.is_dir():  # frozen encoders shipped with the solution (package.py) load from here, offline
-        from .encoders import set_local_dir
-        set_local_dir(enc_dir)
-        try:
+    rubric = solution_dir / "model" / "rubric_scores.parquet"
+    if rubric.exists():  # 4.5: the test rows' rubric scores, annotated after the model lock (package.py)
+        from .features import set_rubric_scores
+        set_rubric_scores(rubric)
+    try:
+        if enc_dir.is_dir():  # frozen encoders shipped with the solution (package.py) load from here, offline
+            from .encoders import set_local_dir
+            set_local_dir(enc_dir)
+            try:
+                proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
+            finally:
+                set_local_dir(None)
+        else:
             proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
-        finally:
-            set_local_dir(None)
-    else:
-        proba = bundle["model"].predict_proba(test[meta["feature_cols"]])
+    finally:
+        if rubric.exists():
+            set_rubric_scores(None)
     idx = apply_decision(proba, bundle.get("decision"))
     labels = np.asarray(meta["classes"], dtype=object)[idx]
     bad = unreadable_mask(meta, test)
