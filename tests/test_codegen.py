@@ -211,18 +211,120 @@ def test_repairs_until_accepted_and_logged(tmp_path):
 
 def test_three_repairs_then_failed_codegen(tmp_path):
     run = _run_dir(tmp_path)
-    llm = ScriptedLLM([FORBIDDEN_IMPORT, FORBIDDEN_IMPORT, None])
+    llm = ScriptedLLM([FORBIDDEN_IMPORT, FORBIDDEN_IMPORT, None, None])
     out = CG.Codegen(run, llm, timeout_s=300).attempt("make_features", "x", BASE, exp_id="c02",
                                                        incumbent="floor")
     assert out["result"]["status"] == "failed:codegen" and not out["codegen"]["accepted"]
     assert [a["outcome"] for a in read_jsonl(run / "codegen" / "attempts.jsonl")] == [
-        "rejected", "rejected", "no_code"]
+        "rejected", "rejected", "no_code", "no_code"]                    # a no-code reply uses a repair slot
+    assert len(llm.calls) == 4 and llm.calls[3]["purpose"] == "codegen_redraft"
     assert json.loads((run / "exps" / "c02" / "result.json").read_text(encoding="utf-8"))["status"] == \
         "failed:codegen"
     llm = ScriptedLLM([FORBIDDEN_IMPORT] * 4)
     out = CG.Codegen(run, llm, timeout_s=300).attempt("make_features", "x", BASE, exp_id="c03",
                                                        incumbent="floor")
     assert out["codegen"]["attempts"] == 4 and len(llm.calls) == 4          # first + MAX_REPAIRS repairs
+
+
+# ---------------------------------------------------------------------------- K2 s50 crash patterns (s51 fixes)
+# Shapes of the Flash drafts that crashed the live K2 check in s50 (runs/k2_s50): `object` as a dtype (3 ast
+# rejections), str.extract with a group-less module pattern (1 dry_run rejection), and a reply cut at max_tokens
+# twice (1 request with no code).
+
+OBJECT_DTYPE = '''import numpy as np
+import pandas as pd
+
+
+def make_features(df):
+    out = pd.DataFrame(index=df.index)
+    c = df["c"]
+    if c.dtype != object:
+        c = c.astype(object)
+    out["c_is_a"] = (c.where(c.notna(), "") == "a").astype(float)
+    cats = df.select_dtypes(include=[object]).columns
+    out["n_cat"] = float(len(cats))
+    out["prod"] = df["x1"] * df["x2"]
+    return out
+'''
+EXTRACT_NO_GROUP = r'''import re
+import pandas as pd
+
+_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def make_features(df):
+    s = df["x1"].round(2).astype(str) + " " + df["c"].astype(str)
+    out = pd.DataFrame(index=df.index)
+    out["num"] = pd.to_numeric(s.str.extract(_NUM, expand=False), errors="coerce")
+    out["n_num"] = s.str.count(_NUM).astype(float)
+    out["parts"] = s.str.split(_NUM).str.len().astype(float)
+    out["prod"] = df["x1"] * df["x2"]
+    return out
+'''
+
+
+def test_normalize_source_rewrites_only_safe_contexts():
+    out, notes = CG.normalize_source(OBJECT_DTYPE)
+    assert "object" not in out.replace('"object"', "") and len(notes) == 3
+    assert all("`object` used as a dtype" in n for n in notes)
+    CG.static_check(out, "make_features")                                  # passes gate 1 now
+    with pytest.raises(CG.CodegenRejected, match="string \"object\""):    # the raw draft still fails, with a hint
+        CG.static_check(OBJECT_DTYPE, "make_features")
+    assert "object" not in CG._safe_builtins()                             # the builtin stays unavailable
+    # left alone (the gate rejects them as before): identity / isinstance / calls / attribute use, a local binding
+    for src in ("def make_features(df):\n    return isinstance(df, object)\n",
+                "def make_features(df):\n    return df if df is object else df\n",
+                "def make_features(df):\n    return object()\n",
+                "def make_features(df):\n    return object.mro\n",
+                "def make_features(df, object=1):\n    return df.astype(object)\n"):
+        assert CG.normalize_source(src) == (src, [])
+
+    out, notes = CG.normalize_source(EXTRACT_NO_GROUP)
+    assert notes == ["line 10: str.extract pattern without a capture group -> wrapped in one group (the whole match)"]
+    assert "str.extract('(-?\\\\d+(?:\\\\.\\\\d+)?)'" in out
+    assert "str.count(_NUM)" in out and "str.split(_NUM)" in out          # the shared constant is not touched
+    assert CG.normalize_source("def make_features(df):\n    return df['t'].str.extract(r'(\\d+)')\n")[1] == []
+    flags, _ = CG.normalize_source("def make_features(df):\n    return df['t'].str.extract(r'(?i)ab+')\n")
+    assert "'(?i)(ab+)'" in flags                                          # global flags stay in front
+    assert CG.normalize_source("def make_features(df):\n    return df[\n") == ("def make_features(df):\n    return df[\n", [])
+
+
+@pytest.mark.parametrize("draft,needle", [(OBJECT_DTYPE, "`object`"), (EXTRACT_NO_GROUP, "str.extract")])
+def test_s50_crash_drafts_now_run_without_a_repair(tmp_path, draft, needle):
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([draft])
+    out = CG.Codegen(run, llm, timeout_s=300, draft_role="flash").attempt(
+        "make_features", "row-wise features", BASE, exp_id="c10", incumbent="floor")
+    assert len(llm.calls) == 1 and out["codegen"]["attempts"] == 1 and out["codegen"]["final_stage"] == "gate"
+    att = read_jsonl(run / "codegen" / "attempts.jsonl")
+    assert att[0]["stage"] == "gate" and any(needle in n for n in att[0]["normalized"])
+    a0 = run / "codegen" / "c10" / "a0"
+    assert (a0 / "code_raw.py").read_text(encoding="utf-8") == draft     # the raw reply is kept for audit
+    assert (a0 / "code.py").read_text(encoding="utf-8") != draft
+    assert out["result"]["config"]["generated"]["source"] == (a0 / "code.py").read_text(encoding="utf-8")
+
+
+def test_no_code_reply_gets_a_shorter_redraft(tmp_path):
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([None, GOOD])
+    out = CG.Codegen(run, llm, timeout_s=300, draft_role="flash").attempt(
+        "make_features", "x", BASE, exp_id="c11", incumbent="floor")
+    assert [c["purpose"] for c in llm.calls] == ["codegen", "codegen_redraft"]
+    assert llm.calls[1]["role"] == "flash"
+    note = llm.calls[1]["messages"][-1]["content"]
+    assert "SHORTER" in note and f"{CG.MAX_CODE_LINES} lines" in note and "validation failed twice" in note
+    assert len(llm.calls[1]["messages"]) == 3                              # the lost reply is not resent
+    assert [(a["stage"], a["outcome"]) for a in read_jsonl(run / "codegen" / "attempts.jsonl")] == [
+        ("llm", "no_code"), ("gate", "accepted")]
+    assert out["codegen"]["accepted"]
+
+
+def test_prompt_states_the_restricted_names_regex_and_size_rules(tmp_path):
+    run = _run_dir(tmp_path)
+    system = CG.Codegen(run, ScriptedLLM([])).messages("make_features", "x", BASE)[0]["content"]
+    for needle in ('STRING "object"', "capture group", f"at most {CG.MAX_CODE_LINES} lines", "str.format",
+                   "cut off at the token limit"):
+        assert needle in system
 
 
 def test_augment_runs_through_cv(tmp_path):

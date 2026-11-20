@@ -15,7 +15,9 @@ Definitions (computed from `<run>/codegen/attempts.jsonl`, one line per generate
                 separately (no code reached the sandbox).
     crash_rate  crashes / generated functions (drafts and repairs) over all applicable sets: the K2 number.
     Also reported: the draft-only crash rate (first attempt of each request) and the unrecovered rate
-    (requests still failing after the three flash repairs).
+    (requests still failing after the three flash repairs), and `normalized`: functions that went through the
+    gates only after a recorded pre-gate rewrite (`codegen.normalize_source`, s51), so a reader can see how much
+    of the crash rate the rewrites absorb (they are not crashes: the rewritten code passed every gate itself).
 
 Requests: the same three generic briefs on every set (two make_features, one augment; nothing names a task or
 dataset). The base config is the set's floor config when it is a tabular family (gbdt, mixed_gbdt, linear),
@@ -123,10 +125,15 @@ class FakeLLM:
 
 
 def worst_case_cny(messages: list[dict], price, max_tokens: int, max_repairs: int) -> Decimal:
-    """Every call at max_tokens: the draft, then max_repairs repairs with the prompt grown by the code + trace."""
+    """Every call at max_tokens: the draft, then max_repairs repairs (or redrafts) with the prompt grown by the
+    code + trace; each of those asks may add one JSON-validation repair call inside `LLMClient.chat` (s50 p02
+    showed it: `codegen:repair`), whose prompt carries at most the previous reply (max_tokens) more."""
     from superagent.ledger import estimate_prompt_tokens
     n = estimate_prompt_tokens(messages)
-    return price.cost(n, max_tokens) + max_repairs * price.cost(n + REPAIR_EXTRA_TOKENS, max_tokens)
+
+    def ask(m: int) -> Decimal:
+        return price.cost(m, max_tokens) + price.cost(m + max_tokens, max_tokens)
+    return ask(n) + max_repairs * ask(n + REPAIR_EXTRA_TOKENS)
 
 
 def classify(attempts: list[dict]) -> dict:
@@ -148,6 +155,7 @@ def classify(attempts: list[dict]) -> dict:
             "unrecovered": sum(1 for a in finals if a.get("stage") != "gate"),
             "clean_runs": sum(1 for a in finals if a.get("stage") == "gate"),
             "accepted": sum(1 for a in finals if a.get("outcome") == "accepted"),
+            "normalized": sum(1 for a in gen if a.get("normalized")),
             "crash_stages": stages}
 
 
@@ -245,7 +253,8 @@ def main(argv=None) -> int:
             break
     ran = [r for r in rows if "functions" in r]
     tot = {k: sum(r[k] for r in ran) for k in ("requests", "functions", "crashes", "draft_functions",
-                                                 "draft_crashes", "no_code", "unrecovered", "clean_runs", "accepted")}
+                                                 "draft_crashes", "no_code", "unrecovered", "clean_runs", "accepted",
+                                                 "normalized")}
     crash_rate = rate(tot["crashes"], tot["functions"])
     summary = {"dry": a.dry, "draft_role": a.draft_role, "threshold": K2_THRESHOLD, "runs": rows, **tot,
                "applicable_sets": len(ran), "not_applicable_sets": sum(1 for r in rows if "not_applicable" in r),

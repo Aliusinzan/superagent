@@ -24,7 +24,10 @@ attempt in `<run>/codegen/attempts.jsonl`):
     5. cv         full cross-validation of the base config with the function (the normal executor, sandboxed)
     6. gate       paired-fold win over the incumbent (evaluate.paired_gate). A loss is an outcome, not repaired.
 Gates 1-5 failing ask the LLM (role `flash`) for a repair with the error and the traceback cut to 40 lines; at
-most three repairs. The gate result decides `accepted`; the experiment and its codegen record go to
+most three repairs. A reply with no usable code (e.g. cut off at max_tokens) uses a repair slot for a fresh,
+shorter redraft. Before gate 1, `normalize_source` applies two recorded rewrites (s51, K2): the builtin name
+`object` used as a dtype becomes the string "object" (the builtin stays unavailable), and a `str.extract` pattern
+with no capture group is wrapped in one; the attempt records them (`normalized`) and keeps `code_raw.py`. The gate result decides `accepted`; the experiment and its codegen record go to
 `experiments.jsonl` (one line per exp_id).
 
 The fitted model pickles the function's SOURCE, not the function, and recompiles it on load through the same
@@ -68,7 +71,11 @@ FORBIDDEN_ATTRS = frozenset({"load", "save", "savez", "savez_compressed", "fromf
 FORBIDDEN_ATTR_PREFIXES = ("read_", "to_csv", "to_parquet", "to_pickle", "to_json", "to_excel", "to_sql",
                            "to_hdf", "to_feather", "to_html", "to_xml", "to_clipboard", "to_stata", "to_latex",
                            "to_markdown", "to_orc", "to_string", "_")
+NAME_HINTS = {"object": " (for dtypes write the string \"object\", e.g. s.dtype == \"object\", "
+                        "s.astype(\"object\"); or use pd.api.types.is_string_dtype / astype(str))",
+              "getattr": " (index columns with df[name] instead)"}
 MAX_REPAIRS = 3
+MAX_CODE_LINES = 150   # asked for in the prompt; a reply cut at max_tokens is usually a runaway literal list
 DRY_RUN_S = 60.0
 DRY_FRAC = 0.02
 DRY_MIN_ROWS = 100
@@ -132,7 +139,8 @@ def static_check(source: str, kind: str, policy: dict | None = None) -> None:
                     raise CodegenRejected("imports", f"line {node.lineno}: import of {m!r} is not allowed; "
                                                      f"allowed: {sorted(imports)}")
         elif isinstance(node, ast.Name) and node.id in names:
-            raise CodegenRejected("ast", f"line {node.lineno}: name {node.id!r} is not allowed")
+            hint = NAME_HINTS.get(node.id, "")
+            raise CodegenRejected("ast", f"line {node.lineno}: name {node.id!r} is not allowed{hint}")
         elif isinstance(node, ast.Attribute):
             a = node.attr
             if a in attrs or a.startswith(prefixes):
@@ -140,6 +148,144 @@ def static_check(source: str, kind: str, policy: dict | None = None) -> None:
                                              "(file I/O, private or dunder access)")
         elif isinstance(node, (ast.Global, ast.Nonlocal, ast.AsyncFunctionDef, ast.Await, ast.ClassDef)):
             raise CodegenRejected("ast", f"line {node.lineno}: {type(node).__name__} is not allowed")
+
+
+# ----------------------------------------------------------------------------- pre-gate normalisation (K2, s51)
+# Two deterministic, recorded rewrites of patterns that crashed Flash drafts in the K2 check (s50) although the
+# intent was harmless. Neither widens the gates: the builtin `object` stays unavailable (it becomes the dtype
+# string "object"), and the rewritten source goes through gates 1-6 like any other. Anything outside the narrow
+# contexts below is left unchanged, so the gates reject it with their usual message.
+
+_DTYPE_KW = frozenset({"dtype", "include", "exclude"})
+_NO_STRING_CALLS = frozenset({"isinstance", "issubclass", "type", "id", "hash", "repr"})
+_EXTRACT_ATTRS = frozenset({"extract", "extractall"})
+_INLINE_FLAGS = re.compile(r"^\(\?[aiLmsux]+\)")
+
+
+def _bound_names(tree: ast.AST) -> set[str]:
+    out: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            out.add(node.id)
+        elif isinstance(node, ast.arg):
+            out.add(node.arg)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            out.update((a.asname or a.name).split(".")[0] for a in node.names)
+    return out
+
+
+def _object_as_dtype(node: ast.Name, parents: dict) -> bool:
+    """True when the bare name `object` is used as a dtype: a call argument (not isinstance/type/...), a dtype
+    keyword, an operand of == != in / not in, or inside a list/tuple/set used in one of those places."""
+    child, p = node, parents.get(node)
+    while isinstance(p, (ast.List, ast.Tuple, ast.Set)):
+        child, p = p, parents.get(p)
+    if isinstance(p, ast.keyword):
+        return p.arg in _DTYPE_KW
+    if isinstance(p, ast.Call):
+        if child is p.func:
+            return False
+        fn = p.func.id if isinstance(p.func, ast.Name) else None
+        return fn not in _NO_STRING_CALLS
+    if isinstance(p, ast.Compare):
+        return all(isinstance(op, (ast.Eq, ast.NotEq, ast.In, ast.NotIn)) for op in p.ops)
+    return False
+
+
+def _module_patterns(tree: ast.Module) -> dict[str, ast.Constant]:
+    """Top-level NAME = "pattern" or NAME = re.compile("pattern") (no flags), assigned exactly once."""
+    seen: dict[str, list] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            v = node.value
+            const = None
+            if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                const = v
+            elif (isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "compile"
+                  and isinstance(v.func.value, ast.Name) and v.func.value.id == "re" and len(v.args) == 1
+                  and not v.keywords and isinstance(v.args[0], ast.Constant) and isinstance(v.args[0].value, str)):
+                const = v.args[0]
+            seen.setdefault(node.targets[0].id, []).append(const)
+    return {k: v[0] for k, v in seen.items() if len(v) == 1 and v[0] is not None}
+
+
+def _grouped(pattern: str) -> str | None:
+    """The pattern wrapped in one capture group if it compiles and has none, else None."""
+    try:
+        if re.compile(pattern).groups:
+            return None
+    except re.error:
+        return None
+    m = _INLINE_FLAGS.match(pattern)
+    head = m.group(0) if m else ""
+    out = f"{head}({pattern[len(head):]})"
+    try:
+        return out if re.compile(out).groups == 1 else None
+    except re.error:
+        return None
+
+
+def normalize_source(source: str) -> tuple[str, list[str]]:
+    """Apply the recorded pre-gate rewrites; returns (source, notes). Unparseable source is returned as is (the
+    ast gate reports it)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return source, []
+    parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
+    bound = _bound_names(tree)
+    edits: list[tuple[int, int, int, int, str]] = []   # (lineno, col, end_lineno, end_col, text); cols in bytes
+    notes: list[str] = []
+    if "object" not in bound:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and node.id == "object" and isinstance(node.ctx, ast.Load) \
+                    and _object_as_dtype(node, parents):
+                edits.append((node.lineno, node.col_offset, node.end_lineno, node.end_col_offset, '"object"'))
+                notes.append(f"line {node.lineno}: builtin name `object` used as a dtype -> the string \"object\"")
+    consts = _module_patterns(tree)
+    stores: dict[str, int] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            stores[node.id] = stores.get(node.id, 0) + 1
+        elif isinstance(node, ast.arg):
+            stores[node.arg] = stores.get(node.arg, 0) + 1
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in _EXTRACT_ATTRS and isinstance(node.func.value, ast.Attribute)
+                and node.func.value.attr == "str"):
+            continue
+        arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "pat"), None)
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            pat = arg.value
+        elif isinstance(arg, ast.Name) and arg.id in consts and stores.get(arg.id) == 1:
+            pat = consts[arg.id].value   # the call site gets a grouped literal; the shared constant is untouched
+        else:
+            continue
+        new = _grouped(pat)
+        if new is None:
+            continue
+        edits.append((arg.lineno, arg.col_offset, arg.end_lineno, arg.end_col_offset, repr(new)))
+        notes.append(f"line {node.lineno}: str.{node.func.attr} pattern without a capture group -> wrapped in "
+                     "one group (the whole match)")
+    if not edits:
+        return source, []
+    notes.sort(key=lambda t: int(t.split(":")[0].split()[1]))
+    lines = source.encode("utf-8").splitlines(keepends=True)
+    starts = [0]
+    for ln in lines:
+        starts.append(starts[-1] + len(ln))
+    buf = source.encode("utf-8")
+    for lineno, col, end_lineno, end_col, text in sorted(edits, reverse=True):
+        a, b = starts[lineno - 1] + col, starts[end_lineno - 1] + end_col
+        buf = buf[:a] + text.encode("utf-8") + buf[b:]
+    out = buf.decode("utf-8")
+    try:
+        ast.parse(out)
+    except SyntaxError:
+        return source, []
+    return out, notes
 
 
 def _import_guard(allowed: frozenset):
@@ -406,7 +552,15 @@ Contract for `{kind}`:
 
 Rules: top level holds only imports, constants and function definitions. Allowed imports: {imports}.
 No file or network access, no eval/exec/open/getattr, no dunder or private attributes. Vectorise with
-pandas/numpy; handle missing values. Reply with only a JSON object: {{"code": "<python source>", "rationale": "..."}}
+pandas/numpy; handle missing values.
+Restricted names: the builtins object, super, property, classmethod, staticmethod, globals, vars are not
+available: for dtypes write the STRING "object" (s.dtype == "object", s.astype("object")) or use astype(str) /
+pd.api.types.is_string_dtype. str.format and the methods .query, .eval, .pipe are not available: use f-strings.
+Regular expressions: Series.str.extract / extractall need at least one capture group "(...)"; to count or test
+matches use str.count / str.contains / str.findall instead.
+Size: at most {max_lines} lines of code; never enumerate long lists of literal values, characters or keywords
+(at most 50 output columns are accepted). A reply cut off at the token limit is lost.
+Reply with only a JSON object: {{"code": "<python source>", "rationale": "<one sentence>"}}
 """
 
 CONTRACTS = {
@@ -468,7 +622,8 @@ class Codegen:
         return out
 
     def messages(self, kind: str, brief: str, base_config: dict) -> list[dict]:
-        system = SYSTEM_PROMPT.format(kind=kind, contract=CONTRACTS[kind], imports=", ".join(sorted(ALLOWED_IMPORTS)))
+        system = SYSTEM_PROMPT.format(kind=kind, contract=CONTRACTS[kind], imports=", ".join(sorted(ALLOWED_IMPORTS)),
+                                      max_lines=MAX_CODE_LINES)
         user = {"request": brief, "kind": kind, "base_config": base_config,
                 "task": {"metric": self.spec.metric, "n_classes": self.spec.n_classes,
                          "modality": self.spec.modality, "rows": self.spec.n_rows},
@@ -534,7 +689,21 @@ class Codegen:
                 rec.update(stage="llm", outcome="no_code", error=(error or "")[:500])
                 attempts.append(rec)
                 _record(self.run_dir, rec)
-                break
+                if n == self.max_repairs:
+                    break
+                # No usable reply (s50: a runaway literal list cut at max_tokens twice). Ask afresh, without the
+                # lost reply, for a shorter function; this uses one of the repair slots.
+                retry = msgs + [{"role": "user", "content": "Your previous reply did not contain a usable JSON "
+                                 f"answer ({(error or 'no valid answer')[:300]}). Write the function again, "
+                                 f"complete and SHORTER: at most {MAX_CODE_LINES} lines, no long lists of literal "
+                                 "values. Reply with only the JSON object."}]
+                source, error = self._ask("flash", retry, "codegen_redraft")
+                continue
+            raw = source
+            source, notes = normalize_source(raw)
+            if notes:  # recorded pre-gate rewrites; the raw reply is kept next to the gated code
+                (adir / "code_raw.py").write_text(raw, encoding="utf-8")
+                rec["normalized"] = notes
             (adir / "code.py").write_text(source, encoding="utf-8")
             rec["code_sha"] = _code_sha(source)
             fail: dict | None = None

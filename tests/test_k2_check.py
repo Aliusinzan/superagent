@@ -42,6 +42,28 @@ def test_check_run_flash_draft_and_repairs(tmp_path):
     assert Decimal(row["worst_case_cny"]) > 0 and row["stop"] is None
 
 
+def test_s50_crash_shapes_count_as_normalized_not_crashes(tmp_path):
+    """s51: the s50 crash shapes (object dtype, group-less str.extract) and a no-code reply, replayed with stubs."""
+    from test_codegen import EXTRACT_NO_GROUP, OBJECT_DTYPE
+    run = _run_dir(tmp_path)
+    llm = ScriptedLLM([OBJECT_DTYPE, None, EXTRACT_NO_GROUP])
+    two = ONE + [("make_features", "parse numbers out of strings")]
+    row = K2.check_run(run, llm, draft_role="flash", base={"family": "linear", "C": 1.0}, cap=None,
+                       spent_before=Decimal(0), price=PRICE, requests=two, timeout_s=300)
+    assert row["crashes"] == 0 and row["functions"] == 2 and row["normalized"] == 2
+    assert row["no_code"] == 1 and row["unrecovered"] == 0 and row["clean_runs"] == 2
+    assert [c["purpose"] for c in llm.calls] == ["codegen", "codegen", "codegen_redraft"]
+
+
+def test_worst_case_counts_the_json_validation_repair():
+    msgs = [{"role": "user", "content": "x" * 400}]
+    one = K2.worst_case_cny(msgs, PRICE, 3000, 0)
+    from superagent.ledger import estimate_prompt_tokens
+    n = estimate_prompt_tokens(msgs)
+    assert one == PRICE.cost(n, 3000) + PRICE.cost(n + 3000, 3000)          # draft + its validation repair
+    assert K2.worst_case_cny(msgs, PRICE, 3000, 3) > 4 * PRICE.cost(n, 3000) * 2
+
+
 def test_spend_cap_stops_before_a_request(tmp_path):
     run = _run_dir(tmp_path)
     llm = ScriptedLLM([GOOD])

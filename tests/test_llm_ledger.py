@@ -57,8 +57,11 @@ class Stub:
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stub.requests.append(body)
+                finish = "stop"
                 if stub.script:
-                    status, content, usage = stub.script.pop(0)
+                    item = stub.script.pop(0)
+                    status, content, usage = item[:3]
+                    finish = item[3] if len(item) > 3 else "stop"   # optional 4th: finish_reason
                 elif stub.responder is not None:  # computed reply from the request (rubric annotation tests)
                     status, content, usage = stub.responder(body)
                 else:
@@ -68,7 +71,7 @@ class Stub:
                 else:
                     out = {"id": f"req-{len(stub.requests)}", "object": "chat.completion",
                            "created": 0, "model": body["model"],
-                           "choices": [{"index": 0, "finish_reason": "stop",
+                           "choices": [{"index": 0, "finish_reason": finish,
                                         "message": {"role": "assistant", "content": content}}]}
                     if usage is not None:
                         out["usage"] = {**usage, "total_tokens": sum(usage.values())}
@@ -392,6 +395,25 @@ def test_json_one_repair_on_flash_then_ok(tmp_path, prices, stub):
     assert "failed validation" in stub.requests[1]["messages"][-1]["content"]
     assert "reason" in stub.requests[1]["messages"][-1]["content"]  # carries the error
     assert [x["purpose"] for x in read_jsonl(led.path) if x["status"] == "ok"] == ["planner", "planner:repair"]
+
+
+def test_json_cut_at_max_tokens_repair_asks_shorter_without_the_cut_text(tmp_path, prices, stub):
+    """K2 s50: a flash code reply ran into a literal-list loop and hit max_tokens twice ("Unterminated string").
+    The repair after a cut-off reply must not resend the cut text; it asks for a shorter complete object."""
+    cut = '{"family": "gbdt", "reason": "' + "aaaa " * 50
+    stub.script = [(200, cut, {"prompt_tokens": 5, "completion_tokens": 64}, "length"),
+                   (200, '{"family": "gbdt", "reason": "short"}', {"prompt_tokens": 5, "completion_tokens": 9})]
+    led, cli = make(tmp_path, prices, stub)
+    r = cli.chat("pro", MSG, schema=Plan, max_tokens=64)
+    assert r.parsed.reason == "short" and not r.skipped
+    last = stub.requests[1]["messages"]
+    assert "cut off at the 64-token limit" in last[-1]["content"] and "SHORTER" in last[-1]["content"]
+    assert all(cut not in (m.get("content") or "") for m in last)
+    # cut off twice: a clear error, no third call
+    stub.script = [(200, cut, None, "length"), (200, cut, None, "length")]
+    led, cli = make(tmp_path, prices, stub, attempt="a2")
+    r = cli.chat("pro", MSG + [{"role": "user", "content": "again"}], schema=Plan, max_tokens=64)
+    assert r.skipped and "both replies cut off at max_tokens" in r.error and len(stub.requests) == 4
 
 
 def test_json_invalid_twice_skips(tmp_path, prices, stub):

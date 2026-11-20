@@ -316,11 +316,20 @@ class LLMClient:
             return res
         except (ValidationError, json.JSONDecodeError, ValueError) as exc:
             err = str(exc)[:1500]
-        repair = list(messages) + [
-            {"role": "assistant", "content": res.text},
-            {"role": "user", "content": "Your reply failed validation:\n" + err
-             + "\nReply again with only the corrected JSON object, nothing else."},
-        ]
+        if res.finish_reason == "length":
+            # Cut off at max_tokens (often a runaway list): sending the cut text back only invites another
+            # cut-off continuation, so ask afresh for a shorter complete answer (K2, s51).
+            repair = list(messages) + [
+                {"role": "user", "content": f"Your previous reply was cut off at the {int(max_tokens)}-token "
+                 "limit before the JSON object was complete. Reply again with a SHORTER, complete JSON "
+                 "object only: keep it well under the limit (no long enumerations of literal values)."}]
+        else:
+            repair = list(messages) + [
+                {"role": "assistant", "content": res.text},
+                {"role": "user", "content": "Your reply failed validation:\n" + err
+                 + "\nReply again with only the corrected JSON object, nothing else."},
+            ]
+        cut1 = res.finish_reason == "length"
         try:
             text2 = self._complete("flash", repair, max_tokens, temperature, purpose + ":repair",
                                    True, res)
@@ -328,5 +337,6 @@ class LLMClient:
             res.parsed = schema.model_validate(extract_json(text2))
             return res
         except (ValidationError, json.JSONDecodeError, ValueError) as exc:
-            res.skipped, res.error, res.parsed = True, f"validation failed twice: {exc}"[:1500], None
+            cut = " (both replies cut off at max_tokens)" if cut1 and res.finish_reason == "length" else ""
+            res.skipped, res.error, res.parsed = True, f"validation failed twice{cut}: {exc}"[:1500], None
             return res
