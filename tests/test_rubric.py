@@ -192,6 +192,17 @@ def test_cost_projection_stops_before_any_hold(tmp_path, stub):
     assert set(rec["projection"]) >= {"rest_cny", "test_hold_cny", "allowed_cny"}
 
 
+def test_caller_cost_limit_stops_after_the_pilot(tmp_path, stub):
+    """scripts/k9_check.py --max-cny: an absolute limit on pilot + projected rest, checked before the bulk."""
+    run, _ = _run_dir(tmp_path)
+    pl = _planner(tmp_path, run, stub)
+    oracle.calls = 0
+    rec = R.run_rubric(pl, cost_limit=1e-9)
+    assert rec["stop"] == "cost projection above the caller's spend limit" and rec["hold"] is None
+    assert oracle.calls == R.PILOT // R.BATCH and pl.incumbent == "floor"
+    assert rec["projection"]["cost_limit_cny"] == "1E-9"
+
+
 def test_failed_batch_leaves_its_items_unscored(tmp_path, stub):
     run, _ = _run_dir(tmp_path)
     stub.responder = lambda body: oracle(body, bad_batches=(2, 3))    # batch 2 and its repair both short

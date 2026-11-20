@@ -239,8 +239,12 @@ def unique_items(frames: list[pd.DataFrame], cols: list[str]) -> dict[str, str]:
 class RubricStage:
     """Run through a constructed Planner (run dir, LLM client, spec, incumbent, clock, time budget)."""
 
-    def __init__(self, planner, share: float = SHARE, cost_share: float = COST_SHARE, seed: int = 42):
+    def __init__(self, planner, share: float = SHARE, cost_share: float = COST_SHARE, seed: int = 42,
+                 cost_limit: float | None = None):
         self.pl = planner
+        # optional absolute CNY limit on the stage's labelled-side spend (pilot + rest), checked with the
+        # projection before the bulk; used by scripts/k9_check.py to keep a paid check under a spend cap
+        self.cost_limit = None if cost_limit is None else Decimal(str(cost_limit))
         self.run_dir = Path(planner.run_dir)
         self.dir = self.run_dir / SUBDIR
         self.cost_share = float(cost_share)
@@ -496,6 +500,10 @@ class RubricStage:
                              "rest_minutes": round(rest_min, 2), "minutes_left": round(self.minutes_left(), 2)}
         if rest_cost + test_hold > allowed:
             rec["stop"] = "cost projection above the stage's share of the budget left"
+            return
+        if self.cost_limit is not None and cost + rest_cost > self.cost_limit:
+            rec["projection"]["cost_limit_cny"] = str(self.cost_limit)
+            rec["stop"] = "cost projection above the caller's spend limit"
             return
         if rest_min + self._estimate() > self.minutes_left():
             rec["stop"] = "time projection above the stage's time share"

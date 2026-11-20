@@ -4,13 +4,15 @@ beat the floor under the paired gate. K9 (spec, kill criterion): no gain on Task
 4.5 ships disabled (`config.yaml` rubric.enabled stays false). Generic: nothing here reads a task or dataset name.
 
     python scripts/k9_check.py --from-run runs/<run> [--from-run runs/<run2> ...] --out runs/k9_<tag>
-        [--budget-min 120] [--dry]
+        [--budget-min 120] [--max-cny 4.5] [--dry]
 
 Live mode makes paid calls: one `pro` rubric call per run, then `flash` batches of 20 items over every unique
 labelled row (a fresh ledger and cache per run, so nothing is replayed). The stage's own cost projection stops it
 before the bulk when the projection exceeds its share of the budget; the summary shows the projection.
 Only the training side is annotated here (no package stage, so no test rows are scored and the test hold is
 released at the end).
+--max-cny caps the official CNY spent by the whole check (all runs): a run starts only with at least
+PILOT_RESERVE left, and its stage stops after the pilot when pilot + projected rest exceed what is left.
 --dry answers with a local fake (a fixed rubric, constant scores, no network, a throwaway ledger at test prices)
 to check the plumbing and time the stage; its gate result means nothing.
 Writes <out>/summary.json and prints it.
@@ -30,6 +32,7 @@ sys.path.insert(0, str(ROOT))
 
 COPY = ["spec.json", "profile.json", "structure.json", "folds.json", "folds.npy", "groups.npy", "manifest.json",
         "data", "sealed", "exps/floor"]
+PILOT_RESERVE = 0.25      # CNY a run needs left to start: the pro rubric call + the 300-item pilot (worst case)
 DRY_PRICES = ("as_of: 2026-10-21\ncurrency: CNY\nmodels:\n  dry-pro: {input_per_m: 4, output_per_m: 16}\n"
               "  dry-flash: {input_per_m: 1, output_per_m: 4}\n")
 
@@ -74,6 +77,7 @@ def main(argv=None) -> int:
     ap.add_argument("--from-run", required=True, type=Path, action="append")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--budget-min", type=float, default=120.0)
+    ap.add_argument("--max-cny", type=float, default=None, help="official CNY cap for the whole check")
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args(argv)
 
@@ -87,7 +91,15 @@ def main(argv=None) -> int:
     rcfg = cfg.get("rubric") or {}
     a.out.mkdir(parents=True, exist_ok=True)
     rows = []
+    spent = 0.0
     for i, src in enumerate(a.from_run, 1):
+        left = None if a.max_cny is None else a.max_cny - spent
+        if left is not None and left < PILOT_RESERVE:
+            row = {"run": i, "from_run": str(src), "not_run": f"spend cap: CNY {left:.4f} left of {a.max_cny}",
+                   "k9_gain": False}
+            rows.append(row)
+            print(json.dumps(row), flush=True)
+            continue
         run = a.out / f"run{i}"
         prepare(src, run)
         spec = TaskSpec.from_json((run / "spec.json").read_text(encoding="utf-8"))
@@ -103,7 +115,8 @@ def main(argv=None) -> int:
                 raise SystemExit(f"LLM unavailable: {reason}")
         t0 = time.time()
         pl = Planner(run, client, t_budget_min=a.budget_min, timeout_s=1800)
-        rec = run_rubric(pl, share=float(rcfg.get("time_share", 0.25)), cost_share=float(rcfg.get("cost_share", 0.4)))
+        rec = run_rubric(pl, share=float(rcfg.get("time_share", 0.25)), cost_share=float(rcfg.get("cost_share", 0.4)),
+                         cost_limit=None if left is None else max(0.0, left - 0.05))  # 0.05: the pro rubric call
         hold = rec.get("hold") or {}
         if hold.get("call_id") and not hold.get("released"):
             client.ledger.release(hold["call_id"])   # no package stage here: the test rows are never scored
@@ -116,10 +129,11 @@ def main(argv=None) -> int:
                "k9_gain": hyp.get("status") == "confirmed",
                "attributes": [x.get("name") for x in rec.get("attributes") or []]}
         row["cny_official"] = str(ledger_total(client.ledger.path))
+        spent += float(row["cny_official"])
         rows.append(row)
         print(json.dumps(row, default=str), flush=True)
     gains = sum(r["k9_gain"] for r in rows)
-    summary = {"dry": a.dry, "runs": rows, "k9_gains": gains,
+    summary = {"dry": a.dry, "runs": rows, "k9_gains": gains, "max_cny": a.max_cny, "cny_official_total": round(spent, 6),
                "k9_note": "K9 passes when Task A and two text practice sets each show a confirmed gain"}
     (a.out / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     print(f"K9: confirmed gain in {gains} of {len(rows)} runs")

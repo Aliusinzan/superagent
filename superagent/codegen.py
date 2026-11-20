@@ -437,13 +437,14 @@ class Codegen:
 
     def __init__(self, run_dir: Path, llm, *, timeout_s: float = 3600.0, dry_run_s: float = DRY_RUN_S,
                  max_repairs: int = MAX_REPAIRS, max_tokens: int = 3000, mem_cap_gb: float | None = None,
-                 seed: int = 42):
+                 seed: int = 42, draft_role: str = "pro"):
         from .task import TaskSpec
         self.run_dir = Path(run_dir)
         self.llm = llm
         self.timeout_s, self.dry_run_s = float(timeout_s), float(dry_run_s)
         self.max_repairs, self.max_tokens = int(max_repairs), int(max_tokens)
         self.mem_cap_gb, self.seed = mem_cap_gb, int(seed)
+        self.draft_role = str(draft_role)  # role of the first draft (repairs are always `flash`); K2 uses flash
         self.spec = TaskSpec.from_json((self.run_dir / "spec.json").read_text(encoding="utf-8"))
         p = self.run_dir / "profile.json"
         self.profile = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -520,7 +521,7 @@ class Codegen:
         atomic_write_json(root / "prompt.json", msgs)
         error: str | None = None
         if source is None:
-            source, error = self._ask("pro", msgs, "codegen")
+            source, error = self._ask(self.draft_role, msgs, "codegen")
         attempts: list[dict] = []
         res: dict | None = None
         accepted = False
