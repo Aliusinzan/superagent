@@ -1,25 +1,9 @@
 {
-  "queue_id": "s46-gate3",
+  "queue_id": "s57-v03-gate",
   "jobs": [
     {
-      "name": "faults_full_s46",
-      "cmd": "& .\\.venv\\Scripts\\python.exe -m faults.suite --cases 7,8,9,10,12 --mode full --out runs\\faults_s46_full"
-    },
-    {
-      "name": "ladder_tasks_s46_r1",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data --sets in_vehicle_coupon_recommendation headlines_ctr_clean --strategies ladder --budget-min 90 --label s46_tasks_r1"
-    },
-    {
-      "name": "ladder_tasks_s46_r2",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data --sets in_vehicle_coupon_recommendation headlines_ctr_clean --strategies ladder --budget-min 90 --label s46_tasks_r2"
-    },
-    {
-      "name": "ladder_tasks_s46_r3",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data --sets in_vehicle_coupon_recommendation headlines_ctr_clean --strategies ladder --budget-min 90 --label s46_tasks_r3"
-    },
-    {
-      "name": "ladder_practice_s46",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\time_practice.py --data D:\\sa_data\\practice --sets p01 p02 p03 p04 p05 p06 p07 p08 --strategies ladder --budget-min 90 --label s46_practice"
+      "name": "nightly_v03_gate_s57",
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\nightly.ps1 -Repo D:\\sa_git\\superagent.git -DataRoot D:\\sa_data"
     }
   ]
 }

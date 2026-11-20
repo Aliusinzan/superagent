@@ -5,6 +5,7 @@
 # Runs scripts\clean_clone_check.ps1 from the bare repo's current main on
 #   <DataRoot>\tasks            (the two course sample tasks)
 #   <DataRoot>\practice\tasks   (practice sets; labels stay in <DataRoot>\practice\practice_labels)
+# Each run uses --strategy ladder --budget-min 90; clean_clone_check.ps1 strips the LLM key/URL (LLM-free, s57).
 # Summaries: runs\nightly\<date>\<set>\summary.json; runs\nightly\latest.json lists both and the overall result.
 param(
     [string]$Repo = "D:\sa_git\superagent.git",
@@ -24,7 +25,7 @@ foreach ($set in @(@{ name = "tasks"; data = (Join-Path $DataRoot "tasks") },
     if (-not (Test-Path $set.data)) { $results[$set.name] = "missing: $($set.data)"; $allOk = $false; continue }
     $out = Join-Path $OutRoot $set.name
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "clean_clone_check.ps1") `
-        -Repo $Repo -Data $set.data -Work "D:\sa_nightly_$($set.name)" -Out $out
+        -Repo $Repo -Data $set.data -Work "D:\sa_nightly_$($set.name)" -Out $out -Strategy ladder -BudgetMin 90
     $ok = ($LASTEXITCODE -eq 0)
     if (-not $ok) { $allOk = $false }
     $results[$set.name] = [ordered]@{ ok = $ok; summary = (Join-Path $out "summary.json") }

@@ -1,6 +1,6 @@
 # Clean-clone check (Gate 1). Windows PowerShell 5.1 compatible.
 #
-#   powershell -File scripts\clean_clone_check.ps1 -Repo <git url or path> -Data <tasks dir> -Work <scratch dir> -Out <summary dir>
+#   powershell -File scripts\clean_clone_check.ps1 -Repo <git url or path> -Data <tasks dir> -Work <scratch dir> -Out <summary dir> [-Strategy S] [-BudgetMin B]
 #
 # Clones the repo into <Work>\clone (deleted first), builds the environment from uv.lock, runs the unit tests,
 # then `superagent run` + `superagent verify` on every task folder under <Data>. Writes <Out>\summary.json
@@ -10,9 +10,18 @@ param(
     [Parameter(Mandatory = $true)][string]$Repo,
     [Parameter(Mandatory = $true)][string]$Data,
     [Parameter(Mandatory = $true)][string]$Work,
-    [Parameter(Mandatory = $true)][string]$Out
+    [Parameter(Mandatory = $true)][string]$Out,
+    [string]$Strategy = "",
+    [string]$BudgetMin = ""
 )
 $ErrorActionPreference = "Continue"
+# LLM-free by construction (s57): no API key, no base URL, key file pointed at a path that never exists.
+# (In PowerShell 5.1 an empty $env: value deletes the variable, so the key file is redirected instead of blanked.)
+foreach ($v in @("SA_LLM_API_KEY", "SA_LLM_BASE_URL")) { Remove-Item -Path "Env:$v" -ErrorAction SilentlyContinue }
+$env:SA_LLM_API_KEY_FILE = Join-Path $env:TEMP "sa_no_api_key_$PID\none.txt"
+$RunExtra = @()
+if ($Strategy) { $RunExtra += @("--strategy", $Strategy) }
+if ($BudgetMin) { $RunExtra += @("--budget-min", $BudgetMin) }
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Clone = Join-Path $Work "clone"
@@ -54,7 +63,7 @@ $sa = Join-Path $Clone ".venv\Scripts\superagent.exe"
 Step "pytest" $py @("-m", "pytest", "-q", "-p", "no:cacheprovider") $Clone | Out-Null
 foreach ($t in (Get-ChildItem -Directory $Data)) {
     $rd = Join-Path $Runs $t.Name
-    if (Step "run_$($t.Name)" $sa @("run", "`"$($t.FullName)`"", "--out", "`"$rd`"") $Clone) {
+    if (Step "run_$($t.Name)" $sa (@("run", "`"$($t.FullName)`"", "--out", "`"$rd`"") + $RunExtra) $Clone) {
         Step "verify_$($t.Name)" $sa @("verify", "`"$rd`"") $Clone | Out-Null
         $pred = Join-Path $rd "final\predictions.csv"
         if (Test-Path $pred) {
