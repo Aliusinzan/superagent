@@ -1,0 +1,82 @@
+..................................................................sss... [ 13%]
+s..............................s.....sF................................. [ 26%]
+....................ss...................sssssss........................ [ 39%]
+........................................................................ [ 52%]
+.................................................................s...... [ 65%]
+...................................s.................................... [ 79%]
+..............................................s..Fs..................... [ 92%]
+..........................ss.....s........                               [100%]
+=================================== FAILURES ===================================
+__________________________ test_fault_case_quick[10] ___________________________
+
+case = 10
+tmp_path = PosixPath('/content/sa/clone/.pytest_tmp/test_fault_case_quick_10_0')
+
+    @pytest.mark.parametrize("case", sorted(S.CASES))
+    def test_fault_case_quick(case, tmp_path):
+        if case in _QUICK_NEEDS_RATES and not calibrated(*_QUICK_NEEDS_RATES[case]):
+            pytest.skip(f"case {case} needs bench/hardware.json rates (minutes=None on a clean clone)")
+        r = S.CASES[case](tmp_path, "quick")
+>       assert r["passed"], json.dumps({k: r.get(k) for k in ("checks", "notes", "log_tail")}, indent=1)[-4000:]
+E       AssertionError: {
+E          "checks": {
+E           "exit 0": true,
+E           "predictions.csv written": true,
+E           "verify ok": true,
+E           "floor ok on the CPU": true,
+E           "log names the floor's CPU re-run": true,
+E           "l01 ok after one halved retry": false,
+E           "a ladder rung ended failed:oom after two attempts": false,
+E           "log names the retry": true,
+E           "log names failed:oom": true
+E          },
+E          "notes": [
+E           "floor family image_cnn; ladder results []"
+E          ],
+E          "log_tail": "[09:57:59] load ...\n[09:58:00] load: {\"modality\": \"image\", \"metric\": \"accuracy\", \"n_classes\": 2, \"n_rows\": {\"train\": 32, \"val\": 0, \"test\": 12}, \"warnings\": []}\n[09:58:00] structure ...\n[09:58:00] structure: {\"parallel\": [], \"antisymmetric\": false, \"group_source\": null}\n[09:58:00] profile ...\n[09:58:00] profile: {\"leak_suspects\": 0}\n[09:58:00] seal ...\n[09:58:00] seal: {\"test_rows\": 12, \"n_inputs\": 45, \"pooled_val_rows\": 0}\n[09:58:00] folds ...\n[09:58:00] folds: {\"scheme\": \"stratified\", \"reason\": \"val shares n/a of full rows with train; no recurring entity that is unseen in val: stratified random folds\", \"n_folds\": 5, \"seeds\": [42], \"n_repeats\": 1, \"holdout_rows\": 5, \"fold_sizes\": [6, 6, 5, 5, 5], \"group_source\": null, \"n_groups\": null, \"pool_val\": false, \"\n[09:58:00] floor ...\n[executor] floor: CUDA out of memory; retry with batch 32\n[executor] floor: CUDA out of memory at batch 32; failed:oom after 2 attempt(s), the run continues\n[09:58:03] floor: out of GPU memory at half batch too; floor re-run on the CPU\n[09:58:40] floor: {\"exp_id\": \"floor\", \"family\": \"image_cnn\", \"metric\": \"accuracy\", \"cv\": 0.52, \"se\": 0.0374165738677394, \"val\": null, \"minutes\": 0.61}\n[09:58:40] search ...\n[09:58:40] search: {\"strategy\": \"ladder\", \"incumbent\": \"floor\", \"llm\": null, \"planner\": null, \"ladder\": {\"rounds\": 2, \"stop_reason\": \"2 stop answers\", \"incumbent\": \"floor\", \"llm_error\": null, \"llm_transient\": false, \"minutes_used\": 0.67, \"confirmed\": 0, \"refuted\": 0, \"inconclusive\": 0}, \"random\": null, \"portfolio\": nu\n[09:58:40] select ...\n[09:58:40] select: {\"final\": \"floor\", \"pick\": \"floor\", \"candidates\": [\"floor\"], \"fallback\": false, \"reason\": \"best is also the simplest within one SE\"}\n[09:58:40] package ...\n[09:58:45] package: {\"exp_id\": \"floor\", \"rows\": 12, \"standalone_identical\": true, \"standalone_seconds\": 3.6}\ndone: floor (image_cnn) CV 0.5200 +/- 0.0374 (accuracy), val n/a; floor CV 0.5200; predictions: /content/sa/clone/.pytest_tmp/test_fault_case_quick_10_0/case10/run/final/predictions.csv\n"
+E         }
+E       assert False
+
+tests/test_faults.py:31: AssertionError
+____________________ test_timeout_leaves_no_stray_processes ____________________
+
+run = PosixPath('/content/sa/clone/.pytest_tmp/test_timeout_leaves_no_stray_p0/run')
+
+    def test_timeout_leaves_no_stray_processes(run):
+        import psutil
+        run, plugin = run
+        t = time.time()
+        r = run_experiment(run, "tree", {"family": "_tree_hang", "plugin": plugin}, timeout_s=20)
+        assert r["status"] == "failed:timeout", r
+        assert time.time() - t < 90
+        gpid = int((run / "exps" / "tree" / "grandchild.pid").read_text(encoding="utf-8"))
+>       assert _wait_gone(gpid, 10), f"orphaned grandchild {gpid} survived the timeout kill"
+E       AssertionError: orphaned grandchild 22159 survived the timeout kill
+E       assert False
+E        +  where False = _wait_gone(22159, 10)
+
+tests/test_sandbox.py:140: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_encoders.py:48: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_encoders.py:83: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_encoders.py:94: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_encoders.py:160: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_faults.py:29: case 3 needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_faults.py:29: case 9 needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_features.py:301: no task data
+SKIPPED [1] tests/test_features.py:311: no task data
+SKIPPED [1] tests/test_finetune.py:56: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:70: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:84: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:93: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:101: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_finetune.py:129: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:152: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_planner.py:187: the time margin reads bench/hardware.json rates (big gbdt refused, weak linear runs)
+SKIPPED [1] tests/test_pool_val.py:123: no task data
+SKIPPED [1] tests/test_sandbox.py:88: memory cap is a Windows Job Object
+SKIPPED [1] tests/test_sandbox.py:146: firewall rule not installed (scripts/sandbox_firewall.ps1, admin)
+SKIPPED [1] tests/test_watchdog.py:203: Task Scheduler entry
+SKIPPED [1] tests/test_watchdog.py:248: the slow gbdt in flight needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_whitelist.py:99: scales bench/hardware.json gbdt rates: minutes=None on a clean clone
+2 failed, 522 passed, 22 skipped in 1268.05s (0:21:08)
