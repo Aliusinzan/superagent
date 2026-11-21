@@ -63,18 +63,33 @@ Job logs: `D:\superagent\runs\logs\<job>.out.log` / `.err.log`. Read only the ta
 ## Polling
 Poll `status.json` every 30–60 minutes at most, and only when the result changes what to build next. A heartbeat older than 5 minutes means the runner is dead.
 
-## Remote GPU: Google Colab CLI
+## Google Colab CLI (VS Code terminal)
 
-You have access to a Google Colab Pro GPU via the `colab` CLI (v0.8.0) running inside WSL.
-`colab` lives in `~/.local/bin`, which is only on PATH in a login shell: plain `wsl colab ...` fails with "command not found". Always call it as `wsl bash -lc "colab ..."`. Local paths must be WSL paths (`/mnt/c/superagent/...`).
-Check the balance with `wsl bash -lc "colab usage"` (400 compute units on 2026-11-16) and running sessions with `colab sessions`.
-Never upload `C:\sa_vault\` or the API key. Task features and practice sets are fine.
+You have access to a Google Colab Pro GPU through the `colab` CLI (v0.8.0) inside WSL. The VS Code terminal is already a WSL shell, so call `colab` directly; do not prefix commands with `wsl`.
 
-**Use the L4 GPU only (`--gpu L4`), never T4, G4, A100, H100 or TPU (user rule, 2026-11-16).**
+`colab` lives in `~/.local/bin`, which is on PATH in a login shell. If `colab` is not found, run `bash -lc "colab ..."` instead — the `-l` loads the login PATH. Local paths inside commands must be WSL paths (`/mnt/c/superagent/...`), never Windows paths.
 
-Workflow:
-1. **One-Off Jobs (Preferred)**: Run `wsl bash -lc "colab run --gpu L4 /mnt/c/superagent/<file.py> [args]"` (the script is a positional argument; there is no `-f`). This automatically provisions a VM, runs the script, downloads the output, and destroys the VM.
-2. **Persistent Sessions**: If you need multiple steps or package installs, start a session: `wsl bash -lc "colab new -s claude-work --gpu L4"`.
-3. **CRITICAL - Cleanup**: If you start a persistent session, you MUST run `wsl bash -lc "colab stop -s claude-work"` as soon as you are done to save compute units.
-4. **CRITICAL - Prevent Data Loss**: Before stopping a persistent session, ALWAYS download necessary outputs/models to the local machine using `wsl bash -lc "colab download -s claude-work <remote_path> <local_path>"`.
-5. **File Transfer**: Use `wsl bash -lc "colab upload -s claude-work <local_path> <remote_path>"` to send files to a persistent session.
+- Check the balance with `colab usage` (400 compute units on 2026-11-16) and running sessions with `colab sessions`.
+- Never upload `C:\sa_vault\` or the API key. Task features and practice sets are fine.
+- Use the L4 GPU only: `--gpu L4`. Never use T4, G4, A100, H100, or TPU (user rule, 2026-11-16).
+
+### Workflow
+
+1. **One-off jobs (preferred):** Run `colab run --gpu L4 /mnt/c/superagent/<file.py> [args]`. The script is a positional argument; there is no `-f`. This provisions a VM, runs the script, downloads the output, and destroys the VM automatically.
+2. **Persistent sessions:** only if multiple steps or package installs are needed, start one with `colab new -s claude-work --gpu L4`. Use the short alias shown in brackets by `colab sessions` with `-s <alias>` when referring to an existing session; a bare positional ID does not work.
+3. **CRITICAL - Cleanup:** after a persistent session, run `colab stop -s claude-work` as soon as you are done, to save compute units. `colab stop` with no `-s` only works when exactly one session is active.
+4. **CRITICAL - Prevent data loss:** before stopping a persistent session, always download needed outputs/models with `colab download -s claude-work <remote_path> <local_path>`.
+5. **File transfer:** upload to a persistent session with `colab upload -s claude-work <local_path> <remote_path>`.
+
+### Fallback: Windows PowerShell prompt
+
+If you are in a Windows PowerShell window instead of the WSL terminal, prefix commands with `wsl bash -lc "colab ..."`. If the command contains inner quotes or a `$`, use `wsl --% bash -lc "colab ..."` so PowerShell does not rewrite the command.
+
+### Colab CLI troubleshooting (learned 2026-11-21, session 57)
+
+- **Which install is logged in is machine state, not fixed:** the OAuth login lives in whichever CLI install the user authorized. On 2026-11-21 the Windows-side `colab` (called as `powershell.exe -NoProfile -Command "colab ..."`) held the login and `wsl bash -lc "colab ..."` demanded a fresh OAuth (interactive — only the user can complete it). Test with `colab usage` in both paths and use the one that answers; never paste the OAuth URL flow yourself.
+- **`colab upload` fails with HTTP 500 if the remote folder does not exist.** Create it first (`os.makedirs` in a small exec), or upload into `/content/` and move files on the VM.
+- **Big single uploads break:** a 1 GB upload ended in `ConnectionResetError` — and the CLI prints `Upload failed` but still **exits 0**. Judge uploads by the printed line (`Uploaded` vs `failed`), never by the exit code. The working pattern is chunks: `split -b 20971520`, upload each with up to 3 retries (~0.9–2 MB/s per connection), reassemble on the VM with a Python helper, verify the exact byte count, then delete the parts.
+- **`colab exec` takes no inline code** (positional code errors with "unexpected extra argument"). `--file <path>` reads a **local** file and runs its content remotely — helpers need no upload. Default `--timeout 30` is a no-output timeout; pass a larger one for slow steps.
+- **Launching long jobs:** run them detached from the kernel (`subprocess.Popen(..., start_new_session=True)` with stdout to a log file on the VM), then poll that log with fresh short execs. The launching exec itself can hang client-side while the cell **never ran** — before relaunching, probe (`check.log` exists? `pgrep -af <script>`?) so you do not start a second copy.
+- **Compute burn:** an idle L4 session still bills (~1.9 CU/hr on 2026-11-21). Check `colab usage` and `colab sessions` before starting new work, and `colab stop` as soon as outputs are downloaded. `/content` is session-scoped: VM recycling deletes it, so keep staging artifacts (bundle, tar, helpers) on the main disk under `runs/` and re-upload when needed.
