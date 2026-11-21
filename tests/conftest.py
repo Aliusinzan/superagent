@@ -18,3 +18,19 @@ def _no_live_llm(monkeypatch):
     for name in LLM_ENV:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv(KEY_FILE_ENV, "")
+
+
+def calibrated(*keys: str) -> bool:
+    """True when bench/hardware.json carries day-1 measured rates for every family key given.
+
+    A fresh clone has no bench/hardware.json (gitignored, machine-local; written by bench/day1_benchmark.py).
+    menu.load_hardware() then returns its fallback with families={} (menu.py:520-537), estimate() finds no
+    "sec_per_unit" rate for a family (menu.py:834-837 for gbdt, menu.py:936 for the unit_key families) and
+    returns minutes=None by design (menu.py:938). Tests whose asserted numbers derive from the measured
+    rates skip on an unbenchmarked machine, so the clean-clone nightly is green by design. The check
+    mirrors estimate()'s own per-family lookups, not a looser "families is non-empty"; a test that consumes
+    an estimate in-process should instead skip at the point of use on minutes is None (tightest).
+    """
+    from superagent.menu import load_hardware
+    fam = load_hardware().get("families") or {}
+    return all("sec_per_unit" in (fam.get(k) or {}) for k in keys)

@@ -8,14 +8,25 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from conftest import calibrated  # noqa: E402
 from faults import suite as S  # noqa: E402
 from superagent.executor import _halved, family_param  # noqa: E402
 from superagent.metrics import UnknownMetricError  # noqa: E402
 from superagent.task import _metric_from_text, _named_metric  # noqa: E402
 
 
+# quick cases whose planner decisions read the measured rates: without bench/hardware.json the estimate
+# falls back to 1.0 min (planner.py:491-493) and the remaining-time line flips:
+#   case 3  - the ladder's embed_text rung is refused for time (evidence s59: rounds.jsonl "estimate 1.0 min
+#             > 0.7 min left"), but the case asserts the encoder rung ran;
+#   case 9  - kill + watchdog-resume timings (repro s58: dies without the rates, runs with them).
+_QUICK_NEEDS_RATES = {3: ("embed_text",), 9: ("gbdt_lightgbm",)}
+
+
 @pytest.mark.parametrize("case", sorted(S.CASES))
 def test_fault_case_quick(case, tmp_path):
+    if case in _QUICK_NEEDS_RATES and not calibrated(*_QUICK_NEEDS_RATES[case]):
+        pytest.skip(f"case {case} needs bench/hardware.json rates (minutes=None on a clean clone)")
     r = S.CASES[case](tmp_path, "quick")
     assert r["passed"], json.dumps({k: r.get(k) for k in ("checks", "notes", "log_tail")}, indent=1)[-4000:]
     assert json.loads((tmp_path / f"case{case:02d}" / "result.json").read_text(encoding="utf-8"))["passed"]

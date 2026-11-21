@@ -13,6 +13,7 @@ from superagent.ledger import Caps, Ledger, load_prices
 from superagent.llm import LLMClient
 from superagent.state import read_jsonl
 from superagent.task import TARGET_COL, TaskSpec
+from conftest import calibrated
 from test_llm_ledger import MODELS, PRICES_YAML, Stub
 
 SWITCHES = {"gbdt": True, "linear": True, "tfidf_linear": True, "pairwise": True, "stack": True}
@@ -183,6 +184,8 @@ def test_stop_rules_fire_before_any_call(tmp_path, stub):
     assert pl.step() is None and pl.stopped.startswith("cost governor") and stub.requests == []
 
 
+@pytest.mark.skipif(not calibrated("gbdt_lightgbm", "linear"),
+                    reason="the time margin reads bench/hardware.json rates (big gbdt refused, weak linear runs)")
 def test_time_refusal_and_failed_run_is_inconclusive(tmp_path, stub, monkeypatch):
     run = _run_dir(tmp_path)
     import superagent.executor as EX

@@ -20,6 +20,7 @@ from superagent.metrics import get_metric
 from superagent.pipelines import SeedAveraged, build
 from superagent.state import read_jsonl
 from superagent.task import TARGET_COL, TaskSpec
+from conftest import calibrated
 from test_planner import GBDT, SWITCHES, _client, _reply
 from test_llm_ledger import Stub
 from test_search import _check_submission
@@ -95,6 +96,8 @@ def test_no_rule_is_applied_when_nothing_passes_the_gate():
 
 # ----------------------------------------------------------------------------- seed averaging
 
+@pytest.mark.skipif(not calibrated("gbdt_lightgbm"),
+                    reason="scales bench/hardware.json gbdt rates: minutes=None on a clean clone")
 def test_seed_avg_knob_scales_the_estimate_and_wraps_the_runner():
     spec = _spec()
     one = M.admit(GBDT, spec, switches=SWITCHES)

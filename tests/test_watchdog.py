@@ -14,6 +14,7 @@ import pytest
 from superagent import cli
 from superagent import watchdog as W
 from superagent.state import append_jsonl, atomic_write_json, read_jsonl
+from conftest import calibrated
 from test_llm_ledger import Stub
 from test_planner import _reply
 from test_search import _task
@@ -244,6 +245,8 @@ def _wait(cond, timeout, what):
     pytest.fail(f"timed out waiting for {what}")
 
 
+@pytest.mark.skipif(not calibrated("gbdt_lightgbm"),
+                    reason="the slow gbdt in flight needs bench/hardware.json rates (minutes=None on a clean clone)")
 def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monkeypatch):
     stub = Stub()
     opening = (200, json.dumps({"hypotheses": []}), {"prompt_tokens": 100, "completion_tokens": 10})  # analyst
