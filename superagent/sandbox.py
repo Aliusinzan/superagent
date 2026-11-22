@@ -215,6 +215,15 @@ class _Job:
 
 # ----------------------------------------------------------------------------- the sandboxed process
 
+def _descendants(pid: int) -> list:
+    """All live descendants of `pid` (psutil), [] if it is gone."""
+    import psutil
+    try:
+        return psutil.Process(pid).children(recursive=True)
+    except psutil.Error:
+        return []
+
+
 class Sandbox:
     """Start one worker command under every available limit; `wait`, `kill_tree`, `close`, `report`."""
 
@@ -261,10 +270,18 @@ class Sandbox:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
         else:
             import signal
+            # killpg alone misses a descendant that left the group (setsid / start_new_session): snapshot the
+            # tree while the parent is alive (afterwards the orphans are re-parented and unfindable), kill it all
+            descendants = _descendants(proc.pid)
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except OSError:
                 proc.kill()
+            for p in descendants:
+                try:
+                    p.kill()
+                except Exception:
+                    pass
         try:
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
