@@ -113,10 +113,17 @@ def firewall_rule_active(program: str) -> bool:
     return False
 
 
-def worker_env(base: dict | None = None, guard: bool = True) -> dict:
-    """The worker's environment: no secrets, offline hubs, dead proxies, the in-process network guard."""
+def worker_env(base: dict | None = None, guard: bool = True, mem_bytes: int | None = None) -> dict:
+    """The worker's environment: no secrets, offline hubs, dead proxies, the in-process network guard.
+    Under a small memory cap the BLAS thread pools are limited too: OpenBLAS reserves a buffer per thread at
+    import, and on a many-core box that alone exhausts a ~1 GB job limit, killing the worker with "OpenBLAS error:
+    Memory allocation still failed" (a hard exit, never a classifiable MemoryError -> failed:error, not failed:memory)."""
     env = {k: v for k, v in (os.environ if base is None else base).items() if not _SECRET.search(k)}
     env.update(_OFFLINE)
+    if mem_bytes:
+        n = str(max(1, min(os.cpu_count() or 1, int(mem_bytes / 2**30))))   # ~1 thread per GB of cap
+        for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+            env.setdefault(k, n)
     # the worker imports the same code tree as its parent (REPO), not whatever copy an editable install of the
     # venv points at (a git worktree or a second clone sharing one venv would otherwise run the other tree)
     rest = [p for p in [env.get("PYTHONPATH")] if p]
@@ -250,7 +257,7 @@ class Sandbox:
         else:
             kw["start_new_session"] = True
         self.proc = subprocess.Popen([exe, *args], stdout=stdout, stderr=subprocess.STDOUT, cwd=str(cwd),
-                                     env=worker_env(env, guard=self.guard), **kw)
+                                     env=worker_env(env, guard=self.guard, mem_bytes=self.mem_bytes), **kw)
         if self.job is not None:
             try:
                 self.job.assign(self.proc)
