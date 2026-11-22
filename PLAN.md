@@ -5,6 +5,8 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
+**IN FLIGHT (session 63, 2026-11-22 ~14:40 +05:30): Colab L4 session `sa_s63` is running the pytest-only clean clone at `eed9446` (Linux orphan-cleanup fix, open question B).** ETA ~15:00 +05:30 (S60 basis: pytest 21 min). Next session: `colab exec -s sa_s63 --timeout 60 --file runs\colab_s63\alive.py`; download summary.json + `/content/sa/logs/pytest.log` + run.log into `runs/colab_s63/` BEFORE `colab stop -s sa_s63` (idles ~1.9 CU/hr). Expect `1 failed` (case 3/[10] timing class, question C) instead of 2. Details: DEVELOPMENT.md Session 63.
+
 **Open targets (carry forward every session; mention to the user at session start and end):**
 - **None open.** The last one, coupon 2.6, was **formally restated and closed by the user (session 58, 2026-11-21)**: target = "hand-written ops beat the floor under the run's protocol" — met on all three seeds (ops 75.94/76.00/75.61 vs floor 75.51/75.31/75.07, +0.43 to +0.69), pinned by `test_coupon_pooled_floor_and_ops`; the planner then improved on the hand ops itself (`match_lookup` gbdt CV **76.13**, s44b) — that trajectory is the report's autonomy exhibit. The old ~76.4 was a spec-side calibration; the grading rubric (received 2026-11-21) scores performance by **rank among groups**, not by any absolute target. See the closing entry in `BLOCKED.md`.
 
