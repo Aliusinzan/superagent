@@ -1,9 +1,9 @@
 {
-  "queue_id": "s57-v03-gate",
+  "queue_id": "s62-full-suite",
   "jobs": [
     {
-      "name": "nightly_v03_gate_s57",
-      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\nightly.ps1 -Repo D:\\sa_git\\superagent.git -DataRoot D:\\sa_data"
+      "name": "pytest_full_s62",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra"
     }
   ]
 }
