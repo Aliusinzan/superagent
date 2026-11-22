@@ -1385,3 +1385,5 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - `bench/day1_benchmark.py` ran (9.65 min), fresh `bench/hardware.json` written for this machine. Not yet committed/pushed. Next: offline test suite.
 
 - 2026-11-22 12:58 — Session 62 close: gpu2 unreachable from this device (route problem, not key): gpu2 has ZeroTier 10.202.32.14 (net a581878f7dab3a3e); user will install ZeroTier here after the background suite finishes (needs Firefox). Full offline suite running (started 12:40, 66% at 12:58, 3 F so far, uninspected). PLAN.md Current status updated; commit pushed to origin only.
+
+- 2026-11-22 13:05 — Session 62: full offline suite finished 13:04 (1433 s): 3 failed, 531 passed, 6 skipped. 5 skips were missing SA_DATA_TASKS in the shell; re-run of data tests with it set = 60 passed. Failures: test_fault_case_quick[3],[10] (known slow-CPU timing class, decision C); test_hygiene hybrid_run_on_a_released_task_name leaks '\\llm_calls.jsonl' (hypothesis: path scrubber vs the space in 'Superagent Main working folder'; unverified). Details in PLAN.md Session 62.
