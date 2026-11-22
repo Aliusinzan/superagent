@@ -70,6 +70,14 @@ def test_redact_paths(text, expect):
     assert hygiene.scrub(text) == expect
 
 
+def test_redact_paths_with_spaces_in_directory_names():
+    p = r"D:\Superagent\Superagent Main working folder\superagent\ledgers\t\llm_calls.jsonl"
+    assert hygiene.redact_paths(f"wrote {p} ok") == "wrote <path>/llm_calls.jsonl ok"
+    esc = json.dumps(p)[1:-1]  # JSON-escaped (doubled backslashes), as in a request body
+    assert hygiene.leaks(hygiene.redact_paths(f"wrote {esc} ok")) == []
+    assert hygiene.redact_paths(r"read C:\a\b.csv and then stop") == "read <path>/b.csv and then stop"
+
+
 def test_task_name_variants_scrubbed_generic_names_kept():
     names = ["in_vehicle_coupon_recommendation"]
     t = "The In Vehicle Coupon Recommendation task (in-vehicle-coupon-recommendation; in_vehicle_coupon_recommendation)"

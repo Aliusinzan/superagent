@@ -17,7 +17,12 @@ from collections.abc import Iterable
 URL_RE = re.compile(r"\b(?:https?|ftp|file)://[^\s\"'<>)\]}]+", re.IGNORECASE)
 # Windows: C:\a\b or C:/a/b (a separator must follow the drive) and \\server\share; POSIX: /a/b/... with at least two
 # segments, not preceded by a word character, dot, slash or colon (so URLs and relative paths are left alone).
-WIN_PATH_RE = re.compile(r"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/]|\\\\)[^\s\"'<>|*?:,;()\[\]{}]*")
+# A space is part of the path when a separator still follows within the next few words (`D:\My Data\x\y.csv`);
+# otherwise a path ends at whitespace, so prose after a path is left alone.
+_WIN_CH = r"[^\s\"'<>|*?:,;()\[\]{}]"
+_WIN_WORD = r"[^\s\"'<>|*?:,;()\[\]{}\\/]"
+WIN_PATH_RE = re.compile(r"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/]|\\\\)(?:" + _WIN_CH + r"| (?=(?:" + _WIN_WORD
+                         + r"+ ){0,6}" + _WIN_WORD + r"*[\\/]))*")
 POSIX_PATH_RE = re.compile(r"(?<![\w.~/\\:])/(?:[\w.\-+@]+/)+[\w.\-+@]*")
 
 PATH_TOKEN = "<path>"
