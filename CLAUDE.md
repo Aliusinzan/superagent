@@ -34,13 +34,13 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 - Budget scope (TA, 2026-11-19): RMB 20 applies to the final evaluation run of each task; development and ablation runs do not count.
 
 ## Never
-- **Never open, list or read `C:\sa_vault\`.** It holds test labels. Only the scorer reads it, after the model lock.
+- **Never open, list or read `D:\Superagent\sa_vault\` (was `C:\sa_vault\` before the 2026-11-22 migration).** It holds test labels. Only the scorer reads it, after the model lock.
 - Never use task names, dataset names or file names to choose behaviour. Routing comes from data structure and the profile only.
 - Never read a whole training log. Read `runs/status.json` and `runs/<run>/summary.json`; on failure read the last 30 lines of the job log.
 - Never commit secrets. The API key is read from the environment variable `SA_LLM_API_KEY`, else from the text file `%USERPROFILE%\.superagent\api_key.txt` (outside the repo; user, 2026-11-18). **Never open, print or upload that file**; check it only with `superagent.llm.api_key() is not None`.
 
 ## Data
-- Task data (label-free test features): `C:\sa_data\tasks\<task>\` on the main device, `D:\sa_data\tasks\<task>\` on gpu2.
+- Task data (label-free test features): `D:\Superagent\sa_data\tasks\<task>\` on the main device (was `C:\sa_data` before the 2026-11-22 migration; user env var `SA_DATA_TASKS` points there; practice sets are in `D:\Superagent\sa_data\practice\`), `D:\sa_data\tasks\<task>\` on gpu2.
 
 ## Second device (`gpu2`, RTX 3060, PowerShell 5.1: use `;` not `&&`)
 Repo at `D:\superagent`; it pulls from the bare repo `D:\sa_git\superagent.git` on the same machine, which the main device pushes to (`git push gpu2 main`).
@@ -76,7 +76,7 @@ You have access to a Google Colab Pro GPU through the `colab` CLI (v0.8.0) insid
 `colab` lives in `~/.local/bin`, which is on PATH in a login shell. If `colab` is not found, run `bash -lc "colab ..."` instead — the `-l` loads the login PATH. Local paths inside commands must be WSL paths (`/mnt/c/superagent/...`), never Windows paths.
 
 - Check the balance with `colab usage` (400 compute units on 2026-11-16) and running sessions with `colab sessions`.
-- Never upload `C:\sa_vault\` or the API key. Task features and practice sets are fine.
+- Never upload `D:\Superagent\sa_vault\` or the API key. Task features and practice sets are fine.
 - Use the L4 GPU only: `--gpu L4`. Never use T4, G4, A100, H100, or TPU (user rule, 2026-11-16).
 
 ### Workflow

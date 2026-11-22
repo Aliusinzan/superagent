@@ -1,6 +1,6 @@
 """Run the LLM-free ablation arms (spec 5.3) on task folders, one run folder per (task, arm), then `verify` each.
 
-    python scripts/ablation.py --label s31 --budget-min 90 C:/sa_data/tasks/<task_a> C:/sa_data/tasks/<task_b>
+    python scripts/ablation.py --label s31 --budget-min 90 D:/Superagent/sa_data/tasks/<task_a> D:/Superagent/sa_data/tasks/<task_b>
     python scripts/ablation.py --label s31 --arms naive floor ... <task_dirs>    # a subset of arms
 
 Arms (no LLM call in any of them; the LLM is switched off for every child process by blanking the base URL

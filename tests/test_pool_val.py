@@ -117,7 +117,7 @@ def test_cli_pools_by_default_and_flag_turns_it_off(tmp_path):
     assert main(["verify", str(off)]) == 0
 
 
-SA_DATA = __import__("pathlib").Path(r"C:\sa_data\tasks")
+SA_DATA = __import__("pathlib").Path(__import__("os").environ.get("SA_DATA_TASKS", r"C:\sa_data\tasks"))
 
 
 @pytest.mark.skipif(not (SA_DATA / "in_vehicle_coupon_recommendation").exists(), reason="no task data")

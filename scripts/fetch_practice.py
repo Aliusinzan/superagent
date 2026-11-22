@@ -1,7 +1,7 @@
 """Download public practice sets into the task-folder layout the agent reads.
 
 Usage:
-    python scripts/fetch_practice.py --data C:\\sa_data [--only NAME ...] [--specs FILE]
+    python scripts/fetch_practice.py --data D:\\Superagent\\sa_data [--only NAME ...] [--specs FILE]
 
 Names are neutral (`p01`..`p08` practice, `r1`..`r4` reserved): no folder name, README heading or description names
 the source dataset (2.14). Reserved specs are not in the repo: pass them with `--specs` (a JSON file

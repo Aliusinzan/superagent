@@ -22,8 +22,8 @@ if __name__ == "__main__":
         def chat(self, *a, **k):
             raise RuntimeError("replay asked the LLM for a repair")
 
-    S53 = Path("C:/superagent/runs/k2_s53")
-    SRC = Path("C:/superagent/runs/src_s46_practice")
+    S53 = Path("D:/Superagent/Superagent Main working folder/superagent/runs/k2_s53")
+    SRC = Path("D:/Superagent/Superagent Main working folder/superagent/runs/src_s46_practice")
     rows = []
     for i in (2, 3, 4, 6, 7, 8):
         run = OUT / f"run{i}"

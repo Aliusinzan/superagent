@@ -1,12 +1,12 @@
 # Collect gpu2 gate results (s57). Windows PowerShell 5.1 compatible. Read-only on gpu2; no LLM, no Claude.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\collect_gpu2_results.ps1 [-Out C:\superagent\runs\gpu2_gate_log]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\collect_gpu2_results.ps1 [-Out "D:\Superagent\Superagent Main working folder\superagent\runs\gpu2_gate_log"]
 #
 # Each run: reads gpu2's runs\status.json and runs\queue_done.json over ssh, copies them plus runs\nightly\latest.json
 # and every runs\nightly\<day>\<set>\summary.json written in the last 3 days into <Out>\<timestamp>\, and appends one
 # plain-text result line to <Out>\latest.md. Registered as the per-user scheduled task `sa_gpu2_results` (every 15 min).
 param(
-    [string]$Out = "C:\superagent\runs\gpu2_gate_log",
+    [string]$Out = "D:\Superagent\Superagent Main working folder\superagent\runs\gpu2_gate_log",
     [string]$HostName = "gpu2",
     [string]$RemoteRuns = "D:/superagent/runs"
 )

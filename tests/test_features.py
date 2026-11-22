@@ -14,7 +14,7 @@ from superagent.pipelines import build
 from superagent.structure import (conflicting_duplicates, detect_ordinal, level_anchor, nested_chains)
 from superagent.task import TARGET_COL, LoadedTask, TaskSpec
 
-SA_DATA = Path(r"C:\sa_data\tasks")
+SA_DATA = Path(__import__("os").environ.get("SA_DATA_TASKS", r"C:\sa_data\tasks"))
 SW = {"gbdt": True, "linear": True, "tfidf_linear": True}
 
 
