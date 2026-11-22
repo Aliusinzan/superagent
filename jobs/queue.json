@@ -1,9 +1,10 @@
-{
-  "queue_id": "s64-full-suite",
+﻿{
+  "queue_id": "s64b-full-suite",
   "jobs": [
     {
-      "name": "pytest_full_s64",
+      "name": "pytest_full_s64b",
       "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra"
     }
   ]
 }
+
