@@ -1,0 +1,6 @@
+{"step": "untar", "exit": 0, "minutes": 0.0, "last_line": ""}
+{"step": "pip_uv", "exit": 0, "minutes": 0.05, "last_line": ""}
+{"step": "clone", "exit": 0, "minutes": 0.0, "last_line": ""}
+{"step": "uv_sync", "exit": 0, "minutes": 0.66, "last_line": " + xgboost==3.4.1"}
+{"step": "pytest", "exit": 1, "minutes": 21.76, "last_line": "2 failed, 526 passed, 19 skipped in 1302.31s (0:21:42)"}
+SUMMARY_FAILED

@@ -1,0 +1,10 @@
+﻿pid1: b'/sbin/docker-init\x00--\x00/datalab/run.sh\x00'
+[plain] worker=948 grandchild=950 ppid=1 status=sleeping sid=950 pgid=950
+[plain] psutil snapshot of worker descendants: []  -> finds grandchild: False
+[plain] env-marker scan: [948, 950]  -> finds grandchild: True
+[plain] after killpg+snapshot kill: grandchild sleeping (alive=True)
+[subreaper] worker=959 grandchild=961 ppid=959 status=sleeping sid=961 pgid=961
+[subreaper] psutil snapshot of worker descendants: [961]  -> finds grandchild: True
+[subreaper] env-marker scan: [959, 961]  -> finds grandchild: True
+[subreaper] after killpg+snapshot kill: grandchild gone (alive=False)
+done
