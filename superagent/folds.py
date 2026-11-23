@@ -24,6 +24,7 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 
 HOLDOUT = -1
 OVERLAP_UNSEEN = 0.10    # val rows sharing an entity with train below this -> entities are unseen
+MIN_FOLD_ROWS = 2        # a tiny class keeps at least this many rows out of the holdout (2 folds need 2)
 
 
 @dataclass
@@ -76,6 +77,20 @@ def choose_groups(structure: dict, n_rows: int) -> tuple[np.ndarray | None, str 
                         "no recurring entity that is unseen in val: stratified random folds")
 
 
+def _small_class_holdout(y: np.ndarray, holdout_frac: float, seed: int) -> np.ndarray:
+    """Stratified holdout for data with tiny classes: each class gives round(count * frac) rows, but always
+    leaves MIN_FOLD_ROWS rows for the folds (a class of 1-2 rows never enters the holdout), so every class
+    stays learnable in CV. Unstratified draws could take a 2-row class's only fold partner (audit 2026-11-23)."""
+    rng = np.random.default_rng(seed)
+    ho = []
+    for c in np.unique(y):
+        idx = np.where(y == c)[0]
+        take = min(int(round(len(idx) * holdout_frac)), max(0, len(idx) - MIN_FOLD_ROWS))
+        if take > 0:
+            ho.append(rng.choice(idx, size=take, replace=False))
+    return np.sort(np.concatenate(ho)) if ho else np.array([], dtype=int)
+
+
 def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int] | None = None,
                holdout_frac: float | None = None, n_repeats: int = 1, pool_val: bool = False) -> FoldPlan:
     """y covers every row allowed for fitting (train, plus val when pool_val). pool_val only records the fact."""
@@ -88,10 +103,8 @@ def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int
     groups, gsrc, reason = choose_groups(structure, n)
     if groups is not None and len(groups) != n:  # e.g. train-only groups with val pooled in (structure.py)
         raise ValueError(f"entity groups cover {len(groups)} rows but there are {n} labelled rows to fold")
-    # rare classes: never ask for more folds than the smallest class allows
-    min_class = int(np.bincount(y).min())
-    k = max(2, min(n_folds, min_class))
-    notes = [] if k == n_folds else [f"n_folds reduced to {k}: smallest class has {min_class} rows"]
+    min_class = int(np.unique(y, return_counts=True)[1].min())   # present classes only
+    notes = []
 
     # --- holdout, carved with the same scheme
     n_ho_splits = max(2, int(round(1 / holdout_frac)))
@@ -101,9 +114,19 @@ def make_folds(y: np.ndarray, structure: dict, n_folds: int = 5, seeds: list[int
         if min_class >= n_ho_splits:
             ho = next(StratifiedKFold(n_ho_splits, shuffle=True, random_state=base).split(np.zeros(n), y))[1]
         else:
-            ho = np.random.default_rng(base).choice(n, size=int(n * holdout_frac), replace=False)
-            notes.append("holdout drawn unstratified (a class is too small)")
+            ho = _small_class_holdout(y, holdout_frac, base)
+            notes.append(f"holdout drawn per class (a class is too small); classes keep >= {MIN_FOLD_ROWS} rows "
+                         "for the folds")
     rest = np.setdiff1d(np.arange(n), ho)
+
+    # rare classes: never ask for more folds than the smallest class left for the folds allows
+    min_rest = int(np.unique(y[rest], return_counts=True)[1].min()) if len(rest) else 0
+    k = max(2, min(n_folds, min_rest))
+    if k != n_folds:
+        notes.insert(0, f"n_folds reduced to {k}: smallest class has {min_rest} rows outside the holdout")
+    if min_rest < 2:
+        notes.append("a class has one row: the fold that validates it trains without it "
+                     "(single-class fits predict a constant, evaluate.fit_fold)")
 
     fold_of = np.full((n_repeats, n), HOLDOUT, dtype=int)
     for r in range(n_repeats):

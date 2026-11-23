@@ -29,6 +29,29 @@ from .task import TARGET_COL
 TUNABLE = {"f1", "f1_macro", "f1_weighted", "mcc", "cohen_kappa", "quadratic_kappa", "balanced_accuracy"}
 
 
+class ConstantModel:
+    """Stand-in for a fit on a single-class training set (a class with one row leaves its fold's training rows
+    with one class on binary data): predicts that class. Model families that need two classes (logistic
+    regression, ...) would raise instead; GBDT already did this internally."""
+
+    def __init__(self, cls: int, k: int):
+        self.cls, self.k = int(cls), int(k)
+        self.classes_ = np.array([self.cls])
+
+    def predict_proba(self, X) -> np.ndarray:
+        out = np.zeros((len(X), self.k))
+        out[:, self.cls] = 1.0
+        return out
+
+
+def fit_fold(config: dict, spec, X, y: np.ndarray):
+    """build(config).fit(X, y), or a ConstantModel when y holds a single class."""
+    u = np.unique(y)
+    if len(u) < 2:
+        return ConstantModel(u[0], spec.n_classes)
+    return build(config, spec).fit(X, y)
+
+
 def cross_validate(config: dict, spec, train: pd.DataFrame, val: pd.DataFrame | None, plan: FoldPlan,
                    metric: Metric, repeat: int = 0, fit_log: list | None = None) -> dict:
     t0 = time.time()
@@ -38,8 +61,7 @@ def cross_validate(config: dict, spec, train: pd.DataFrame, val: pd.DataFrame | 
     oof = np.full((len(y), k), np.nan)
     fold_scores = []
     for fi, (tr_idx, va_idx) in enumerate(plan.splits(repeat)):
-        model = build(config, spec)
-        model.fit(X.iloc[tr_idx], y[tr_idx])
+        model = fit_fold(config, spec, X.iloc[tr_idx], y[tr_idx])
         if fit_log is not None:
             fit_log.append({"fold": fi, "fit_rows": tr_idx.copy(), "valid_rows": va_idx.copy()})
         oof[va_idx] = model.predict_proba(X.iloc[va_idx])
@@ -57,7 +79,7 @@ def cross_validate(config: dict, spec, train: pd.DataFrame, val: pd.DataFrame | 
         res["decision"] = dec
         res["mean_tuned_oof"] = float(metric(y[mask], oof[mask], pred=apply_decision(oof[mask], dec)))
     if val is not None:
-        model = build(config, spec).fit(X.iloc[np.where(mask)[0]], y[mask])
+        model = fit_fold(config, spec, X.iloc[np.where(mask)[0]], y[mask])
         pv = model.predict_proba(val[spec.feature_cols])
         res["val_score"] = float(metric(val[TARGET_COL].to_numpy(), pv,
                                         pred=apply_decision(pv, res.get("decision"))))

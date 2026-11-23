@@ -111,3 +111,28 @@ def test_image_duplicates_by_content(tmp_path):
     (tmp_path / "val" / "b" / "val0.png").unlink()
     res = detect_entities(load_task(tmp_path, tmp_path / "_w2"), [])
     assert res["val_rows_seen_in_train"] == round(1 / 12, 4)
+
+
+# ----------------------------------------------------------------------------- tiny classes (audit 2026-11-23)
+
+@pytest.mark.parametrize("n_min", [1, 2, 3])
+def test_tiny_minority_class_stays_in_the_folds(n_min):
+    """The holdout never takes a 1-2 row class's rows; with >= 2 rows left every training fold sees the class.
+    Before the fix, 2 minority rows out of 13 lost one to an unstratified holdout and fold 0 trained on one class."""
+    y = np.array([1] * n_min + [0] * 11)
+    plan = make_folds(y, {"entities": {"candidates": []}}, n_folds=5)
+    assert check_contract(plan) == []
+    ho = plan.holdout_mask
+    assert (y[~ho] == 1).sum() >= min(n_min, 2)
+    if n_min >= 2:
+        for tr, _ in plan.splits(0):
+            assert set(y[tr]) == {0, 1}
+    else:
+        assert any("one row" in n for n in plan.notes)
+
+
+def test_tiny_class_multiclass_folds_respect_rest_counts():
+    y = np.array([2] * 2 + [1] * 40 + [0] * 60)
+    plan = make_folds(y, {"entities": {"candidates": []}}, n_folds=5)
+    assert check_contract(plan) == [] and plan.n_folds == 2
+    assert (y[plan.holdout_mask] == 2).sum() == 0

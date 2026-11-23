@@ -103,8 +103,13 @@ def cross_validate_stack(oofs: list[np.ndarray], y: np.ndarray, plan: FoldPlan, 
     oof = np.full((len(y), k), np.nan)
     scores = []
     for tr, va in plan.splits(repeat):
-        meta = _meta(C).fit(Z[tr], y[tr])
-        oof[va] = _full_proba(meta, Z[va], k)
+        u = np.unique(y[tr])
+        if len(u) < 2:  # single-class training fold (a one-row class): predict it, as evaluate.fit_fold does
+            oof[va] = 0.0
+            oof[va, int(u[0])] = 1.0
+        else:
+            meta = _meta(C).fit(Z[tr], y[tr])
+            oof[va] = _full_proba(meta, Z[va], k)
         scores.append(metric(y[va], oof[va]))
     scores = np.asarray(scores, dtype=float)
     fin = np.isfinite(scores)

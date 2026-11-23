@@ -238,3 +238,25 @@ def test_bootstrap_se_reproducible():
     y = RNG.integers(0, 2, 200)
     p = np.column_stack([1 - (q := RNG.random(200)), q])
     assert E.bootstrap_se(y, p, ACC) == E.bootstrap_se(y, p, ACC)
+
+
+def test_one_row_class_does_not_crash_a_two_class_family():
+    """Audit 2026-11-23: one minority row leaves a training fold with only the majority class. Logistic
+    regression (family linear) raised on that fold; fit_fold now predicts the constant class there."""
+    n = 30
+    df = pd.DataFrame({"num": RNG.normal(size=n), "num2": RNG.normal(size=n)})
+    y = np.array([1] + [0] * (n - 1))
+    df[TARGET_COL] = y
+    spec = TaskSpec(task_dir="synthetic", modality="tabular", target="y", classes=[0, 1], metric="accuracy",
+                    feature_cols=["num", "num2"], text_cols=[], image_col=None, id_col=None, has_val=False,
+                    n_rows={"train": n})
+    plan = make_folds(y, {}, n_folds=5)
+    res = E.cross_validate({"family": "linear", "C": 1.0}, spec, df, None, plan, ACC)
+    assert len(res["fold_scores"]) == plan.n_folds and np.isfinite(res["fold_scores"]).all()
+    assert np.isfinite(res["oof"][~plan.holdout_mask]).all()
+
+
+def test_constant_model_predicts_its_class():
+    m = E.ConstantModel(2, 4)
+    p = m.predict_proba(np.zeros((3, 1)))
+    assert p.shape == (3, 4) and (p[:, 2] == 1).all() and p.sum() == 3
