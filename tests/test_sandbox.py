@@ -172,3 +172,15 @@ def test_firewall_alone_blocks_the_sandbox_interpreter(run, monkeypatch):
     assert r["status"] == "ok" and r["sandbox"]["net_guard"] is False and r["sandbox"]["firewall"] is True
     probe = json.loads((run / "exps" / "fw" / "net_probe.json").read_text(encoding="utf-8"))
     assert probe["ip"] != "connected" and "superagent sandbox" not in probe["ip"], probe
+
+
+def test_blas_threads_capped_even_when_inherited():
+    """Audit 2026-11-23: setdefault let an inherited OPENBLAS_NUM_THREADS=64 bypass a 1 GB cap's 1 thread.
+    A smaller inherited value is still kept (decision A)."""
+    env = worker_env({"PATH": "p", "OPENBLAS_NUM_THREADS": "64", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "x"},
+                     mem_bytes=2**30)
+    assert env["OPENBLAS_NUM_THREADS"] == "1" and env["OMP_NUM_THREADS"] == "1" and env["MKL_NUM_THREADS"] == "1"
+    big = worker_env({"PATH": "p", "OMP_NUM_THREADS": "1"}, mem_bytes=64 * 2**30)
+    assert big["OMP_NUM_THREADS"] == "1"                       # smaller deliberate value kept
+    assert int(big["OPENBLAS_NUM_THREADS"]) >= 1               # unset -> the cap
+    assert "OPENBLAS_NUM_THREADS" not in worker_env({"PATH": "p"})   # no cap -> untouched

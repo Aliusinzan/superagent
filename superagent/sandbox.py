@@ -122,8 +122,15 @@ def worker_env(base: dict | None = None, guard: bool = True, mem_bytes: int | No
     env.update(_OFFLINE)
     if mem_bytes:
         n = str(max(1, min(os.cpu_count() or 1, int(mem_bytes / 2**30))))   # ~1 thread per GB of cap
+        # an inherited value is kept only when it is a smaller positive count (decision A keeps deliberate
+        # settings); a larger or unparsable one would bypass the cap (audit 2026-11-23), so it is lowered
         for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-            env.setdefault(k, n)
+            try:
+                keep = 0 < int(env.get(k, "")) <= int(n)
+            except ValueError:
+                keep = False
+            if not keep:
+                env[k] = n
     # the worker imports the same code tree as its parent (REPO), not whatever copy an editable install of the
     # venv points at (a git worktree or a second clone sharing one venv would otherwise run the other tree)
     rest = [p for p in [env.get("PYTHONPATH")] if p]
