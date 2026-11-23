@@ -79,6 +79,26 @@ class LLMError(RuntimeError):
         self.transient = bool(transient)
 
 
+_CODE_VERSION: str | None = None
+
+
+def code_version() -> str:
+    """Hash of the agent's own source (every .py under superagent/, line endings normalised so a Windows and a
+    Linux checkout agree). Stamped on every cached response: a response is replayed only by the code that
+    produced it, so a cache never feeds an old prompt's answer to changed code (audit 2026-11-23)."""
+    global _CODE_VERSION
+    if _CODE_VERSION is None:
+        root = Path(__file__).resolve().parent
+        h = hashlib.sha256()
+        for f in sorted(root.rglob("*.py")):
+            if "__pycache__" in f.parts:
+                continue
+            h.update(f.relative_to(root).as_posix().encode("utf-8") + b"\n")
+            h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+        _CODE_VERSION = "c-" + h.hexdigest()[:16]
+    return _CODE_VERSION
+
+
 def cache_key(role: str, model: str, messages: list[dict]) -> str:
     blob = json.dumps({"role": role, "model": model, "messages": messages},
                       sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -221,9 +241,12 @@ class LLMClient:
             p = self._cache_path(key)
             if p.exists():
                 try:
-                    return model, key, json.loads(p.read_text(encoding="utf-8"))
+                    rec = json.loads(p.read_text(encoding="utf-8"))
                 except json.JSONDecodeError:
                     continue  # torn write: treat as a miss
+                if rec.get("code_version") != code_version():
+                    continue  # written by other code (or before versioning): a miss, re-asked and overwritten
+                return model, key, rec
         return None
 
     # ---- one completion -----------------------------------------------------------------
@@ -238,7 +261,8 @@ class LLMClient:
         if hit is not None:
             model, key, rec = hit
             self.ledger.log_replay(role=role, model=model, purpose=purpose, cache_key=key,
-                                   replay_of=rec.get("call_id"))
+                                   replay_of=rec.get("call_id"), code_version=rec.get("code_version"),
+                                   replay_of_attempt=rec.get("attempt"))
             res.replay, res.model = True, model
             res.finish_reason, res.usage = rec.get("finish_reason"), rec.get("usage")
             return rec["text"]
@@ -289,7 +313,7 @@ class LLMClient:
                 "key": key, "role": role, "model": model, "messages": messages, "text": text,
                 "call_id": r.call_id, "attempt": self.ledger.attempt, "purpose": purpose,
                 "request_id": getattr(resp, "id", None), "created": time.time(),
-                "usage": usage, "finish_reason": finish,
+                "usage": usage, "finish_reason": finish, "code_version": code_version(),
             })
             res.model, res.finish_reason, res.usage = model, finish, usage
             return text

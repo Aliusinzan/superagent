@@ -383,13 +383,16 @@ class Ledger:
         return cost
 
     def log_replay(self, *, role: str, model: str, purpose: str, cache_key: str,
-                   replay_of: str | None) -> None:
-        """A cached response was served: no request, no cost, but the call is on record."""
+                   replay_of: str | None, code_version: str | None = None,
+                   replay_of_attempt: str | None = None) -> None:
+        """A cached response was served: no request, no cost, but the call is on record, with its provenance
+        (the original call and attempt, and the code version that asked it)."""
         with self._locked():
             append_jsonl(self.path, {
                 "call_id": uuid.uuid4().hex, "ts": time.time(), "attempt": self.attempt,
                 "status": "replay", "role": role, "model": model, "purpose": purpose,
                 "cost_cny": "0.000000000", "cache_key": cache_key, "replay_of": replay_of,
+                "replay_of_attempt": replay_of_attempt, "code_version": code_version,
                 "cum_task_cny": fmt(self._task), "cum_attempt_cny": fmt(self._att),
             })
 

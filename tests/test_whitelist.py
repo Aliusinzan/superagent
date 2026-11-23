@@ -12,6 +12,7 @@ from superagent import cli
 from superagent import folds as F
 from superagent import menu as M
 from superagent import planner as PL
+from superagent.ledger import Ledger
 from superagent import postprocess as PP
 from superagent import whitelist as W
 from superagent.executor import run_experiment
@@ -208,7 +209,8 @@ def test_flash_planner_whitelist_and_cost_stop(tmp_path, stub):
     assert s["rounds"] == 2 and any(h["exp_id"] == "w02" for h in s["hypotheses"])
     # hard cost stop: a ledger already at CNY 15 stops the loop before any request
     led = pl.llm.ledger
-    led._task = Decimal("15")
+    # CNY 15 spent by earlier attempts of the task, on file (totals are re-read under the ledger lock)
+    Ledger(led.path.parent, "earlier", led.prices, led.caps).hold(Decimal("15") - led.spent()[0], purpose="test")
     pl2 = PL.Planner(run, pl.llm, t_budget_min=60, slots=("A",), max_rounds=5, switches=SWITCHES, role="flash",
                      cost_stop_cny=15.0, subdir="planner_cost")
     n = len(stub.requests)

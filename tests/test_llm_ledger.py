@@ -636,3 +636,23 @@ def test_task_identity_follows_contents_not_folder_name(tmp_path, monkeypatch):
     assert task_identity(other) != ida and ida.startswith("t-")
     monkeypatch.setenv(TASK_ID_ENV, "final coupon/run")
     assert task_identity(other) == "final_coupon_run"
+
+
+def test_cache_replays_only_responses_from_the_same_code_version(tmp_path, prices, stub, monkeypatch):
+    """Audit 2026-11-23: the cache key had no code provenance, so changed code could replay an answer to an
+    old prompt version. Records carry `code_version`; another version (or none) is a miss, re-asked."""
+    import superagent.llm as L
+    led, cli = make(tmp_path, prices, stub)
+    cli.chat("flash", MSG, purpose="schema")
+    k = cache_key("flash", "test-flash", MSG)
+    p = tmp_path / "task_ledger" / "cache" / f"{k}.json"
+    assert json.loads(p.read_text(encoding="utf-8"))["code_version"] == L.code_version()
+    assert cli.chat("flash", MSG, purpose="schema").replay and len(stub.requests) == 1
+    rows = read_jsonl(tmp_path / "task_ledger" / "llm_calls.jsonl")
+    rep = [r for r in rows if r["status"] == "replay"][-1]
+    assert rep["code_version"] == L.code_version() and rep["replay_of_attempt"] == "a1" and rep["replay_of"]
+
+    monkeypatch.setattr(L, "_CODE_VERSION", "c-someothercode")    # the agent's code changed
+    res = cli.chat("flash", MSG, purpose="schema")
+    assert not res.replay and len(stub.requests) == 2             # re-asked, then re-stamped
+    assert json.loads(p.read_text(encoding="utf-8"))["code_version"] == "c-someothercode"

@@ -179,7 +179,7 @@ def test_stop_rules_fire_before_any_call(tmp_path, stub):
     # cost governor: an attempt already past 90% of its cap stops planner calls
     (tmp_path / "x").mkdir()
     cli2 = _client(tmp_path / "x", stub, caps=Caps(task=Decimal("17"), attempt=Decimal("0.001")))
-    cli2.ledger._att = Decimal("0.00095")
+    cli2.ledger.hold(Decimal("0.00095"), purpose="test")   # on file: the ledger re-reads totals under its lock
     pl = PL.Planner(run, cli2, switches=SWITCHES)
     assert pl.step() is None and pl.stopped.startswith("cost governor") and stub.requests == []
 
