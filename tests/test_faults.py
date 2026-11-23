@@ -19,17 +19,28 @@ from superagent.task import _metric_from_text, _named_metric  # noqa: E402
 # falls back to 1.0 min (planner.py:491-493) and the remaining-time line flips:
 #   case 3  - the ladder's embed_text rung is refused for time (evidence s59: rounds.jsonl "estimate 1.0 min
 #             > 0.7 min left"), but the case asserts the encoder rung ran;
-#   case 9  - kill + watchdog-resume timings (repro s58: dies without the rates, runs with them);
-#   case 10 - the image ladder never starts on a clean clone (no embed_image rate), so the halved-retry and
-#             failed:oom checks are never exercised (Colab S60/S62/S64 fail, gpu2 with rates passes; S65
-#             with/without-rate comparison: scripts/case10_prereq.py).
-_QUICK_NEEDS_RATES = {3: ("embed_text",), 9: ("gbdt_lightgbm",), 10: ("embed_image",)}
+#   case 9  - kill + watchdog-resume timings (repro s58: dies without the rates, runs with them).
+_QUICK_NEEDS_RATES = {3: ("embed_text",), 9: ("gbdt_lightgbm",)}
+
+
+def _embed_image_floor_selectable() -> bool:
+    """Case 10's prerequisite (S65 evidence, not a rate): the image floor is embed_image only when the switch is on
+    and the DINOv2-S weights are cached (evaluate.py floor choice). Otherwise the floor is image_cnn, which has no
+    ladder rungs (ladder.py), so the halved-retry / failed:oom rungs never run. Colab clean clone S65: fails with
+    AND without the embed_image rate (floor image_cnn, ladder results []); gpu2 (weights cached) passes."""
+    from superagent.encoders import available
+    from superagent.evaluate import IMAGE_FLOOR_ENCODER
+    from superagent.menu import load_switches
+    return bool(load_switches().get("embed_image", False)) and available(IMAGE_FLOOR_ENCODER)
 
 
 @pytest.mark.parametrize("case", sorted(S.CASES))
 def test_fault_case_quick(case, tmp_path):
     if case in _QUICK_NEEDS_RATES and not calibrated(*_QUICK_NEEDS_RATES[case]):
         pytest.skip(f"case {case} needs bench/hardware.json rates (minutes=None on a clean clone)")
+    if case == 10 and not _embed_image_floor_selectable():
+        pytest.skip("case 10 needs the embed_image floor (DINOv2-S weights cached: scripts/setup_weights.py); "
+                    "the image_cnn fallback floor has no ladder rungs to exercise the OOM retry")
     r = S.CASES[case](tmp_path, "quick")
     assert r["passed"], json.dumps({k: r.get(k) for k in ("checks", "notes", "log_tail")}, indent=1)[-4000:]
     assert json.loads((tmp_path / f"case{case:02d}" / "result.json").read_text(encoding="utf-8"))["passed"]

@@ -19,8 +19,11 @@ def main() -> int:
     out, label = Path(sys.argv[1]), sys.argv[2]
     from conftest import calibrated
     from faults import suite as S
+    from superagent.encoders import available
+    from superagent.evaluate import IMAGE_FLOOR_ENCODER
     r = S.CASES[10](out, "quick")
-    print(json.dumps({"label": label, "embed_image_rate": calibrated("embed_image"), "passed": r["passed"],
+    print(json.dumps({"label": label, "embed_image_rate": calibrated("embed_image"),
+                      "floor_weights_cached": available(IMAGE_FLOOR_ENCODER), "passed": r["passed"],
                       "checks": r["checks"], "notes": r["notes"], "minutes": r["minutes"]}), flush=True)
     return 0
 
