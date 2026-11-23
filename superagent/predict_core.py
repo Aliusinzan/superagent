@@ -14,11 +14,32 @@ import numpy as np
 import pandas as pd
 
 
-def _read_test(path: Path) -> pd.DataFrame:
+def _read_test(path: Path, meta: dict | None = None) -> pd.DataFrame:
+    """Test features: parquet, a native .npy/.npz array (the task's own format), else delimited text."""
     path = Path(path)
     if path.suffix == ".parquet":
         return pd.read_parquet(path)
+    if path.suffix.lower() in {".npy", ".npz"}:
+        return _read_array(path, meta or {})
     return pd.read_csv(path, sep=None, engine="python")
+
+
+def _read_array(path: Path, meta: dict) -> pd.DataFrame:
+    """Load a header-less array the way the task loader does (task._read_npy: a subprocess, since allow_pickle
+    can run code) and name its columns positionally: the training array's names (`array_columns`, README names
+    or c0..), without the target when the test array is one column narrower, else the feature columns."""
+    from .task import _read_npy
+    df = _read_npy(path)
+    w = df.shape[1]
+    names = list(meta.get("array_columns") or [])
+    if len(names) != w:
+        no_target = [c for c in names if c != meta.get("target")]
+        feats = list(meta.get("feature_cols") or [])
+        names = no_target if len(no_target) == w else feats if len(feats) == w else None
+    if names is None:
+        raise ValueError(f"{path.name}: {w} columns; the model expects {len(meta.get('feature_cols') or [])} "
+                         "feature columns")
+    return df.set_axis(names, axis=1)
 
 
 def predict_frame(solution_dir: Path, test: pd.DataFrame) -> pd.DataFrame:
@@ -92,7 +113,8 @@ def unreadable_mask(meta: dict, test: pd.DataFrame) -> np.ndarray:
 
 
 def predict_file(solution_dir: Path, test_path: Path, out_path: Path) -> int:
-    out = predict_frame(solution_dir, _read_test(test_path))
+    meta = json.loads((Path(solution_dir) / "meta.json").read_text(encoding="utf-8"))
+    out = predict_frame(solution_dir, _read_test(test_path, meta))
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(out_path, index=False, lineterminator="\n", encoding="utf-8")
     return len(out)

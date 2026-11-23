@@ -57,6 +57,7 @@ def test_npy_separate_labels_names_from_readme(tmp_path):
         "The columns in each `X_*.npy` file are `colour`, `flag`, `extra`. Report accuracy.", encoding="utf-8")
     lt = load_task(tmp_path, tmp_path / "_w")
     assert lt.spec.feature_cols == ["colour", "flag", "extra"]
+    assert lt.spec.sources["array_columns"] == ["colour", "flag", "extra"]   # for the standalone predictor
     assert lt.spec.sources["test_label_file_ignored"] is True
     assert "y" not in lt.spec.sources["files"]["test"]
     assert lt.spec.classes == [0, 1]  # a 9 from y_test would show up here if it had been read

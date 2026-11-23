@@ -603,6 +603,9 @@ def load_task(task_dir: str | Path, work_dir: str | Path | None = None) -> Loade
         else:
             warnings.append("feature arrays have no column names and none matched in the README")
             sources["column_names"] = "generic"
+    if by_split["train"]["X"][0].suffix.lower() in {".npy", ".npz"}:
+        # header-less arrays: the standalone predictor names a raw test array's columns positionally with these
+        sources["array_columns"] = [str(rename.get(c, c)) for c in raw_cols]
 
     if separate_labels:
         target_name = "label"

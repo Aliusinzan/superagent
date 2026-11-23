@@ -102,6 +102,8 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     _ship_rubric(run_dir, exp_id, sol / "model")
     meta = {"target": spec["target"], "classes": spec["classes"], "feature_cols": spec["feature_cols"],
             "id_col": spec["id_col"], "metric": spec["metric"], "exp_id": exp_id}
+    if (spec.get("sources") or {}).get("array_columns"):  # raw .npy/.npz test input (predict_core._read_test)
+        meta["array_columns"] = spec["sources"]["array_columns"]
     if spec.get("multilabel"):  # 4.6: label sets are written back in the task's own format
         meta["multilabel"] = spec["multilabel"]
     if spec.get("image_col"):  # fallback label for test images that cannot be decoded

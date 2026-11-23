@@ -35,3 +35,25 @@ def test_package_standalone_identical(tmp_path):
     run_experiment(run, "bad", {"family": "gbdt", "encodng": "x"}, timeout_s=300)
     with pytest.raises(PackageError):
         package(run, "bad")
+
+
+def test_standalone_predicts_from_a_native_npy_test_file(tmp_path):
+    """Audit 2026-11-23: predict.py read only parquet/CSV. A task given as header-less .npy arrays must be
+    predictable from its own raw test array (columns named from meta.json `array_columns`)."""
+    import numpy as np
+    from superagent.predict_core import predict_file
+    run, _ = _run_dir(tmp_path)
+    spec = TaskSpec.from_json((run / "spec.json").read_text(encoding="utf-8"))
+    spec.sources = {"array_columns": ["x", "c"]}
+    (run / "spec.json").write_text(spec.to_json(), encoding="utf-8")
+    (run / "manifest.json").write_text(json.dumps({"test_rows": 50}), encoding="utf-8")
+    assert run_experiment(run, "floor", {"family": "gbdt", "encoding": "onehot"}, timeout_s=300)["status"] == "ok"
+    package(run, "floor")
+    sol = run / "final" / "solution"
+    assert json.loads((sol / "meta.json").read_text(encoding="utf-8"))["array_columns"] == ["x", "c"]
+    test = pd.read_parquet(run / "sealed" / "test_X.parquet")
+    raw = tmp_path / "X_test.npy"
+    np.save(raw, test[["x", "c"]].to_numpy(dtype=object), allow_pickle=True)
+    out = tmp_path / "pred_npy.csv"
+    assert predict_file(sol, raw, out) == 50
+    assert out.read_bytes() == (run / "final" / "predictions.csv").read_bytes()
