@@ -197,8 +197,10 @@ class Case:
         return self.check("verify ok", not problems)
 
     def ledger(self, task: Path) -> list[dict]:
+        from superagent.ledger import task_identity
         from superagent.state import read_jsonl
-        return read_jsonl(self.dir / "ledgers" / task.name / "llm_calls.jsonl")
+        # same id as cli.build_llm (content hash or SA_TASK_ID, not the folder name; audit fix 4)
+        return read_jsonl(self.dir / "ledgers" / task_identity(task) / "llm_calls.jsonl")
 
     def finish(self, outcome: str) -> dict:
         passed = bool(self.checks) and all(self.checks.values())
