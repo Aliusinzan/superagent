@@ -226,7 +226,7 @@ def _members(n=2000, k=2):
         for _, va in plan.splits():
             oof[va] = prob[va]
             scores.append(ACC(y[va], prob[va]))
-        return {"name": name, "oof": oof, "fold_scores": scores, "test_proba": prob[:50]}
+        return {"name": name, "oof": oof, "fold_scores": scores}
     return y, plan, [mem("a", pa), mem("b", pb), mem("a_copy", pc)]
 
 
@@ -238,7 +238,7 @@ def test_stack_drops_near_copies_and_beats_each_member():
     best = max(np.mean(m["fold_scores"]) for m in members)
     assert st["cv"]["mean"] > best + 0.05
     assert st["keep"] and st["gate"]["accept"] and st["gate"]["incumbent"] in {"a", "a_copy"}
-    assert st["test_proba"].shape == (50, 2)
+    assert "test_proba" not in st                                    # test predicted after the lock (packager)
     assert np.isnan(st["cv"]["oof"][plan.holdout_mask]).all()         # holdout untouched
 
 
@@ -291,14 +291,16 @@ def test_stack_experiment_writes_a_packageable_model(tmp_path):
     res = run_experiment(run, "stk", a.runner)
     assert res["status"] == "ok", res.get("error")
     exp = run / "exps" / "stk"
-    for f in ("cv.json", "oof.npy", "test_pred.npy", "test_label_idx.npy", "model.pkl", "result.json"):
+    for f in ("cv.json", "oof.npy", "model.pkl", "result.json"):
         assert (exp / f).exists(), f
+    assert not (exp / "test_pred.npy").exists()   # the test set is predicted after the lock, by the packager
     cv = json.loads((exp / "cv.json").read_text(encoding="utf-8"))
     assert len(cv["fold_scores"]) == 5 and "gate" in cv["stack"] and isinstance(cv["keep"], bool)
     with open(exp / "model.pkl", "rb") as fh:
         bundle = pickle.load(fh)
     test = pd.read_parquet(run / "sealed" / "test_X.parquet")
-    assert np.allclose(bundle["model"].predict_proba(test[spec.feature_cols]), np.load(exp / "test_pred.npy"))
+    p = bundle["model"].predict_proba(test[spec.feature_cols])
+    assert p.shape == (len(test), 2) and np.allclose(p.sum(1), 1.0)
     # a missing member is rejected by the menu, and a failing stack is recorded, not raised
     with pytest.raises(M.MenuRejected, match="without a finished experiment"):
         M.admit({"family": "stack", "members": ["lin", "nope"]}, spec, run_dir=run, switches={"stack": True},

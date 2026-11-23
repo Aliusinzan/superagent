@@ -14,8 +14,9 @@ Member selection: members are ranked by CV mean in the metric's better direction
 logits correlate above `drop_corr_above` (0.98) with an already kept member. Fewer than two kept -> no stack.
 Kept only if it passes the paired-fold gate against the incumbent (default: the best member).
 
-run_stack_experiment() writes a normal experiment folder (cv.json, oof.npy, val_proba.npy, test_pred.npy,
-test_label_idx.npy, model.pkl, result.json), so packaging and the leaderboard treat a stack like any other.
+run_stack_experiment() writes a normal experiment folder (cv.json, oof.npy, val_proba.npy, model.pkl,
+result.json), so packaging and the leaderboard treat a stack like any other. No test predictions: the packager
+predicts the test set once, through the StackModel, after the model lock.
 """
 from __future__ import annotations
 
@@ -126,7 +127,7 @@ def cross_validate_stack(oofs: list[np.ndarray], y: np.ndarray, plan: FoldPlan, 
 def build_stack(members: list[dict], y: np.ndarray, plan: FoldPlan, metric: Metric,
                 incumbent: dict | None = None, C: float = 1.0, drop_corr_above: float = DROP_CORR_ABOVE,
                 y_val: np.ndarray | None = None, tune: bool = True) -> dict:
-    """members: [{"name", "oof", "fold_scores", optional "val_proba", "test_proba", "model"}].
+    """members: [{"name", "oof", "fold_scores", optional "val_proba", "model"}].
     incumbent: {"name", "fold_scores"}; default the best kept member. Returns the stack record; `keep` says
     whether it passed the gate. `model` (a StackModel) is set when every kept member carries a fitted model."""
     if len(members) < 2:
@@ -157,8 +158,6 @@ def build_stack(members: list[dict], y: np.ndarray, plan: FoldPlan, metric: Metr
         out["val_proba"] = pv
         if y_val is not None:
             out["val_score"] = float(metric(y_val, pv, pred=apply_decision(pv, cv.get("decision"))))
-    if all(m.get("test_proba") is not None for m in kept):
-        out["test_proba"] = _full_proba(meta, stack_features([m["test_proba"] for m in kept]), k)
     if all(m.get("model") is not None for m in kept):
         out["model"] = StackModel([m["model"] for m in kept], [m["name"] for m in kept], meta, k)
     return out
@@ -172,9 +171,8 @@ def _load_member(run_dir: Path, exp_id: str) -> dict:
         raise FileNotFoundError(f"stack member {exp_id!r} has no finished experiment in {d}")
     cv = json.loads((d / "cv.json").read_text(encoding="utf-8"))
     m = {"name": exp_id, "oof": np.load(d / "oof.npy"), "fold_scores": cv["fold_scores"]}
-    for key, f in (("val_proba", "val_proba.npy"), ("test_proba", "test_pred.npy")):
-        if (d / f).exists():
-            m[key] = np.load(d / f)
+    if (d / "val_proba.npy").exists():
+        m["val_proba"] = np.load(d / "val_proba.npy")
     if (d / "model.pkl").exists():
         with open(d / "model.pkl", "rb") as fh:  # written by this agent's own worker
             m["model"] = pickle.load(fh)["model"]
@@ -221,10 +219,6 @@ def run_stack_experiment(run_dir: Path, exp_id: str, config: dict) -> dict:
         np.save(exp_dir / "oof.npy", cv.pop("oof"))
         if "val_proba" in st:
             np.save(exp_dir / "val_proba.npy", st.pop("val_proba"))
-        if "test_proba" in st:
-            proba = st.pop("test_proba")
-            np.save(exp_dir / "test_pred.npy", proba)
-            np.save(exp_dir / "test_label_idx.npy", apply_decision(proba, cv.get("decision")))
         if "model" in st:
             with open(exp_dir / "model.pkl", "wb") as fh:
                 pickle.dump({"config": config, "model": st.pop("model"), "decision": cv.get("decision")}, fh)

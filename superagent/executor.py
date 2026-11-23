@@ -4,9 +4,9 @@ Each experiment runs in a fresh subprocess (`python -m superagent.executor <exp_
 
 Run directory layout the worker reads:
     run/spec.json, run/data/train.parquet, run/data/val.parquet (optional), run/folds.json + folds.npy,
-    run/sealed/test_X.parquet (read only to write test predictions)
+    (never run/sealed/: test features are read only after the model lock, by the packager; audit 2026-11-23)
 Runner contract (every family): exps/<id>/ holds
-    config.json, oof.npy, test_pred.npy, cv.json, log.txt, model.pkl   (or error.json on failure)
+    config.json, oof.npy, cv.json, log.txt, model.pkl   (or error.json on failure)
 and the parent writes exps/<id>/result.json with status ok | failed:oom | failed:timeout | failed:error.
 
 A CUDA out-of-memory error is retried once with the batch halved (and gradient accumulation doubled for families
@@ -249,10 +249,9 @@ def worker(exp_dir: Path) -> int:
     import pandas as pd
 
     from . import folds as F
-    from .evaluate import apply_decision, cross_validate, final_fit_rows
+    from .evaluate import cross_validate, final_fit_rows
     from .metrics import get_metric
     from .pipelines import build
-    from .seal import load_sealed_test
     from .state import atomic_write_json
     from .task import TARGET_COL, TaskSpec
 
@@ -288,10 +287,7 @@ def worker(exp_dir: Path) -> int:
         # final model: train incl. holdout; val only when pooling is allowed (data-split contract, folds.py)
         full = final_fit_rows(train, val, plan)
         model = build(cfg, spec).fit(full[spec.feature_cols], full[TARGET_COL].to_numpy())
-        test = load_sealed_test(run_dir)
-        proba = model.predict_proba(test[spec.feature_cols])
-        np.save(exp_dir / "test_pred.npy", proba)
-        np.save(exp_dir / "test_label_idx.npy", apply_decision(proba, res.get("decision")))
+        # no test predictions here: the test set is touched once, after the model lock (package.py)
         with open(exp_dir / "model.pkl", "wb") as f:
             pickle.dump({"config": config, "model": model, "decision": res.get("decision")}, f)
         res["metric"] = metric.name

@@ -59,9 +59,9 @@ def test_contract_oom_timeout_error(tmp_path):
     ok = run_experiment(run, "gbdt", {"family": "gbdt", "name": "floor"}, timeout_s=300)
     assert ok["status"] == "ok", ok
     d = run / "exps" / "gbdt"
-    for f in ("config.json", "oof.npy", "test_pred.npy", "cv.json", "log.txt", "model.pkl", "result.json"):
+    for f in ("config.json", "oof.npy", "cv.json", "log.txt", "model.pkl", "result.json"):
         assert (d / f).exists(), f
-    assert np.load(d / "test_pred.npy").shape == (50, 2)
+    assert not (d / "test_pred.npy").exists() and not (d / "test_label_idx.npy").exists()   # no test access
     assert ok["cv"]["mean"] > 0.8
 
     # OOM retried once with half batch / double accumulation, then succeeds
@@ -140,3 +140,23 @@ def test_orphan_worker_guards(tmp_path):
     assert _wait_gone(stale.pid, 5)
     assert "stale worker" in (d / "log.txt").read_text(encoding="utf-8")
     assert not (d / "worker.pid").exists()
+
+
+def test_experiments_never_read_the_sealed_test_set(tmp_path):
+    """Audit 2026-11-23: workers predicted the test set for every candidate before final selection. The test
+    features now stay unread until the packager runs on the locked model: with sealed/ removed, experiments
+    (a base family and a stack over two of them) still succeed."""
+    import shutil
+    from superagent import menu as M
+    run, _ = _run_dir(tmp_path)
+    shutil.rmtree(run / "sealed")
+    spec = TaskSpec.from_json((run / "spec.json").read_text(encoding="utf-8"))
+    for eid, cfg in [("lin", {"family": "linear"}), ("gb", {"family": "gbdt", "n_estimators": 40})]:
+        res = run_experiment(run, eid, cfg, timeout_s=300)
+        assert res["status"] == "ok", res.get("error")
+    a = M.admit({"family": "stack", "members": ["lin", "gb"], "C": 1.0, "drop_corr_above": 0.98}, spec,
+                run_dir=run, switches={"stack": True},
+                hw={"cuda": False, "vram_guard_gb": 0, "ram_total_gb": 16, "families": {}})
+    res = run_experiment(run, "stk", a.runner)
+    assert res["status"] == "ok", res.get("error")
+    assert not (run / "sealed").exists() and not list((run / "exps").rglob("test_*.npy"))

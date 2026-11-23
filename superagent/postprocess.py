@@ -17,7 +17,7 @@ Two steps, both after the search, both judged by the S7 paired gate:
      The best candidate whose cross-fitted fold scores pass the paired gate against argmax is applied (refitted
      on all non-holdout OOF rows); if none passes, argmax is applied. The test set is never used.
      Applied to every selection candidate (floor + confirmed experiments): OOF only, no refits.
-     The experiment's cv.json `decision`, model.pkl and test_label_idx.npy are rewritten together
+     The experiment's cv.json `decision` and model.pkl are rewritten together
      (`decision_before` keeps the old rule); `postprocess.json` in the experiment folder is written last and
      marks the step done (a resume recomputes from oof.npy and gets the same answer).
 """
@@ -150,8 +150,6 @@ def postprocess_exp(run_dir: Path, exp_id: str) -> dict:
     bundle["decision"] = rule
     with open(d / "model.pkl", "wb") as fh:
         pickle.dump(bundle, fh)
-    if (d / "test_pred.npy").exists():
-        np.save(d / "test_label_idx.npy", apply_decision(np.load(d / "test_pred.npy"), rule))
     rows = np.where(mask & np.isfinite(oof).all(1))[0]
     cv.update(decision=rule, decision_before=before,
               mean_tuned_oof=float(metric(y[rows], oof[rows], pred=apply_decision(oof[rows], rule))),

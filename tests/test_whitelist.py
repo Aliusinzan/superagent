@@ -182,9 +182,7 @@ def test_postprocess_rewrites_decision_model_and_labels_together(tmp_path):
         bundle = pickle.load(fh)
     assert bundle["decision"] == cv["decision"] == rec["decision"]
     assert cv["decision_before"] == before.get("decision") and cv["fold_scores"] == before["fold_scores"]
-    from superagent.evaluate import apply_decision
-    assert np.array_equal(np.load(d / "test_label_idx.npy"), apply_decision(np.load(d / "test_pred.npy"),
-                                                                            cv["decision"]))
+    assert not (d / "test_label_idx.npy").exists()   # no test predictions before the lock (audit 2026-11-23)
     assert rec["candidates"]["argmax"]["fold_scores"] == pytest.approx(before["fold_scores"])
     assert PP.postprocess_exp(run, "floor") == rec                                     # done: read back, not redone
     (d / "postprocess.json").unlink()
