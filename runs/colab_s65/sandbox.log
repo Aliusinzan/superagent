@@ -1,0 +1,5 @@
+s.....s                                                                  [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox.py:89: memory cap is a Windows Job Object
+SKIPPED [1] tests/test_sandbox.py:165: firewall rule not installed (scripts/sandbox_firewall.ps1, admin)
+5 passed, 2 skipped in 27.70s

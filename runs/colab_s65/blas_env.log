@@ -1,0 +1,1 @@
+{"cpu_count": 12, "cap_1gb": {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}, "cap_auto": {"OPENBLAS_NUM_THREADS": "12", "OMP_NUM_THREADS": "12", "MKL_NUM_THREADS": "12"}}

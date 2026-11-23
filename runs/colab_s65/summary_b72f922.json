@@ -1,0 +1,62 @@
+{
+ "host": "colab",
+ "kind": "s65_decisions",
+ "ok": true,
+ "python": "3.13.16",
+ "steps": [
+  {
+   "step": "untar",
+   "exit": 0,
+   "minutes": 0.0,
+   "last_line": ""
+  },
+  {
+   "step": "pip_uv",
+   "exit": 0,
+   "minutes": 0.05,
+   "last_line": ""
+  },
+  {
+   "step": "clone",
+   "exit": 0,
+   "minutes": 0.0,
+   "last_line": ""
+  },
+  {
+   "step": "uv_sync",
+   "exit": 0,
+   "minutes": 0.64,
+   "last_line": " + xgboost==3.4.1"
+  },
+  {
+   "step": "blas_env",
+   "exit": 0,
+   "minutes": 0.0,
+   "last_line": "{\"cpu_count\": 12, \"cap_1gb\": {\"OPENBLAS_NUM_THREADS\": \"1\", \"OMP_NUM_THREADS\": \"1\", \"MKL_NUM_THREADS\": \"1\"}, \"cap_auto\": {\"OPENBLAS_NUM_THREADS\": \"12\", \"OMP_NUM_THREADS\": \"12\", \"MKL_NUM_THREADS\": \"12\"}}"
+  },
+  {
+   "step": "sandbox",
+   "exit": 0,
+   "minutes": 0.49,
+   "last_line": "5 passed, 2 skipped in 27.70s"
+  },
+  {
+   "step": "c10_norates",
+   "exit": 0,
+   "minutes": 1.0,
+   "last_line": "{\"label\": \"norates\", \"embed_image_rate\": false, \"passed\": false, \"checks\": {\"exit 0\": true, \"predictions.csv written\": true, \"verify ok\": true, \"floor ok on the CPU\": true, \"log names the floor's CPU re-run\": true, \"l01 ok after one halved retry\": false, \"a ladder rung ended failed:oom after two attempts\": false, \"log names the retry\": true, \"log names failed:oom\": true}, \"notes\": [\"floor family image_cnn; ladder results []\"], \"minutes\": 0.95}"
+  },
+  {
+   "step": "c10_rates",
+   "exit": 0,
+   "minutes": 0.87,
+   "last_line": "{\"label\": \"rates\", \"embed_image_rate\": true, \"passed\": false, \"checks\": {\"exit 0\": true, \"predictions.csv written\": true, \"verify ok\": true, \"floor ok on the CPU\": true, \"log names the floor's CPU re-run\": true, \"l01 ok after one halved retry\": false, \"a ladder rung ended failed:oom after two attempts\": false, \"log names the retry\": true, \"log names failed:oom\": true}, \"notes\": [\"floor family image_cnn; ladder results []\"], \"minutes\": 0.85}"
+  },
+  {
+   "step": "pytest",
+   "exit": 0,
+   "minutes": 20.11,
+   "last_line": "529 passed, 20 skipped in 1204.28s (0:20:04)"
+  }
+ ]
+}
