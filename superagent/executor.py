@@ -306,6 +306,22 @@ def worker(exp_dir: Path) -> int:
         return {"oom": EXIT_OOM, "memory": EXIT_MEMORY}.get(kind, 1)
 
 
+def _become_subreaper() -> bool:
+    """Linux: make this worker the child subreaper (prctl PR_SET_CHILD_SUBREAPER = 36), so a descendant whose
+    parent exits (e.g. a `setsid` grandchild started through a short-lived middle process) re-parents to the worker
+    instead of PID 1, where `Sandbox.kill_tree`'s descendant snapshot can still find and kill it on a timeout
+    (S64 diagnostic on Colab: without it the orphan had ppid 1 and survived). No-op elsewhere. True if set."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        return libc.prctl(36, 1, 0, 0, 0) == 0
+    except (OSError, AttributeError):
+        return False
+
+
 if __name__ == "__main__":
+    _become_subreaper()   # before any plugin code runs
     _watch_owner()
     sys.exit(worker(Path(sys.argv[1])))

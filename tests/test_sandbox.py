@@ -1,6 +1,7 @@
 """Module 3.1 acceptance: memory cap, no network, clean kill (no stray processes), working directory."""
 import json
 import os
+import sys
 import time
 
 import pytest
@@ -141,6 +142,24 @@ def test_timeout_leaves_no_stray_processes(run):
     leftovers = [p for p in psutil.process_iter(["cmdline"])
                  if p.info["cmdline"] and str(run / "exps" / "tree") in " ".join(p.info["cmdline"])]
     assert not leftovers
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="PR_SET_CHILD_SUBREAPER is Linux-only")
+def test_worker_bootstrap_sets_child_subreaper():
+    """S64 decision B: the worker becomes the child subreaper before plugin code runs (PR_GET_CHILD_SUBREAPER=37)."""
+    import subprocess
+    code = ("import ctypes, sys; from superagent.executor import _become_subreaper; ok = _become_subreaper(); "
+            "v = ctypes.c_int(0); libc = ctypes.CDLL(None); libc.prctl(37, ctypes.byref(v), 0, 0, 0); "
+            "print(ok, v.value)")
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=repo)
+    assert out.stdout.split() == ["True", "1"], out.stdout + out.stderr
+
+
+def test_become_subreaper_is_a_noop_off_linux(monkeypatch):
+    from superagent import executor
+    monkeypatch.setattr(executor.sys, "platform", "win32")
+    assert executor._become_subreaper() is False
 
 
 @pytest.mark.skipif(not (sandbox_python() and firewall_rule_active(str(sandbox_python()))),

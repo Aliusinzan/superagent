@@ -19,8 +19,11 @@ from superagent.task import _metric_from_text, _named_metric  # noqa: E402
 # falls back to 1.0 min (planner.py:491-493) and the remaining-time line flips:
 #   case 3  - the ladder's embed_text rung is refused for time (evidence s59: rounds.jsonl "estimate 1.0 min
 #             > 0.7 min left"), but the case asserts the encoder rung ran;
-#   case 9  - kill + watchdog-resume timings (repro s58: dies without the rates, runs with them).
-_QUICK_NEEDS_RATES = {3: ("embed_text",), 9: ("gbdt_lightgbm",)}
+#   case 9  - kill + watchdog-resume timings (repro s58: dies without the rates, runs with them);
+#   case 10 - the image ladder never starts on a clean clone (no embed_image rate), so the halved-retry and
+#             failed:oom checks are never exercised (Colab S60/S62/S64 fail, gpu2 with rates passes; S65
+#             with/without-rate comparison: scripts/case10_prereq.py).
+_QUICK_NEEDS_RATES = {3: ("embed_text",), 9: ("gbdt_lightgbm",), 10: ("embed_image",)}
 
 
 @pytest.mark.parametrize("case", sorted(S.CASES))
