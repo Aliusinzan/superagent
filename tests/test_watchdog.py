@@ -305,7 +305,7 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         assert [h["status"] for h in hyps if h["id"] == "h01"].count("open") == 1
         assert len([h for h in hyps if h["id"] == "h01" and h["status"] != "open"]) == 1
         assert [e["exp_id"] for e in read_jsonl(run / "experiments.jsonl")] == ["p01"]
-        led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
+        led = read_jsonl(next((tmp_path / "ledgers").glob("t-*/llm_calls.jsonl")))
         ids = [(r["call_id"], r["status"]) for r in led]
         assert len(ids) == len(set(ids)) and sum(r["status"] == "ok" for r in led) == 8  # parse, schema, analyst, 2 x 2 planner, report
         problems, info = cli.verify_report(run)

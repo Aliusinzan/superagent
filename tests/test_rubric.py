@@ -337,7 +337,7 @@ def test_cli_hybrid_runs_the_rubric_stage_and_packages_with_test_scores(tmp_path
         res = st["stages"]["search"]["result"]
         assert res["rubric"]["error"] is None and res["rubric"]["hypothesis"]["status"] == "confirmed", res["rubric"]
         final = st["stages"]["select"]["result"]["final"]
-        rows = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
+        rows = read_jsonl(next((tmp_path / "ledgers").glob("t-*/llm_calls.jsonl")))
         assert [h["status"] for h in rows if h.get("role") == "hold"] == ["pending", "released"]
         purposes = [c["purpose"] for c in rows if c["status"] == "ok"]
         assert "rubric_pilot" in purposes and purposes.index("rubric_pilot") < purposes.index("planner")

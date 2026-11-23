@@ -246,7 +246,7 @@ def test_cli_hybrid_runs_the_schema_stage_before_the_planner(tmp_path, monkeypat
         assert res["schema"]["rounds"] == 1 and res["schema"]["error"] is None
         rec = json.loads((run / "schema" / "schema.json").read_text(encoding="utf-8"))
         assert rec["rounds"][0]["bundle"]["status"] == "ok" and rec["rounds"][0]["hypothesis"]["id"] == "sh01"
-        purposes = [c["purpose"] for c in read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
+        purposes = [c["purpose"] for c in read_jsonl(next((tmp_path / "ledgers").glob("t-*/llm_calls.jsonl")))
                     if c["status"] == "ok"]
         assert purposes[:4] == ["parse_check", "schema", "schema", "analyst"] and "planner" in purposes
         pc = json.loads((run / "parse_check.json").read_text(encoding="utf-8"))   # 2.3: agrees, no warning

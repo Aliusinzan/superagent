@@ -568,3 +568,71 @@ def test_build_llm_accepts_key_file(tmp_path, monkeypatch):
     monkeypatch.setenv(KEY_FILE_ENV, str(f))
     client, reason = build_llm(cfg, tmp_path / "task", tmp_path / "run", "a1")
     assert client is not None and reason is None
+
+
+# ----------------------------------------------------------------------------- cross-process (audit 2026-11-23)
+
+_RACE = r"""
+import sys, time
+from decimal import Decimal
+from pathlib import Path
+from superagent.ledger import BudgetExceeded, Caps, Ledger, load_prices
+led_dir, prices_yaml, attempt, start = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], float(sys.argv[4])
+while time.time() < start:
+    time.sleep(0.005)
+led = Ledger(led_dir, attempt, load_prices(prices_yaml), Caps(task=Decimal("1.0"), attempt=Decimal("1.0")))
+n = 0
+for _ in range(8):
+    try:
+        led.reserve("test-pro", 10000, 10000, role="pro", purpose="race")   # 0.2 CNY each, never settled
+        n += 1
+    except BudgetExceeded:
+        pass
+print(n)
+"""
+
+
+def test_reservations_from_parallel_processes_respect_the_task_cap(tmp_path):
+    """threading.Lock only guarded one process: four processes on one task ledger each saw only their own
+    reservations and could book 4x the cap. The file lock + re-read makes the cap hold across processes."""
+    import subprocess
+    import sys
+    import time
+    p = tmp_path / "prices_test.yaml"
+    p.write_text(PRICES_YAML, encoding="utf-8")
+    start = time.time() + 3.0
+    procs = [subprocess.Popen([sys.executable, "-c", _RACE, str(tmp_path / "led"), str(p), f"a{i}", str(start)],
+                              cwd=str(REPO), stdout=subprocess.PIPE, text=True) for i in range(4)]
+    booked = [int(pr.communicate(timeout=120)[0].strip()) for pr in procs]
+    assert all(pr.returncode == 0 for pr in procs)
+    assert sum(booked) == 5, booked                                # 5 x 0.2 = the 1.0 cap, never more
+    assert ledger_total(tmp_path / "led" / "llm_calls.jsonl") == Decimal("1.000000000")
+
+
+def test_ledger_sees_another_process_settle(tmp_path, prices):
+    a = Ledger(tmp_path / "l", "a1", prices)
+    b = Ledger(tmp_path / "l", "a2", prices)
+    r = b.reserve("test-pro", 1000, 1000, role="pro", purpose="x")
+    assert a.spent()[0] == r.reserved                             # b's open reservation counts for a
+    b.settle(r, ok=True, prompt_tokens=1000, completion_tokens=0, role="pro", purpose="x")
+    assert a.spent()[0] == Decimal("0.004000000") and a.spent()[1] == 0
+
+
+def test_task_identity_follows_contents_not_folder_name(tmp_path, monkeypatch):
+    from superagent.ledger import TASK_ID_ENV, task_identity
+    monkeypatch.delenv(TASK_ID_ENV, raising=False)
+    a = tmp_path / "x" / "task"
+    a.mkdir(parents=True)
+    (a / "train.csv").write_text("a,y\n1,0\n2,1\n", encoding="utf-8")
+    (a / "_w").mkdir()
+    (a / "_w" / "scratch.txt").write_text("work files do not count", encoding="utf-8")
+    ida = task_identity(a)
+    moved = tmp_path / "renamed_elsewhere"
+    a.rename(moved)
+    assert task_identity(moved) == ida                            # rename/move keeps the ledger
+    other = tmp_path / "y" / "task"                               # same folder name, other data
+    other.mkdir(parents=True)
+    (other / "train.csv").write_text("a,y\n1,1\n2,0\n", encoding="utf-8")
+    assert task_identity(other) != ida and ida.startswith("t-")
+    monkeypatch.setenv(TASK_ID_ENV, "final coupon/run")
+    assert task_identity(other) == "final_coupon_run"

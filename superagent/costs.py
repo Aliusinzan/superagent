@@ -1,8 +1,10 @@
 """LLM cost viewer (`superagent costs [path]`): read-only summary of every task ledger under a folder.
 
-Where the money is recorded: one ledger per task, `<ledger root>/<task folder>/llm_calls.jsonl` (root = env
-SA_LEDGER_ROOT, else `<run_dir>/../ledgers`, so `runs/<batch>/ledgers/<task>/llm_calls.jsonl` for runs started
-as `--out runs/<batch>/<name>`). Every line carries the run's `attempt` name; a run's `state.json` /
+Where the money is recorded: one ledger per task, `<ledger root>/<task id>/llm_calls.jsonl` (root = env
+SA_LEDGER_ROOT, else `<run_dir>/../ledgers`, so `runs/<batch>/ledgers/<task id>/llm_calls.jsonl` for runs started
+as `--out runs/<batch>/<name>`). The task id is `ledger.task_identity` (env SA_TASK_ID, else `t-<hash of the
+task files>`); `task.json` next to the ledger lists the task folders that used it. Ledgers written before
+2026-11-23 sit under the task folder name. Every line carries the run's `attempt` name; a run's `state.json` /
 `report/facts.json` name its ledger file (a task ledger may also hold other runs' attempts of the same task).
 This module only reads those files.
 

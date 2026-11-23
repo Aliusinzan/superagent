@@ -214,7 +214,7 @@ def test_cli_hybrid_run_loads_the_odd_task_through_the_api(tmp_path, monkeypatch
         assert cli.main(["verify", str(run)]) == 0
         pred = pd.read_csv(run / "final" / "predictions.csv")
         assert len(pred) == 40 and list(pred.columns) == ["app_id", "repaid"]
-        led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
+        led = read_jsonl(next((tmp_path / "ledgers").glob("t-*/llm_calls.jsonl")))
         assert any(r.get("purpose") == "loader" and r["status"] == "ok" for r in led)
     finally:
         stub.close()

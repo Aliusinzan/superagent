@@ -182,7 +182,7 @@ def test_cli_hybrid_with_invalid_key_still_writes_a_valid_submission(tmp_path, m
         assert res["planner"]["stop_reason"] == "LLM refused the parse-check call"   # the first call (2.3)
         assert res["ladder"]["rounds"] >= 3
         assert len(stub.requests) == 1                      # 401 is not retried
-        led = read_jsonl(tmp_path / "ledgers" / "task" / "llm_calls.jsonl")
+        led = read_jsonl(next((tmp_path / "ledgers").glob("t-*/llm_calls.jsonl")))
         assert [r["status"] for r in led if r["status"] != "pending"] == ["failed"]
     finally:
         stub.close()

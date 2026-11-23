@@ -79,14 +79,32 @@ def load_config() -> dict:
     return yaml.safe_load(CONFIG_YAML.read_text(encoding="utf-8")) or {}
 
 
+def _note_task_folder(tdir: Path, task_dir: Path) -> None:
+    """Human-readable record of which task folders used this ledger id (local file; nothing is sent)."""
+    import json
+    f = Path(tdir) / "task.json"
+    try:
+        d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        d = {}
+    seen = d.get("task_folders", [])
+    name = str(Path(task_dir).resolve())
+    if name not in seen:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"task_id": Path(tdir).name, "task_folders": seen + [name]}, indent=1),
+                     encoding="utf-8")
+
+
 def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     """(LLMClient, None) or (None, reason). Builds nothing that sends a request; a bad key shows on the first call.
 
-    Task ledger and response cache live in <ledger root>/<task folder name>/ so every attempt, restart and
-    repetition of a task shares one ledger (root: env SA_LEDGER_ROOT, else <run_dir>/../ledgers)."""
+    Task ledger and response cache live in <ledger root>/<task id>/ so every attempt, restart and repetition of
+    a task shares one ledger (root: env SA_LEDGER_ROOT, else <run_dir>/../ledgers). The id is
+    ledger.task_identity: env SA_TASK_ID, else a hash of the task files' contents, so a renamed folder keeps its
+    ledger and two datasets with the same folder name do not share one."""
     import os
 
-    from .ledger import Caps, Ledger, load_prices
+    from .ledger import Caps, Ledger, load_prices, task_identity
     from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, api_key, models_from_config
     from .menu import ROOT
 
@@ -108,7 +126,8 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     if unset:
         return None, f"environment variables not set: {unset}"
     root = Path(os.environ.get("SA_LEDGER_ROOT") or (run_dir.parent / "ledgers"))
-    tdir = root / task_dir.name
+    tdir = root / task_identity(task_dir)   # content-derived (or SA_TASK_ID), never the folder name
+    _note_task_folder(tdir, task_dir)
     ledger = Ledger(tdir, attempt, prices, Caps.from_config(cfg), run_dir=run_dir)
     return LLMClient.from_config(cfg, ledger, tdir / "cache", redact=(task_dir.name,)), None
 

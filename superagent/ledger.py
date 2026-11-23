@@ -22,6 +22,9 @@ at 90% planner calls stop. The fraction is the larger of task and attempt fracti
 """
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import os
 import threading
 import time
 import uuid
@@ -173,6 +176,71 @@ class Caps:
         return caps
 
 
+@contextlib.contextmanager
+def file_lock(path: Path, poll_s: float = 0.05, timeout_s: float = 120.0):
+    """Exclusive cross-process lock on `path` (a sidecar file, created if missing). threading.Lock alone only
+    guards threads of one process; two runs sharing a task ledger could both pass a cap check (audit 2026-11-23)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = open(path, "a+b")
+    t0 = time.time()
+    try:
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.time() - t0 > timeout_s:
+                    raise TimeoutError(f"could not lock {path} in {timeout_s:.0f} s")
+                time.sleep(poll_s)
+        yield
+    finally:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        f.close()
+
+
+TASK_ID_ENV = "SA_TASK_ID"
+_ID_CHUNK = 1 << 20
+
+
+def task_identity(task_dir: Path) -> str:
+    """Stable ledger id of a task: env SA_TASK_ID if set, else a hash of the task's contents (each file's path
+    relative to the task folder, its size, and the first and last MiB). Renaming or moving the folder keeps the
+    ledger; two different datasets in folders of the same name get separate ledgers (audit 2026-11-23)."""
+    forced = os.environ.get(TASK_ID_ENV, "").strip()
+    if forced:
+        return "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in forced)[:80]
+    task_dir = Path(task_dir)
+    h = hashlib.sha256()
+    for f in sorted(p for p in task_dir.rglob("*") if p.is_file()):
+        rel = f.relative_to(task_dir).as_posix()
+        if rel.startswith(("_", ".")):  # work dirs / hidden files written next to the data
+            continue
+        size = f.stat().st_size
+        h.update(f"{rel}|{size}|".encode("utf-8"))
+        with open(f, "rb") as fh:
+            h.update(fh.read(_ID_CHUNK))
+            if size > 2 * _ID_CHUNK:
+                fh.seek(-_ID_CHUNK, os.SEEK_END)
+                h.update(fh.read(_ID_CHUNK))
+    return "t-" + h.hexdigest()[:16]
+
+
 @dataclass
 class Reservation:
     call_id: str
@@ -181,19 +249,33 @@ class Reservation:
 
 
 class Ledger:
-    """Task ledger plus governor for one attempt. Thread-safe within a process."""
+    """Task ledger plus governor for one attempt. Thread-safe, and process-safe through `llm_calls.lock`."""
 
     def __init__(self, task_ledger_dir: Path, attempt: str, prices: dict[str, Price],
                  caps: Caps | None = None, run_dir: Path | None = None):
         self.path = Path(task_ledger_dir) / "llm_calls.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.lock_path = self.path.with_name("llm_calls.lock")
         self.attempt = str(attempt)
         self.prices = prices
         self.caps = caps or Caps()
         self.run_dir = Path(run_dir) if run_dir is not None else None
         self._lock = threading.Lock()
         self._open: dict[str, Reservation] = {}
-        self._task, self._att = self._sum_file()
+        with file_lock(self.lock_path):
+            self._task, self._att = self._sum_file()
+
+    @contextlib.contextmanager
+    def _locked(self):
+        """Thread lock + cross-process file lock, with the totals re-read from the file: another process's
+        reservations and settlements count before any cap check. _task/_att exclude this process's open
+        reservations (they are added as `held`), so those pending lines are subtracted from the file sum."""
+        with self._lock, file_lock(self.lock_path):
+            t, a = self._sum_file()
+            own = sum((r.reserved for r in self._open.values()), ZERO)
+            self._task = t - own
+            self._att = a - own
+            yield
 
     # ---- totals -------------------------------------------------------------------------
     def _sum_file(self) -> tuple[Decimal, Decimal]:
@@ -215,8 +297,9 @@ class Ledger:
         return task, att
 
     def spent(self) -> tuple[Decimal, Decimal]:
-        """(task, attempt) spend including open reservations of this process."""
-        with self._lock:
+        """(task, attempt) spend including open reservations of this process and, re-read from the file,
+        every other process's settled calls and open reservations."""
+        with self._locked():
             held = sum((r.reserved for r in self._open.values()), ZERO)
             return self._task + held, self._att + held
 
@@ -245,7 +328,7 @@ class Ledger:
         """Worst-case cost against both caps; logs a `pending` line. Raises before any send."""
         price = self.price(model)
         worst = price.cost(prompt_tokens_est, max_tokens)
-        with self._lock:
+        with self._locked():
             held = sum((r.reserved for r in self._open.values()), ZERO)
             task_after = self._task + held + worst
             att_after = self._att + held + worst
@@ -283,7 +366,7 @@ class Ledger:
             extra["official_model"] = price.official_id
         if price.platform is not None and not usage_missing:
             extra["platform_cost_cny"] = fmt(price.platform.cost(prompt_tokens, completion_tokens))
-        with self._lock:
+        with self._locked():
             self._open.pop(r.call_id, None)
             self._task += cost
             self._att += cost
@@ -302,7 +385,7 @@ class Ledger:
     def log_replay(self, *, role: str, model: str, purpose: str, cache_key: str,
                    replay_of: str | None) -> None:
         """A cached response was served: no request, no cost, but the call is on record."""
-        with self._lock:
+        with self._locked():
             append_jsonl(self.path, {
                 "call_id": uuid.uuid4().hex, "ts": time.time(), "attempt": self.attempt,
                 "status": "replay", "role": role, "model": model, "purpose": purpose,
@@ -315,7 +398,7 @@ class Ledger:
         Not capped beforehand: the tokens are already spent locally; the cost still counts."""
         price = self.price(model)
         cost = price.cost(tokens, 0)
-        with self._lock:
+        with self._locked():
             self._task += cost
             self._att += cost
             append_jsonl(self.path, {
@@ -334,7 +417,7 @@ class Ledger:
         line with no request behind it (role "hold"), so every later Ledger counts it (`_sum_file`) and the
         governor sees less budget. Raises BudgetExceeded if it does not fit. Returns its call id."""
         amount = q9(dec(amount))
-        with self._lock:
+        with self._locked():
             held = sum((r.reserved for r in self._open.values()), ZERO)
             if self._task + held + amount > self.caps.task:
                 raise BudgetExceeded(f"task cap: hold {amount} does not fit under {self.caps.task} CNY")
@@ -350,7 +433,7 @@ class Ledger:
     def release(self, call_id: str) -> bool:
         """End a hold (this process's or one an earlier process wrote): a `released` line at cost 0. False when
         there is no open hold with that id."""
-        with self._lock:
+        with self._locked():
             rows = read_jsonl(self.path)
             line = next((r for r in rows if r.get("call_id") == call_id and r.get("status") == "pending"
                          and r.get("role") == "hold"), None)
