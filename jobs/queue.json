@@ -1,8 +1,12 @@
 {
-  "queue_id": "s67-full-suite",
+  "queue_id": "s68-fix-verify",
   "jobs": [
     {
-      "name": "pytest_full_s67",
+      "name": "watchdog_x5_s68",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; foreach ($i in 1..5) { & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra tests/test_watchdog.py::test_killed_run_is_restarted_by_the_watchdog_without_repeats }"
+    },
+    {
+      "name": "pytest_full_s68",
       "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra"
     }
   ]

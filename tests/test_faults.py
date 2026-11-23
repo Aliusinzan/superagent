@@ -34,8 +34,21 @@ def _embed_image_floor_selectable() -> bool:
     return bool(load_switches().get("embed_image", False)) and available(IMAGE_FLOOR_ENCODER)
 
 
+_QUICK_NEEDS_GPU = {3, 10}  # case 3: the encoder rung; case 10: the ladder rungs after the floor OOM (all GPU-only)
+
+
+def _gpu_machine() -> bool:
+    """Mirrors menu._guard: GPU-only families are refused when hardware says cuda is False ('needs a GPU; none on
+    this machine'). S67 evidence: on the CPU-only main device quick[3]/[10] fail because every rung they assert on is
+    refused; on GPU machines (gpu2, Colab L4) both pass."""
+    from superagent.menu import load_hardware
+    return bool(load_hardware().get("cuda"))
+
+
 @pytest.mark.parametrize("case", sorted(S.CASES))
 def test_fault_case_quick(case, tmp_path):
+    if case in _QUICK_NEEDS_GPU and not _gpu_machine():
+        pytest.skip(f"case {case} exercises GPU-only rungs; this machine has no CUDA GPU (menu refuses them)")
     if case in _QUICK_NEEDS_RATES and not calibrated(*_QUICK_NEEDS_RATES[case]):
         pytest.skip(f"case {case} needs bench/hardware.json rates (minutes=None on a clean clone)")
     if case == 10 and not _embed_image_floor_selectable():

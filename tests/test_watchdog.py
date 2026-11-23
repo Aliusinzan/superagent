@@ -279,9 +279,15 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         time.sleep(1.0)
         assert not (run / "exps" / "p01" / "result.json").exists()
         parent = psutil.Process(proc.pid)
-        for p in parent.children(recursive=True) + [parent]:
+        killed = parent.children(recursive=True) + [parent]
+        for p in killed:
             p.kill()
         proc.wait(timeout=30)
+        # TerminateProcess is asynchronous, and on Windows proc.pid is the venv launcher: the interpreter that wrote
+        # heartbeat.json is its child, which proc.wait() does not cover. Wait until every killed process is gone,
+        # or W.check below can still see the heartbeat pid alive (gpu2 flake S65/S68: 'alive' != 'restarted').
+        _, still = psutil.wait_procs(killed, timeout=30)
+        assert not still, f"processes still alive after kill: {[p.pid for p in still]}"
         requests_before = len(stub.requests)
         assert requests_before == 5                       # parse check + schema + analyst + round 1 (two slots)
 

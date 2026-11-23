@@ -219,9 +219,13 @@ def _kill_tree(pid: int) -> None:
         parent = psutil.Process(pid)
     except psutil.NoSuchProcess:
         return
-    for p in parent.children(recursive=True) + [parent]:
+    killed = parent.children(recursive=True) + [parent]
+    for p in killed:
         with contextlib.suppress(psutil.NoSuchProcess):
             p.kill()
+    # kill() is asynchronous on Windows (TerminateProcess); wait until the tree is really gone so a watchdog check
+    # right after this cannot still see the heartbeat pid alive (S68: same race as the test_watchdog flake)
+    psutil.wait_procs(killed, timeout=30)
 
 
 def _wait(cond, timeout_s: float) -> bool:
