@@ -262,6 +262,6 @@ Done before the queue: Tier 0 (except `prices.yaml`, the 8 + 4 dataset choice, T
 
 ### Machines
 
-- **Main (RTX 3070):** builds and tests every module.
-- **gpu2 (RTX 3060): NOT A RESOURCE since 2026-11-23 (user); entry kept for history.** `scripts/nightly.ps1` only at gates/tags (user rule, 2026-11-16), not after every module; `hybrid+` runs from S14; fault suite from S18.
+- **Main (DESKTOP-U1MNRTJ, CPU-only, no CUDA; since the S62 migration):** builds and tests every module. GPU-only rungs are refused here, so fault cases 3/10 cannot pass on main.
+- **gpu2 (RTX 3060 12 GB): BACK as a resource for good (user, 2026-11-23, after the brief S67 drop).** The only GPU host that may hold the API key: final released-task runs, the unseen task, LLM ablation arms. Slow ZeroTier link (10.202.32.14, 95-407 ms): prefer queued jobs over long interactive ssh. `scripts/nightly.ps1` only at gates/tags (user rule, 2026-11-16), not after every module; `hybrid+` runs from S14; fault suite from S18.
 - **Colab (L4 only):** Linux clean clone at each tag (`v0.2a`, `v0.2`, `v0.3`, `v1.0`); LLM-free evidence arms and fine-tune benchmarks. Never the vault, never the API key. Always `colab stop` after downloading results.
