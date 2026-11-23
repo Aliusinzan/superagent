@@ -1,0 +1,44 @@
+{
+ "host": "colab",
+ "kind": "pytest_only",
+ "ok": true,
+ "python": "3.13.16",
+ "steps": [
+  {
+   "step": "untar",
+   "exit": 0,
+   "minutes": 0.0,
+   "last_line": ""
+  },
+  {
+   "step": "pip_uv",
+   "exit": 0,
+   "minutes": 0.05,
+   "last_line": ""
+  },
+  {
+   "step": "clone",
+   "exit": 0,
+   "minutes": 0.0,
+   "last_line": ""
+  },
+  {
+   "step": "uv_sync",
+   "exit": 0,
+   "minutes": 0.62,
+   "last_line": " + xgboost==3.4.1"
+  },
+  {
+   "step": "pytest_case7",
+   "exit": 0,
+   "minutes": 0.95,
+   "last_line": "1 passed in 55.36s"
+  },
+  {
+   "step": "pytest",
+   "exit": 0,
+   "minutes": 21.4,
+   "last_line": "542 passed, 20 skipped, 2 warnings in 1281.68s (0:21:21)"
+  }
+ ]
+}

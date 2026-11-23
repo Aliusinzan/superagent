@@ -1,0 +1,37 @@
+..................................................................sss... [ 12%]
+s.................................s.....ss.............................. [ 25%]
+............................................sssssss..................... [ 38%]
+........................................................................ [ 51%]
+........................................................................ [ 64%]
+......s................................................................. [ 76%]
+...........................................................s.....s...... [ 89%]
+..........................................ss.....s........               [100%]
+=============================== warnings summary ===============================
+tests/test_evaluate.py::test_one_row_class_does_not_crash_a_two_class_family
+tests/test_folds_structure.py::test_tiny_minority_class_stays_in_the_folds[1]
+  /content/sa/clone/.venv/lib/python3.14/site-packages/sklearn/model_selection/_split.py:812: UserWarning: The least populated class in y has only 1 members, which is less than n_splits=2.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_encoders.py:48: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_encoders.py:83: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_encoders.py:94: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_encoders.py:160: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_faults.py:40: case 3 needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_faults.py:40: case 9 needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_faults.py:42: case 10 needs the embed_image floor (DINOv2-S weights cached: scripts/setup_weights.py); the image_cnn fallback floor has no ladder rungs to exercise the OOM retry
+SKIPPED [1] tests/test_finetune.py:56: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:70: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:84: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:93: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:101: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_finetune.py:129: BAAI/bge-small-en-v1.5 weights not cached
+SKIPPED [1] tests/test_finetune.py:152: facebook/dinov2-small weights not cached
+SKIPPED [1] tests/test_planner.py:187: the time margin reads bench/hardware.json rates (big gbdt refused, weak linear runs)
+SKIPPED [1] tests/test_sandbox.py:89: memory cap is a Windows Job Object
+SKIPPED [1] tests/test_sandbox.py:165: firewall rule not installed (scripts/sandbox_firewall.ps1, admin)
+SKIPPED [1] tests/test_watchdog.py:203: Task Scheduler entry
+SKIPPED [1] tests/test_watchdog.py:248: the slow gbdt in flight needs bench/hardware.json rates (minutes=None on a clean clone)
+SKIPPED [1] tests/test_whitelist.py:100: scales bench/hardware.json gbdt rates: minutes=None on a clean clone
+542 passed, 20 skipped, 2 warnings in 1281.68s (0:21:21)
