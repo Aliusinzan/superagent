@@ -1,9 +1,9 @@
 ﻿{
-  "queue_id": "s65-full-suite",
+  "queue_id": "s65-case10-prereq",
   "jobs": [
     {
-      "name": "pytest_full_s65",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra"
+      "name": "case10_prereq_s65",
+      "cmd": "Set-Location D:\\superagent; $env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\\superagent\\scripts\\gpu2_case10_prereq.ps1"
     }
   ]
 }
