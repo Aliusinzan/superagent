@@ -47,6 +47,8 @@ Repo at `D:\superagent`; it pulls from the bare repo `D:\sa_git\superagent.git` 
 
 **Two links (2026-11-24):** `gpu2` = ZeroTier 10.202.32.14, which only works while gpu2 is on the Vizion VPN (its direct path rides the VPN; a blacklist test showed no path without it). `gpu2ts` = Tailscale 100.126.196.69 (unattended on gpu2; `HostKeyAlias` = the ZeroTier key), git remote `gpu2ts` -> same bare repo. If `ssh gpu2` times out, use `ssh gpu2ts` / `git push gpu2ts main` (the commands below work with either name).
 
+**LLM API on gpu2 (2026-11-24):** key at `C:\Users\Lucky\.superagent\api_key.txt` (presence check only); jobs set `SA_LLM_BASE_URL=https://aigc-api.hkust-gz.edu.cn/api/v2`. The API is reached over campus Wi-Fi through persistent routes `10.121.0.0/16` + `10.90.0.0/16` -> Wi-Fi gateway `10.4.135.254` plus an NRPT rule (`hkust-gz.edu.cn` -> campus DNS 10.90.63.2/.3); everything else rides the full-tunnel Vizion VPN. If API calls time out, check the gateway first (`Get-NetRoute -DestinationPrefix 10.121.0.0/16`): a new Wi-Fi network/gateway leaves those routes dead. Don't use EasyConnect (full tunnel; breaks gpu2's web access).
+
 ```
 # queue and start (edit jobs/queue.json, commit, then)
 git push gpu2 main
