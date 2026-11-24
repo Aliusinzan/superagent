@@ -1,0 +1,68 @@
+# s70 rubric-only arm: config.yaml with exactly one change (generated, do not edit by hand): rubric.enabled true
+strategy: hybrid+
+budget:
+  t_budget_min: 240
+  cny_cap_attempt: 16.0
+  cny_cap_task: 18.0
+  switch_to_flash_at: 0.75
+  stop_planner_at: 0.9
+seeds:
+- 42
+folds: 5
+holdout_frac: 0.1
+holdout_frac_small: 0.15
+pool_val: true
+vram_guard_gb_fallback:
+  main: 13.0
+  gpu2: 9.5
+executor:
+  mem_cap_frac: 0.75
+families:
+  gbdt: true
+  linear: true
+  tfidf_linear: true
+  pairwise: true
+  stack: true
+  embed_linear: true
+  finetune_text: true
+  embed_image: true
+  finetune_image: true
+  tabpfn: false
+planner:
+  diagnostics: true
+  codegen: true
+  codegen_max: 3
+  max_rejections: 4
+  schema: true
+rubric:
+  enabled: true
+  time_share: 0.25
+  cost_share: 0.4
+whitelist:
+  rounds: 30
+  max_rejections: 10
+  max_finetune_params_m: 120
+  cost_stop_cny: 15.0
+  search_share: 0.75
+  seed_avg: 3
+loader:
+  synthesis: true
+  parse_check: true
+llm:
+  api_key_env: SA_LLM_API_KEY
+  base_url_env: SA_LLM_BASE_URL
+  extra_body:
+    chat_template_kwargs:
+      enable_thinking: false
+  outage_retry_min: 5
+  profile: deepseek
+  profiles:
+    deepseek:
+      pro: DeepSeek-V4-Pro
+      flash: DeepSeek-V4.1-Flash
+    qwen:
+      pro: qwen3.8-max-0902
+      flash: qwen3.7-flash-2026-07-15
+  models:
+    flash: null
+    pro: null
