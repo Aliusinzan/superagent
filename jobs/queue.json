@@ -16,6 +16,10 @@
     {
       "name": "cmp_s70_ext_headlines",
       "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CONFIG = 'D:\\superagent\\jobs\\configs\\s70_extended.yaml'; $env:SA_CNY_CAP_TASK = '6'; $env:SA_CNY_CAP_ATTEMPT = '6'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\cmp_s70\\ext\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\cmp_s70\\ext\\headlines --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\cmp_s70\\ext\\headlines"
+    },
+    {
+      "name": "cmp_s70_ext10_headlines",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CONFIG = 'D:\\superagent\\jobs\\configs\\s70_extended.yaml'; $env:SA_CNY_CAP_TASK = '10'; $env:SA_CNY_CAP_ATTEMPT = '10'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\cmp_s70\\ext10\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\cmp_s70\\ext10\\headlines --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\cmp_s70\\ext10\\headlines"
     }
   ]
 }
