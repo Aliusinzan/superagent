@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 import typing
@@ -31,7 +32,8 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError,
 
 ROOT = Path(__file__).resolve().parents[1]
 HARDWARE_JSON = ROOT / "bench" / "hardware.json"
-CONFIG_YAML = ROOT / "config.yaml"
+CONFIG_ENV = "SA_CONFIG"   # dev/comparison runs: path of an alternate config file (default: the repo's config.yaml)
+CONFIG_YAML = Path(os.environ[CONFIG_ENV]) if os.environ.get(CONFIG_ENV) else ROOT / "config.yaml"
 MARGIN_GB = 1.5
 RAM_FRACTION = 0.75
 FLOOR_FAMILIES = {"mixed_gbdt", "image_cnn", "image_hist"}  # Tier 1 floors: always on

@@ -724,7 +724,8 @@ class Planner:
 
 
 def _planner_config() -> dict:
-    p = Path(__file__).resolve().parents[1] / "config.yaml"
+    import os
+    p = Path(os.environ.get("SA_CONFIG") or Path(__file__).resolve().parents[1] / "config.yaml")
     if not p.exists():
         return {}
     import yaml

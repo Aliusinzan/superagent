@@ -48,7 +48,7 @@ _OFFLINE = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFF
 # ----------------------------------------------------------------------------- settings
 
 def _executor_config() -> dict:
-    p = REPO / "config.yaml"
+    p = Path(os.environ.get("SA_CONFIG") or REPO / "config.yaml")
     if not p.exists():
         return {}
     import yaml
