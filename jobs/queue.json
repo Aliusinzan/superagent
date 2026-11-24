@@ -1,13 +1,13 @@
 {
-  "queue_id": "s70-ablation-no-pool-val",
+  "queue_id": "s70-gate2-paid",
   "jobs": [
     {
-      "name": "ablation_s70np",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s70np --no-pool-val --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
+      "name": "gate2_s70_coupon",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '2.5'; $env:SA_CNY_CAP_ATTEMPT = '2.5'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\gate2_s70\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation --out runs\\gate2_s70\\coupon --strategy hybrid+ --budget-min 60 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\gate2_s70\\coupon"
     },
     {
-      "name": "ablation_s70np_report",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s70np"
+      "name": "gate2_s70_headlines",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '2.5'; $env:SA_CNY_CAP_ATTEMPT = '2.5'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\gate2_s70\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\gate2_s70\\headlines --strategy hybrid+ --budget-min 60 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\gate2_s70\\headlines"
     }
   ]
 }

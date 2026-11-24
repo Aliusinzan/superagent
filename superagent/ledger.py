@@ -159,6 +159,10 @@ def estimate_prompt_tokens(messages: list[dict]) -> int:
     return n + 8
 
 
+CAP_TASK_ENV = "SA_CNY_CAP_TASK"        # optional per-run lower caps (official CNY); see Caps.from_config
+CAP_ATTEMPT_ENV = "SA_CNY_CAP_ATTEMPT"
+
+
 @dataclass
 class Caps:
     task: Decimal = Decimal("18")
@@ -169,9 +173,21 @@ class Caps:
     @classmethod
     def from_config(cls, cfg: dict) -> "Caps":
         b = cfg.get("budget", {})
-        caps = cls(dec(b.get("cny_cap_task", 18)), dec(b.get("cny_cap_attempt", 16)),
-                   dec(b.get("switch_to_flash_at", 0.75)), dec(b.get("stop_planner_at", 0.90)))
-        if caps.attempt > caps.task:
+        task, attempt = dec(b.get("cny_cap_task", 18)), dec(b.get("cny_cap_attempt", 16))
+        # dev/gate runs: env SA_CNY_CAP_TASK / SA_CNY_CAP_ATTEMPT may LOWER the caps for one run (never raise them)
+        for env, cur in ((CAP_TASK_ENV, "task"), (CAP_ATTEMPT_ENV, "attempt")):
+            v = os.environ.get(env, "").strip()
+            if v:
+                lowered = dec(v)
+                if lowered <= 0:
+                    raise ValueError(f"{env} must be positive, got {v!r}")
+                if cur == "task":
+                    task = min(task, lowered)
+                else:
+                    attempt = min(attempt, lowered)
+        attempt = min(attempt, task)  # a lowered task cap also bounds the attempt
+        caps = cls(task, attempt, dec(b.get("switch_to_flash_at", 0.75)), dec(b.get("stop_planner_at", 0.90)))
+        if dec(b.get("cny_cap_attempt", 16)) > dec(b.get("cny_cap_task", 18)):
             raise ValueError("attempt cap may not exceed the task cap")
         return caps
 

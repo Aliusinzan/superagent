@@ -221,6 +221,22 @@ def test_attempt_cap_may_not_exceed_task_cap():
     assert (c.task, c.attempt, c.switch_to_flash_at) == (Decimal("17.0"), Decimal("12.0"), Decimal("0.75"))
 
 
+def test_env_caps_only_lower_the_config_caps(monkeypatch):
+    cfg = {"budget": {"cny_cap_task": 18, "cny_cap_attempt": 16}}
+    monkeypatch.setenv("SA_CNY_CAP_TASK", "2.5")
+    c = Caps.from_config(cfg)
+    assert (c.task, c.attempt) == (Decimal("2.5"), Decimal("2.5"))   # the attempt follows a lower task cap
+    monkeypatch.setenv("SA_CNY_CAP_ATTEMPT", "1.5")
+    assert Caps.from_config(cfg).attempt == Decimal("1.5")
+    monkeypatch.setenv("SA_CNY_CAP_TASK", "40")                       # never raised above config
+    monkeypatch.setenv("SA_CNY_CAP_ATTEMPT", "30")
+    c = Caps.from_config(cfg)
+    assert (c.task, c.attempt) == (Decimal("18"), Decimal("16"))
+    monkeypatch.setenv("SA_CNY_CAP_TASK", "0")
+    with pytest.raises(ValueError):
+        Caps.from_config(cfg)
+
+
 # ---------------------------------------------------------------- governor
 def _spend(led: Ledger, model: str, completion_tokens: int):
     r = led.reserve(model, 0, completion_tokens, role="pro", purpose="seed")
