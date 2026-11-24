@@ -48,6 +48,10 @@ OPEN_ITEMS = [  # edit when a paid item runs or is approved
     "Gate 2 hybrid+ on coupon + headlines (`runs/gate2_s70`, `--budget-min 60`): coupon CNY 0.6775 (s01 gbdt CV "
     "76.16 vs floor 75.51), headlines CNY 1.4494 (p11 stack CV 73.54 vs floor 68.17); total CNY 2.1269 official, "
     "0 failed calls, under the cap.",
+    "Done s70 (2026-11-24, user-approved CNY 20 cap, on gpu2): 'spend more' comparison (`runs/cmp_s70`, hybrid+ "
+    "`--budget-min 120`): base = config.yaml (cap 2.5/task) vs ext = rubric on + planner.max_rejections 8 + "
+    "codegen_max 6 (cap 6/task), plus ext headlines at cap 10; 5 runs, CNY 6.3278 official, 0 failed calls. "
+    "Result: no gain from ext (rubric never ran: cost share at cap 6, time share at 120 min; codegen never used).",
     "Still deferred until the user gives a go-ahead: Gate 2 practice-set runs, K4, final-run evidence on the "
     "released and unseen tasks. Their ledgers appear here once run.",
 ]
