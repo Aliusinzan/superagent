@@ -44,8 +44,12 @@ OPEN_ITEMS = [  # edit when a paid item runs or is approved
     "CNY 0.1341, FAIL 28.6%). K9 + K2 + K7 total CNY 5.7497 official, under the CNY 8 cap.",
     "Done s55 (2026-11-21, user-approved CNY 1.5 cap, one run): K2 live confirmation of s54's fixes "
     "(`runs/k2_s55`, CNY 0.0853, PASS 0/16 = 0%). K9 + K2 + K7 total CNY 5.8350 official, under the CNY 8 cap.",
-    "Still deferred until the user gives a go-ahead: Gate 2 runs, K4, final-run evidence on the released and "
-    "unseen tasks. Their ledgers appear here once run.",
+    "Done s70 (2026-11-24, user-approved CNY 5 total cap = CNY 2.5 per task via SA_CNY_CAP_TASK/ATTEMPT, on gpu2): "
+    "Gate 2 hybrid+ on coupon + headlines (`runs/gate2_s70`, `--budget-min 60`): coupon CNY 0.6775 (s01 gbdt CV "
+    "76.16 vs floor 75.51), headlines CNY 1.4494 (p11 stack CV 73.54 vs floor 68.17); total CNY 2.1269 official, "
+    "0 failed calls, under the cap.",
+    "Still deferred until the user gives a go-ahead: Gate 2 practice-set runs, K4, final-run evidence on the "
+    "released and unseen tasks. Their ledgers appear here once run.",
 ]
 
 
