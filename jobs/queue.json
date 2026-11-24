@@ -1,13 +1,13 @@
 {
-  "queue_id": "s68-fix-verify",
+  "queue_id": "s69-ablation-llm-free",
   "jobs": [
     {
-      "name": "watchdog_x5_s68",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; foreach ($i in 1..5) { & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra tests/test_watchdog.py::test_killed_run_is_restarted_by_the_watchdog_without_repeats }"
+      "name": "ablation_s69",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s69 --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
     },
     {
-      "name": "pytest_full_s68",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & D:\\superagent\\.venv\\Scripts\\python.exe -m pytest -q -ra"
+      "name": "ablation_s69_report",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s69"
     }
   ]
 }
