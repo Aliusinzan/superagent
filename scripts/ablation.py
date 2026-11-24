@@ -47,12 +47,15 @@ def no_llm_env() -> dict:
     return env
 
 
-def run_one(task_dir: Path, arm: str, out_root: Path, budget_min: float, timeout_min: float) -> dict:
+def run_one(task_dir: Path, arm: str, out_root: Path, budget_min: float, timeout_min: float,
+            no_pool_val: bool = False) -> dict:
     strategy = ARMS[arm][1]
     run_dir = out_root / task_dir.name / arm
     log = out_root / f"{task_dir.name}__{arm}.log"
     cmd = [sys.executable, "-m", "superagent", "run", str(task_dir), "--out", str(run_dir),
            "--strategy", strategy, "--budget-min", str(budget_min), "--timeout-min", str(timeout_min)]
+    if no_pool_val:
+        cmd.append("--no-pool-val")
     t0 = time.time()
     with log.open("a", encoding="utf-8") as fh:
         fh.write(f"# {time.strftime('%Y-%m-%dT%H:%M:%S')} {' '.join(cmd)}\n")
@@ -74,10 +77,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     ap.add_argument("--budget-min", type=float, required=True, help="time budget per run (time budget policy)")
     ap.add_argument("--timeout-min", type=float, default=120, help="per-experiment timeout")
+    ap.add_argument("--no-pool-val", action="store_true", help="pass --no-pool-val to every run (val kept out of fitting)")
     a = ap.parse_args(argv)
     out_root = ROOT / "runs" / "ablation" / a.label
     out_root.mkdir(parents=True, exist_ok=True)
-    results = [run_one(Path(t).resolve(), arm, out_root, a.budget_min, a.timeout_min)
+    results = [run_one(Path(t).resolve(), arm, out_root, a.budget_min, a.timeout_min, a.no_pool_val)
                for t in a.tasks for arm in a.arms]
     with (out_root / "runs.jsonl").open("a", encoding="utf-8") as fh:
         for r in results:
