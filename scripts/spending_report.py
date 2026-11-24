@@ -52,6 +52,11 @@ OPEN_ITEMS = [  # edit when a paid item runs or is approved
     "`--budget-min 120`): base = config.yaml (cap 2.5/task) vs ext = rubric on + planner.max_rejections 8 + "
     "codegen_max 6 (cap 6/task), plus ext headlines at cap 10; 5 runs, CNY 6.3278 official, 0 failed calls. "
     "Result: no gain from ext (rubric never ran: cost share at cap 6, time share at 120 min; codegen never used).",
+    "Done s70 (2026-11-24, same CNY 20 approval): rubric-only headlines run (`runs/cmp_s70/rubric`, config.yaml + "
+    "rubric.enabled, `--budget-min 720`, cap 10): full annotation ran (8,941 items, 94 min); rubric hypothesis "
+    "confirmed only over the floor (r02 68.31 vs 68.17); final p06 finetune_text CV 73.00 (base 73.69); CNY 2.4466 "
+    "official; 2 failed calls without usage (CNY 0); test-row hold CNY 1.2182 released unspent. Comparison total "
+    "CNY 8.7744 of the CNY 20 cap.",
     "Still deferred until the user gives a go-ahead: Gate 2 practice-set runs, K4, final-run evidence on the "
     "released and unseen tasks. Their ledgers appear here once run.",
 ]

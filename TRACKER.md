@@ -1,6 +1,6 @@
 # TRACKER: LLM spend to date
 
-Generated 2026-11-24 19:31 CST by `python scripts/spending_report.py` from every `llm_calls.jsonl` under `runs/` and `prices.yaml`. **Do not edit by hand.** This is the one canonical spend tracker (it replaces `SPENDING.md`).
+Generated 2026-11-24 22:04 CST by `python scripts/spending_report.py` from every `llm_calls.jsonl` under `runs/` and `prices.yaml`. **Do not edit by hand.** This is the one canonical spend tracker (it replaces `SPENDING.md`).
 
 ## How to regenerate (after every run)
 
@@ -21,7 +21,7 @@ Generated 2026-11-24 19:31 CST by `python scripts/spending_report.py` from every
 
 | | Calls | Input tokens | Output tokens | Official ¥ (course) | Platform ¥ (billed) |
 |---|---:|---:|---:|---:|---:|
-| **All billed calls** | **2418** | **5,241,846** | **969,765** | **19.7537** | **9.8769** |
+| **All billed calls** | **2948** | **6,193,950** | **1,143,901** | **22.2003** | **11.1002** |
 
 Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls with usage: 0.
 
@@ -29,8 +29,8 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 
 | Model id sent | Official model | Official ¥/M in / out | Platform ¥/M in / out | Calls | In tokens | Out tokens | Official ¥ | Platform ¥ |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| DeepSeek-V4-Pro | deepseek-v4-pro | 4.5 / 13.5 | 2.25 / 6.75 | 401 | 2,546,531 | 181,046 | 13.9035 | 6.9518 |
-| DeepSeek-V4.1-Flash | deepseek-flash | 1.0 / 4.0 | 0.5 / 2.0 | 2017 | 2,695,315 | 788,719 | 5.8502 | 2.9251 |
+| DeepSeek-V4-Pro | deepseek-v4-pro | 4.5 / 13.5 | 2.25 / 6.75 | 431 | 2,747,344 | 191,061 | 14.9424 | 7.4712 |
+| DeepSeek-V4.1-Flash | deepseek-flash | 1.0 / 4.0 | 0.5 / 2.0 | 2517 | 3,446,606 | 952,840 | 7.2580 | 3.6290 |
 
 ## Per ledger (one row per run ledger, oldest first)
 
@@ -78,7 +78,8 @@ Platform bill = 50.0% of the official amount. Replays: 8 (cost 0). Failed calls 
 | 2026-11-24 18:15 | `runs/cmp_s70/base/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl` | analyst, parse_check, planner, report | 45 | 320,232 | 14,593 | 1.6150 | 0.8075 |
 | 2026-11-24 18:32 | `runs/cmp_s70/ext/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl` | analyst, parse_check, planner, report, rubric, rubric_pilot, rubric_pilot:repair | 65 | 335,786 | 20,437 | 1.5988 | 0.7994 |
 | 2026-11-24 19:02 | `runs/cmp_s70/ext10/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl` | analyst, parse_check, planner, report, rubric, rubric_pilot, rubric_pilot:repair | 57 | 272,739 | 17,683 | 1.2833 | 0.6416 |
-| **TOTAL** | | | **2418** | **5,241,846** | **969,765** | **19.7537** | **9.8769** |
+| 2026-11-24 19:35 | `runs/cmp_s70/rubric/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl` | analyst, parse_check, planner, report, rubric, rubric:repair, rubric_pilot, rubric_pilot:repair | 530 | 952,104 | 174,136 | 2.4466 | 1.2233 |
+| **TOTAL** | | | **2948** | **6,193,950** | **1,143,901** | **22.2003** | **11.1002** |
 
 ## Not billed (stub or test clients, excluded from the totals)
 
@@ -90,7 +91,7 @@ None.
 - `runs/llm_smoke/custom/ledger/llm_calls.jsonl`: official restated 0.0013 (as recorded at call time) -> 0.0006 (current prices.yaml).
 - `runs/ledgers/in_vehicle_coupon_recommendation/llm_calls.jsonl`: official restated 0.7125 (as recorded at call time) -> 0.3562 (current prices.yaml).
 - `runs/ledgers/headlines_ctr_clean/llm_calls.jsonl`: official restated 0.5913 (as recorded at call time) -> 0.2956 (current prices.yaml).
-- Recorded at call time, all billed ledgers: official 20.4068, platform 9.8769.
+- Recorded at call time, all billed ledgers: official 22.8535, platform 11.1002.
 
 ## Open paid items (not yet run)
 
@@ -101,4 +102,5 @@ None.
 - Done s55 (2026-11-21, user-approved CNY 1.5 cap, one run): K2 live confirmation of s54's fixes (`runs/k2_s55`, CNY 0.0853, PASS 0/16 = 0%). K9 + K2 + K7 total CNY 5.8350 official, under the CNY 8 cap.
 - Done s70 (2026-11-24, user-approved CNY 5 total cap = CNY 2.5 per task via SA_CNY_CAP_TASK/ATTEMPT, on gpu2): Gate 2 hybrid+ on coupon + headlines (`runs/gate2_s70`, `--budget-min 60`): coupon CNY 0.6775 (s01 gbdt CV 76.16 vs floor 75.51), headlines CNY 1.4494 (p11 stack CV 73.54 vs floor 68.17); total CNY 2.1269 official, 0 failed calls, under the cap.
 - Done s70 (2026-11-24, user-approved CNY 20 cap, on gpu2): 'spend more' comparison (`runs/cmp_s70`, hybrid+ `--budget-min 120`): base = config.yaml (cap 2.5/task) vs ext = rubric on + planner.max_rejections 8 + codegen_max 6 (cap 6/task), plus ext headlines at cap 10; 5 runs, CNY 6.3278 official, 0 failed calls. Result: no gain from ext (rubric never ran: cost share at cap 6, time share at 120 min; codegen never used).
+- Done s70 (2026-11-24, same CNY 20 approval): rubric-only headlines run (`runs/cmp_s70/rubric`, config.yaml + rubric.enabled, `--budget-min 720`, cap 10): full annotation ran (8,941 items, 94 min); rubric hypothesis confirmed only over the floor (r02 68.31 vs 68.17); final p06 finetune_text CV 73.00 (base 73.69); CNY 2.4466 official; 2 failed calls without usage (CNY 0); test-row hold CNY 1.2182 released unspent. Comparison total CNY 8.7744 of the CNY 20 cap.
 - Still deferred until the user gives a go-ahead: Gate 2 practice-set runs, K4, final-run evidence on the released and unseen tasks. Their ledgers appear here once run.
