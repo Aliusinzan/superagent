@@ -45,6 +45,8 @@ Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tier
 ## Second device (`gpu2`, RTX 3060, PowerShell 5.1: use `;` not `&&`)
 Repo at `D:\superagent`; it pulls from the bare repo `D:\sa_git\superagent.git` on the same machine, which the main device pushes to (`git push gpu2 main`).
 
+**Two links (2026-11-24):** `gpu2` = ZeroTier 10.202.32.14, which only works while gpu2 is on the Vizion VPN (its direct path rides the VPN; a blacklist test showed no path without it). `gpu2ts` = Tailscale 100.126.196.69 (unattended on gpu2; `HostKeyAlias` = the ZeroTier key), git remote `gpu2ts` -> same bare repo. If `ssh gpu2` times out, use `ssh gpu2ts` / `git push gpu2ts main` (the commands below work with either name).
+
 ```
 # queue and start (edit jobs/queue.json, commit, then)
 git push gpu2 main
