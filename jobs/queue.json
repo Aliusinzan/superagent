@@ -1,17 +1,13 @@
 {
-  "queue_id": "s71-gate2-practice",
+  "queue_id": "s75-encoder-probe",
   "jobs": [
     {
-      "name": "gate2p_s71_p05_image",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '6'; $env:SA_CNY_CAP_ATTEMPT = '6'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\gate2p_s71\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\practice\\tasks\\p05 --out runs\\gate2p_s71\\p05 --strategy hybrid+ --budget-min 60 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\gate2p_s71\\p05"
+      "name": "s75_setup_weights",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\setup_weights.py"
     },
     {
-      "name": "gate2p_s71_p03_text",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '6'; $env:SA_CNY_CAP_ATTEMPT = '6'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\gate2p_s71\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\practice\\tasks\\p03 --out runs\\gate2p_s71\\p03 --strategy hybrid+ --budget-min 60 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\gate2p_s71\\p03"
-    },
-    {
-      "name": "gate2p_s71_p07_tabular",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '6'; $env:SA_CNY_CAP_ATTEMPT = '6'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\gate2p_s71\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\practice\\tasks\\p07 --out runs\\gate2p_s71\\p07 --strategy hybrid+ --budget-min 60 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\gate2p_s71\\p07"
+      "name": "s75_encoder_probe_headlines",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\encoder_probe.py --from-run runs\\cmp_s70\\base\\headlines --out runs\\encprobe_s75\\headlines --timeout-min 120"
     }
   ]
 }
