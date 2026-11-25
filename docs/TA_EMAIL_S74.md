@@ -1,6 +1,6 @@
 # TA email draft (session 74, 2026-11-25): Qwen3-Embedding eligibility + cost-ledger questions (K4)
 
-Status: **DRAFT, not sent.** The user sends it. Record the TA's answers in `PLAN.md` "Open questions" (S74 PRIORITY item) and here.
+Status: **SENT; TA (Chengwei) answered 2026-11-25 (below).** Original status: DRAFT, not sent. The user sends it. Record the TA's answers in `PLAN.md` "Open questions" (S74 PRIORITY item) and here.
 Part B rebuilds the K4 questions from the repo record (the session 70 draft was given in chat only and was never saved); the user checks that it matches what they meant to ask.
 
 To: (TA, Chengwei; same address as the 2026-11-19 thread)
@@ -34,3 +34,14 @@ An answer before November 30 would help us a great deal.
 
 Best regards,
 [Name], on behalf of [group]
+
+
+---
+
+## TA answer (Chengwei, received 2026-11-25)
+
+- **Deadline:** submission deadline December 3, 2026, 23:59 Beijing time; the submitted SuperAgent version is frozen then.
+- **Q1-3 (encoders): allowed.** Qwen3-Embedding-0.6B and 4B are allowed as locally run general-purpose encoders for downstream classification, under the same encoder ruling (TA Q1). Local use does **not** count toward the RMB 20 budget; no official API price or substitute rate needed. The ruling also covers bge-large-en-v1.5 and e5-large-v2.
+- **Q4 (token counts): open.** TA asks us to explain in more detail how API-reported counts might differ from the platform usage page; their understanding is they should be consistent on the same calls and basis. Reply drafted (session 75, in chat): no observed discrepancy; concerns were the page's per-day/per-model aggregation, the cache-hit/miss split, and failed calls without usage. Send after the K4 comparison.
+- **Q5 (offline cross-check): yes**, the model's official tokenizer may be used if the platform gives no per-call or per-run totals.
+- **Q6 (restatement): yes**, development-call costs may be recalculated at the official DeepSeek off-peak prices as of 2026-10-21, keeping the originally recorded amounts alongside.

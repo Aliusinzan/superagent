@@ -37,6 +37,15 @@ REGISTRY: dict[str, dict] = {
                             "prefix": "query: ", "max_tokens": 512},
     "Qwen/Qwen3-Embedding-0.6B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 596,
                                   "max_tokens": 8192},
+    # TA ruling 2026-11-25: Qwen3-Embedding 0.6B/4B, bge-large-en-v1.5 and e5-large-v2 run locally are
+    # general-purpose encoders (no token cost). "half": fp16 weights on CUDA for frozen inference (4B fp32 = 16 GB
+    # would not fit a 12 GB card); fine-tunes (fresh copies) and CPU keep fp32.
+    "Qwen/Qwen3-Embedding-4B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 4022,
+                                "max_tokens": 8192, "half": True},
+    "BAAI/bge-large-en-v1.5": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 335,
+                               "max_tokens": 512},
+    "intfloat/e5-large-v2": {"kind": "text", "loader": "hf_text", "pool": "mean", "params_m": 335,
+                             "prefix": "query: ", "max_tokens": 512},
     "facebook/dinov2-small": {"kind": "image", "loader": "dinov2", "params_m": 22},
     "facebook/dinov2-base": {"kind": "image", "loader": "dinov2", "params_m": 86},
     "openai/clip-vit-base-patch16": {"kind": "image", "loader": "clip", "params_m": 86},
@@ -172,7 +181,8 @@ def _load(model_id: str, dev, fresh: bool = False):
         tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
         if meta["pool"] == "last":
             tok.padding_side = "left"
-        net = AutoModel.from_pretrained(path, local_files_only=True, torch_dtype=torch.float32)
+        dtype = torch.float16 if meta.get("half") and dev.type == "cuda" and not fresh else torch.float32
+        net = AutoModel.from_pretrained(path, local_files_only=True, torch_dtype=dtype)
         m = (tok, net.to(dev).eval())
     elif meta["loader"] == "dinov2":
         from transformers import AutoModel

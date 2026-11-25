@@ -28,6 +28,9 @@ MODELS: list[tuple[str, str]] = [
     ("microsoft/deberta-v3-small", "transformers"),
     ("microsoft/deberta-v3-base", "transformers"),
     ("Qwen/Qwen3-Embedding-0.6B", "transformers"),
+    ("Qwen/Qwen3-Embedding-4B", "transformers"),
+    ("BAAI/bge-large-en-v1.5", "transformers"),
+    ("intfloat/e5-large-v2", "transformers"),
     # image
     ("facebook/dinov2-small", "transformers"),
     ("facebook/dinov2-base", "transformers"),

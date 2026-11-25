@@ -878,7 +878,9 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
             tokens = (c.size // 14) ** 2 + 1
             per_row_units = params * (c.size / 224) ** 2
         acts = c.batch_size * tokens * h * 8 * 2 / 2**30
-        vram = params * 1e6 * 4 / 2**30 + acts + 0.7
+        from .encoders import REGISTRY as _ENC
+        wbytes = 2 if (_ENC.get(c.model) or {}).get("half") else 4          # fp16 weights on CUDA ("half")
+        vram = params * 1e6 * wbytes / 2**30 + acts + 0.7
         n_all = sum(int(v) for v in (spec.n_rows or {}).values()) or rows
         sides = 2 if pairwise and cfg.mode != "cross" else 1
         dims = h * (2 if f == "embed_image" else 1)
