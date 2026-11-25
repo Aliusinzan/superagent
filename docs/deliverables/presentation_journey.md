@@ -1,39 +1,50 @@
 # Final presentation: "The Journey of a Task" (speaker guide)
 
+**Deck:** `SuperAgent_final_presentation.pptx` (built by `build_slides.py`; its speaker notes are taken from this file,
+so edit here and rebuild). **Talk length: 7:30**, Q&A afterwards.
+
 The talk follows **one task** as it travels through SuperAgent, from a raw folder to a verified `predictions.csv`.
 Each speaker carries the task through one leg of the trip and hands it to the next.
 
 **This guide assumes you have never read the code.** Read it in this order:
 
 1. **Part 1, the primer.** Every speaker reads all of it. It explains the ten words the whole talk uses.
-2. **Your own section in Part 3.** Learn the script, then the "what this means" boxes, then the questions.
-3. **The other carriers' sections, once.** You are the backup answerer for one of them (see Part 4).
+2. **Your own slides in Part 3.** Learn the "Say this" script (it is short on purpose), then the "What this means"
+   box, which is what you need for Q&A, then the questions.
+3. **The other carriers' slides, once.** You are the backup answerer for one of them (see Part 4).
 
 How each slide is laid out below:
 
-- **On the slide**: what the audience reads. Keep it short; the slide is not your notes.
-- **Say this**: a script you can learn close to word for word. About 150–180 words per slide, which is about
-  70 seconds at a calm pace.
-- **What this means**: the plain-English explanation, so you can answer follow-ups instead of reciting.
+- **On the slide**: what the audience reads. Don't read it out; point at it.
+- **Say this**: the script. About 130 words per minute, so a 45-second slide is about 95 words. Learn it close to
+  word for word; the timing has no slack.
+- **What this means**: the elaboration. Not said aloud; it's what lets you answer follow-ups instead of reciting.
 - **If they ask**: the likely questions, with short answers you can actually say.
 
 **Running example:** the coupon task (tabular, released task 1). Every number here is pre-freeze development
-evidence (sessions 44b and 46). **[V1]** marks a number that must be replaced with the `v1.0` run before Dec 3.
+evidence. **[V1]** marks a number that must be replaced with the `v1.0` run before Dec 3.
 
 ---
 
-## Part 0: The split
+## Part 0: The split and the clock
 
-| Speaker | Role | Leg of the journey | Pipeline stages | Time (12 min talk) | Slides |
-|---|---|---|---|---|---|
-| **0** | Intro only | "Here is the problem, here is the task we'll follow" | none | ~1 min | 1 |
-| **A** | Carrier 1 | **Arrival and the safety net**: the task gets understood and a valid answer exists | `load` → `parse_check` → `structure` → `profile` → `seal` → `folds` → `floor` | ~3.5 min | 3 |
-| **B** | Carrier 2 | **The thinking loop**: the agent improves the answer one tested idea at a time | `search`: schema engineer → analyst → planner rounds → diagnostics → codegen → paired gate | ~3.5 min | 3 |
-| **C** | Carrier 3 | **Choosing, shipping, proving**: the agent picks a winner, packages it, shows it can be trusted, and says what's next (mixture of experts) | `stack` → `select` → `package` → `verify`, plus cost, resume, faults, ablation, next steps | ~3.5 min | 3 (+1 backup) |
+| Speaker | Role | Leg of the journey | Slides | Time |
+|---|---|---|---|---|
+| **0** | Intro only | "Here is the problem, here is the task we'll follow" | 1 | 0:30 |
+| **A** | Carrier 1 | **Arrival and the safety net**: the task gets understood and a valid answer exists | 2–4 | 2:10 |
+| **B** | Carrier 2 | **The thinking loop**: the agent improves the answer one tested idea at a time | 5–7 | 2:10 |
+| **C** | Carrier 3 | **Choosing, shipping, proving**: pick, package, prove, what we learned, what's next | 8–13 | 2:40 |
+| | | **Total** | 13 + backup B1 | **7:30** |
 
-A, B and C each get the same time, the same number of slides and the same share of Q&A. Speaker 0 opens and then
-sits down. If the slot turns out to be 10 minutes, each carrier cuts to ~3 min by dropping the last bullet of each
-"Say this". Confirm the slot length.
+Per-slide targets: 1 **0:30** · 2 **0:40** · 3 **0:45** · 4 **0:45** · 5 **0:40** · 6 **0:50** · 7 **0:40** ·
+8 **0:35** · 9 **0:35** · 10 **0:35** · 11 **0:20** · 12 **0:30** · 13 **0:05**. B1 is shown only in Q&A.
+
+**If you are running long** (check the clock at the handoffs: A→B at 2:40, B→C at 4:50):
+1. C skips slide 11 (benchmark) with one line: "the benchmark is on the slide: every task beats its floor".
+2. On slide 12, C doesn't explain the five "why not" tiles; they're on the slide.
+3. A and B drop the last sentence of each script.
+
+Never cut the paired gate (slide 6) or the floor (slide 4): they are the two ideas the whole design rests on.
 
 ---
 
@@ -55,7 +66,7 @@ run.** That is graded directly ("autonomy").
 We can't see the test labels, so how do we know if a model is good? We **hide part of our own training data from
 ourselves**. Split the training rows into 5 equal chunks (**folds**). Train on 4, test on the 5th, and repeat 5
 times so every chunk gets a turn. The average score is the **CV score**. Think of it as five practice exams made
-from our own homework.
+from our own homework. (Slide 3 draws exactly this.)
 
 ### 4. Out-of-fold (OOF) predictions
 Through those 5 rounds, every training row gets predicted exactly once, by a model that never saw it. Those
@@ -101,107 +112,120 @@ limit, no internet and a timeout. If it crashes or hangs, it dies alone, and the
 - **Ensemble / stacking**: combining several models' predictions into one, usually better, prediction.
 - **Mixture of experts (MoE)**: several specialist models plus a "receptionist" that decides, *for each input*,
   which specialist to trust. Speaker C explains it.
+- **Ablation**: switching one part of the system off and measuring how much worse it gets. That measures what the
+  part contributes.
 
 ---
 
-## Part 2: The running example in one paragraph
+## Part 2: The running example and the numbers on the slides
 
 The coupon task is a table. Each row describes a situation and the label is yes/no. (Read the first lines of the
 task's README so you can say in one sentence what is being predicted.) The floor model scored **CV 75.51** [V1].
 The LLM's ideas raised that to **CV 76.13** [V1] with a feature called `match_lookup`, and that is the model the agent
 shipped. The rest of the talk is the story of how it got from 75.51 to 76.13 without a human.
 
+**Every number in the deck, and where it comes from** (all pre-freeze; know the source of any number on your slides):
+
+| Number | Slide | Source |
+|---|---|---|
+| Coupon floor 75.51 ± 0.44, shipped 76.13, gate +0.61 / lower bound +0.49 | 4, 6, 8, 11 | sessions 44b/46 (running example) [V1] |
+| Floor on 5 tasks: coupon 75.51, headlines 68.17, p03 83.58, p05 95.59, p07 76.37 | 4 | s69 ablation (released), s71 Gate 2 (practice) |
+| Ablation gains over the floor: coupon ladder +0.65, random 0.00, full +0.62; headlines ladder +4.83, random +4.69, full +5.52; naive −0.87 / −17.80 | 10 | s69 LLM-free ablation; full agent = coupon s44b/46, headlines s70 base (73.69) [V1] |
+| Benchmark floor → shipped: coupon 75.51 → 76.13, headlines 68.17 → 73.69, p03 83.58 → 85.43, p05 95.59 → 96.23, p07 76.37 → 81.05 | 11 | as above; p03 and p07 are macro-F1, the rest accuracy [V1] |
+| Practice-run cost CNY 0.50 · 0.52 · 1.36 | 9 | s71 Gate 2 (p05, p03, p07) [V1] |
+
+Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the second decimal.
+
 ---
 
 ## Part 3: The talk
 
-### Speaker 0: Introduction (~1 min, 1 slide)
+### Speaker 0: Introduction (0:30)
 
-#### Slide 1: "One command, any classification task"
+#### Slide 1: One command, any classification task (0:30)
 
 **On the slide**
-- Unseen task · tabular / text / image / mixed · no human help · RMB 20 limit
 - *"A safe answer in minutes, then an LLM that may only replace it by beating it on the same folds."*
 - `superagent run <task_dir> --out <run_dir>`
+- Chips: unseen task · tabular / text / image / mixed · no human help · ≤ RMB 20 per task
+- Tile mosaic (decoration; the lit tiles name pipeline stages)
 
-**Say this**
-> "Good morning. Our assignment was to build one agent that can take a classification task it has never seen,
-> whether a table, text, images or a mix, and solve it with no human help and under 20 yuan of AI cost.
-> Our design fits in one sentence: get a safe answer in minutes, then let an AI try to beat it, but only by
-> beating it fairly, on the same tests. You start it with one command. Instead of describing the parts one by one,
-> we'll follow one real task, the coupon dataset, from the moment it arrives to the moment the answer ships. Each of
-> my teammates will carry it through one leg of the journey."
+**Say this** (~61 words)
+> "Good morning. We built one agent that solves a classification task it has never seen, in tables, text, images
+> or a mix, on its own. Our idea in one line: get a safe answer in
+> minutes, then let the AI replace it only by beating it fairly, on the same tests. We'll follow one real task,
+> coupon, from folder to answer."
 
 **Handoff**
-> "A folder of CSV files just landed on the agent's disk. [A], what happens first?"
+> "A folder just landed on the agent's disk. [A], what happens first?"
+
+**What this means**
+- "One command" matters for grading: autonomy (7 points) is judged on the agent running end to end with no human.
+- "Beating it fairly" is the paired gate (primer 7). Everyone should be able to say that in one sentence.
+- The strip of 16 tiles at the bottom of every later slide is the pipeline; the lit tiles are the current speaker's
+  leg. You can point at it at each handoff.
 
 **If they ask**: answer in one line, then pass it to the right carrier (Part 4).
 
 ---
 
-### Speaker A: Arrival and the safety net (~3.5 min, 3 slides)
+### Speaker A: Arrival and the safety net (2:10)
 
 > The question your leg answers: **"What is this task, and how do we make sure we never end up with nothing?"**
 
-#### Slide 2: "Understanding the folder" (`load`, `parse_check`)
+#### Slide 2: Understanding the folder (0:40)
 
 **On the slide**
-- Rule-based reader → one `TaskSpec` (type, target, ID, classes, metric)
-- Reader fails? → the LLM writes a loader, behind gates
-- One cheap LLM call reads the README. **If it disagrees, the rules win.**
+- Three rows of tiles, each read left to right: folder → rule-based reader → TaskSpec built; reader fails? → LLM
+  writes `load()` → behind gates; README → one cheap LLM call → **Disagree? Rules win**
+- The TaskSpec "ID card": type tabular · target yes / no · id detected · classes 2 · metric accuracy
 
-**Say this**
-> "The task arrives as a folder, and we don't know its format in advance: it could be CSVs, parquet files, folders
-> of images or a zip. First, a rule-based reader turns whatever is there into one standard description we call the
-> task spec: what kind of data it is, which column is the answer, which column is the ID, how many classes there
-> are, and how the course will score it.
-> If the reader can't make sense of the folder, the agent asks the LLM to write a small loading function. That code
-> is checked and run in a sandbox before we trust it, and files that look like test labels are hidden from it.
-> Then one cheap LLM call reads the README and tells us what it thinks the metric and the target are. We compare.
-> If the LLM disagrees with the rules, **the rules win** and we log a warning, because a hallucinated metric would
-> quietly optimise the wrong thing for hours. For coupon, the built-in reader handled it cleanly: a table, a yes/no
-> target, scored by accuracy."
+**Say this** (~87 words)
+> "The folder could hold CSVs, parquet, images or a zip. A rule-based reader turns it into one task spec, an ID card:
+> data type, target, ID column, classes and metric. If the reader fails, the LLM writes a small loader, but it only
+> sees file names and first lines, and it runs in a sandbox behind a contract check. Then one cheap LLM call reads the
+> README. If it disagrees with the rules, the rules win, because a hallucinated metric would optimise the wrong thing
+> for hours."
 
 **What this means**
-- `TaskSpec` is a little "ID card" for the task that every later stage reads.
-- Why we don't just trust the LLM: rules are predictable, the LLM can make things up. The LLM is a second opinion,
-  not the boss.
+- `TaskSpec` is the "ID card" every later stage reads. Get it wrong and everything after is wrong, which is why it's
+  built by predictable rules first.
+- The LLM is a second opinion, not the boss: rules are predictable, the LLM can make things up. A disagreement is
+  logged as a warning, which is also evidence for the report.
+- Loader synthesis is the fallback for unknown formats. Its contract: row counts match, no missing labels, at least
+  two classes. Files that look like test labels are hidden from it.
 - An unknown metric name stops the run **at minute 0** with a clear error, instead of at hour 3 (fault case 12).
 
 **If they ask**
-- *"What if the format is something weird?"* → "Loader synthesis: the LLM writes a `load()` function. It sees only
-  file names and the first few lines, never full data, and its output must pass a contract check: row counts match,
-  no missing labels, at least two classes."
+- *"What if the format is something weird?"* → "Loader synthesis: the LLM writes a `load()` function from file names
+  and the first few lines only, and its output must pass a contract check before we trust it."
 - *"Does the agent know it's the coupon task?"* → "No. There is no task-name logic anywhere, and a test greps the
   code and prompts for task names. It only sees the data's shape."
 
-#### Slide 3: "Looking before leaping" (`structure`, `profile`, `seal`, `folds`)
+#### Slide 3: Looking before leaping (0:45)
 
 **On the slide**
-- **Structure**: pairs, groups, ordinal levels, missing-as-signal (statistics only)
-- **Profile**: a short fact sheet, the only thing the LLM ever sees
-- **Seal**: test labels never enter the run folder · SHA-256 manifest
-- **Folds**: 5 folds + a locked 10% holdout
+- Four cards: **Structure** (pairs, groups, ordinal levels, missing-as-signal; statistics only) · **Profile** (fact
+  sheet, leak suspects dropped, the only view the LLM gets) · **Seal** (test labels never enter the run folder;
+  SHA-256 manifest) · **Folds** (5 folds + locked 10% holdout; groups stay in one fold)
+- The fold grid: rounds R1–R5, one fold validates per round, grey 10% holdout untouched
 
-**Say this**
-> "Before trying any model, the agent studies the data. The structure stage uses pure statistics, never column
-> names, to find things like: are there two columns describing a pair? Do the same entities repeat across rows?
-> Is a missing value itself a clue? That decides how we split the data later.
-> The profile stage then writes a short fact sheet: class balance, column types and suspicious columns that might
-> leak the answer, which we drop. This fact sheet is the **only** view of the data the LLM ever gets. It never sees
-> raw rows.
-> Next, the seal: test features are copied into a sealed folder, and test labels **never** enter the run folder at
-> all. We also fingerprint every input file with a hash and check it again at the end, to prove nothing changed.
-> Finally, we lock away 10% of the training rows as a holdout, and split the rest into 5 folds. If the structure
-> stage found repeating groups, they are kept together, so no fold is cheating by seeing its neighbours."
+**Say this** (~91 words)
+> "Before any model, the agent studies the data. Structure uses statistics only, never column names, to find pairs
+> and repeating groups. Profile writes a short fact sheet and drops columns that
+> might leak the answer. That fact sheet is all the LLM ever sees. Seal: test labels never enter the run folder, and
+> every input is fingerprinted. Then folds: we lock away 10% as a holdout and split the rest into five. Each
+> round validates on one fold and trains on the other four: five practice exams from our own homework."
 
 **What this means**
 - **Leak**: a column that accidentally contains the answer, like an ID that sorts by label. It makes CV look amazing
-  and test scores terrible, so we drop leak suspects.
-- **Grouped folds**: if the same person appears in many rows, all of their rows go in the same fold. Otherwise the
-  model "recognises" people instead of learning patterns.
-- **Hash / manifest**: a fingerprint of each file. If even one byte changes, the fingerprint changes. It is our
-  proof for the report that we didn't touch the inputs.
+  and test scores terrible, so leak suspects are dropped.
+- **Grouped folds**: if the same entity appears in many rows, all its rows go in the same fold. Otherwise the model
+  "recognises" entities instead of learning patterns, and the CV score lies. Slide 10 shows how much this matters:
+  without structure routing the headlines floor falls by 17.8 points.
+- **Hash / manifest**: a fingerprint of each file. Change one byte and the fingerprint changes. `verify` re-checks
+  them at the end (slide 9): our proof that nothing touched the inputs.
+- The grid is primer ideas 3–5 in one picture: every row gets predicted once by a model that never saw it (OOF).
 
 **If they ask**
 - *"Can the agent see test labels?"* → "No. They are never copied into the run folder, only test *features* are,
@@ -209,64 +233,69 @@ shipped. The rest of the talk is the story of how it got from 75.51 to 76.13 wit
 - *"Why not just use random folds?"* → "If rows share an entity, random folds leak information between training and
   validation and the CV score lies. Structure decides the split."
 
-#### Slide 4: "The floor: a valid answer, guaranteed" (`floor`)
+#### Slide 4: The floor: a valid answer, guaranteed (0:45)
 
 **On the slide**
 - Tabular → LightGBM · Text → TF-IDF + logistic regression · Image → frozen DINOv2 + logistic regression
-- **No LLM calls.** `predictions.csv` exists before the search begins.
-- Coupon floor: **CV 75.51** [V1]
+- **0** LLM calls · **< 1 min** to the first `predictions.csv`
+- Coupon floor **75.51** (CV accuracy ± 0.44) [V1]
+- "API down? Key revoked? GPU out of memory? The floor still ships."
+- Chart: **expected floor on every benchmark task**: coupon 75.51 · headlines 68.17 · p03 83.58 · p05 95.59 ·
+  p07 76.37
 
-**Say this**
-> "Now the most important safety feature: the floor. Based only on the type of data, the agent trains a simple,
-> well-known model. For tables that's LightGBM, a standard tree-based model. For text it's word counts with a
-> linear model, and for images it's features from a pretrained vision network with a linear model on top.
-> The floor uses **no AI calls at all**. If the API is down, if the key is revoked, if everything after this
-> crashes, we still have a valid submission. If the graphics card runs out of memory, the floor simply reruns on
-> the CPU, because the safety net is not allowed to fail.
-> For coupon, the floor scored 75.51 in cross-validation. From here on, nothing can delete this answer. Later
-> stages can only **replace** it, and only by beating it fairly."
+**Say this** (~74 words)
+> "Now the safety net: the floor. From the data type alone, the agent trains a simple, proven model: LightGBM for
+> tables, word counts with logistic regression for text, frozen DINOv2 features for images. Zero LLM calls, and a
+> valid predictions file in under a minute. Coupon's floor is 75.51. The chart shows the floor on all five benchmark tasks: that's the worst case we accept.
+> Later stages can only replace it, by beating it."
+
+**Handoff**
+> "So we have a safe 75.5. [B], how does the agent beat it?"
 
 **What this means**
-- Why this matters for grading: valid predictions on all three tasks are the biggest protection. Even the bottom
-  rank earns points, while nothing valid earns zero.
-- "Frozen DINOv2": a vision model someone else already trained. We use it as-is to turn each image into numbers,
-  and fit a simple model on those numbers.
+- **Why it matters for grading:** performance is ranked against other groups, and even the bottom quarter earns
+  1.5 of 4 points per task, while no valid predictions earns 0. Valid predictions on all three tasks therefore
+  secure about 4.5 of the 12 performance points. The floor is that guarantee.
+- **"Expected floor"**: the chart is the score we can count on even if every later stage fails. Two released tasks
+  plus three practice sets, one per modality (p03 text, p05 image, p07 tabular). p03 and p07 are scored by
+  macro-F1, the rest by accuracy.
+- "Frozen DINOv2": a vision model someone else already trained. We use it as-is to turn each image into numbers and
+  fit a simple model on those numbers.
+- Out of GPU memory → the floor reruns on the CPU. The safety net is not allowed to fail.
+- Floor build time: coupon 0.2 min, headlines 0.7 min (s69).
 
 **If they ask**
 - *"Why not let the LLM pick the first model?"* → "Then a broken API means no answer. The floor makes the worst case
   'a decent model', not 'nothing'."
-- *"Is 75.51 good?"* → "It's the bar. The interesting part is what the agent does to beat it. [B] will show you."
-
-**Handoff**
-> "So we have a safe 75.5. Now the agent gets to think. [B], how does it try to beat that?"
+- *"Is 75.51 good?"* → "It's the bar. The interesting part is what the agent does to beat it, and that's next."
 
 ---
 
-### Speaker B: The thinking loop (~3.5 min, 3 slides)
+### Speaker B: The thinking loop (2:10)
 
 > The question your leg answers: **"How does the agent get better, and how do we know the AI is doing real work?"**
 
-#### Slide 5: "Before the first round" (schema engineer, analyst)
+#### Slide 5: Before the first round (0:40)
 
 **On the slide**
-- **Schema engineer**: LLM reads column names + README → proposes new features → each one tested by leaving it out
-- **Analyst**: LLM reads the fact sheet → up to 3 opening hypotheses
-- Coupon: spotted `lookup_candidates`, the seed of the winning idea
+- **01 Schema engineer**: reads column names, README and top values, proposes features; each must earn its place
+  (bundle → drop f3: score falls, keep f3 → drop f5: no change, drop f5)
+- **02 Analyst**: reads the fact sheet and floor result → H1, H2, H3 → planner queue
+- Callout: coupon's schema engineer flagged `lookup_candidates`, the seed of the winning `match_lookup` idea
 
-**Say this**
-> "The search starts with two warm-up calls. First, the **schema engineer**. The LLM reads the column names, the
-> README and the most common values of each column, and proposes new features: useful combinations a human data
-> scientist might build by hand. We don't take its word for it. We test the whole bundle of features, then rerun it
-> with each feature left out one at a time. A feature that doesn't pull its weight is dropped.
-> Second, the **analyst**. It reads the fact sheet and the floor result and writes up to three opening hypotheses,
-> each one a written guess with a reason. These go into a queue for the planner.
-> On coupon, the schema engineer noticed that some columns could be matched against each other, which it flagged as
-> lookup candidates. Remember that, because it becomes the winning idea."
+**Say this** (~86 words)
+> "The search starts with two warm-up calls. The schema engineer reads column names and the README and proposes new
+> features. We test the bundle, then drop each feature one at a time: if the score doesn't fall, the feature goes.
+> The analyst reads the fact sheet and writes up to three hypotheses, each a guess with a reason, for the planner's
+> queue. Both are cached, so a restart never pays twice. On coupon, the schema engineer flagged lookup candidates.
+> Remember that: it becomes the winning idea."
 
 **What this means**
 - **Feature**: a column the model can learn from. A new feature is a new column computed from existing ones.
 - **Leave-one-out**: remove one ingredient and see if the dish gets worse. If it doesn't, that ingredient wasn't
-  helping.
+  helping. The tile rows on the slide are exactly this test.
+- **Hypothesis**: a written guess with a reason and a predicted gain. Writing it down first is what makes the log
+  (`hypotheses.jsonl`) evidence of reasoning rather than a list of tries.
 - These run **once per run**, and their results are saved, so a crash and restart doesn't pay for them twice.
 
 **If they ask**
@@ -274,74 +303,71 @@ shipped. The rest of the talk is the story of how it got from 75.51 to 76.13 wit
   scientist would. What's banned is *us* hard-coding behaviour per task. No task name is ever used to choose
   behaviour."
 
-#### Slide 6: "One round of the planner" (`planner.py`, `diagnostics.py`, `menu.py`)
+#### Slide 6: One round of the planner (0:50)
 
-**On the slide** (a 6-step loop diagram)
-1. Sees: fact sheet · top 5 · last 3 tries · failures · budget · **diagnostics**
-2. Two independent proposals, each a **hypothesis** with evidence + predicted gain
-3. Menu admits or refuses (and says why)
-4. Runs in the sandbox
-5. **Paired gate** on the same 5 folds
-6. Confirmed / refuted → written down, fed into the next round
+**On the slide** (six tiles in a loop)
+1. **Sees**: fact sheet · top 5 · last 3 tries · failures · budget · diagnostics
+2. **Proposes ×2**: two blind calls, each a hypothesis with evidence + predicted gain
+3. **Menu**: admits or refuses, and says why
+4. **Sandbox**: own process, memory cap, no network
+5. **Paired gate**: same 5 folds; pessimistic lower bound of the gain must be > 0
+6. **Written down**: confirmed / refuted / inconclusive, fed into the next round
 
-Coupon: `match_lookup` **+0.61, lower bound +0.49 → confirmed → CV 76.13** [V1]
+Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, CV 75.51 → 76.13 [V1] ·
+`entity_rate` refuted, never retried
 
-**Say this**
-> "This is the heart of the agent: one planner round. First, the planner is shown a compressed summary, not the
-> whole history: the fact sheet, the top five models so far, the last three attempts, what failed, the budget left,
-> and **diagnostics** of the current best model, meaning which classes it gets wrong and where its weak spots are.
-> Then we ask the LLM twice, in two separate calls that can't see each other, so it doesn't just anchor on its first
-> idea. Each proposal must be a hypothesis: what it thinks is wrong, the evidence, and the gain it expects.
-> Each proposal goes through the **menu**, our list of allowed experiments. The menu rejects anything that is
-> invalid, too big for the GPU or too slow, and the reason goes back into the next prompt so the planner learns.
-> The winner runs in a sandbox. Then comes the **paired gate**: on the same five folds, is the gain still above
-> zero even when we read the evidence pessimistically? For coupon, the `match_lookup` idea gained 0.61 points, with
-> a pessimistic lower bound of plus 0.49. Confirmed. It became the new best, at 76.13. Another idea, `entity_rate`,
-> was refuted, it made things worse, and the planner saw that in later rounds and didn't retry it."
+**Say this** (~94 words)
+> "This is the heart of the agent. In one planner round, the LLM sees a compact summary, including diagnostics of
+> where the current best model fails. It proposes twice, in two blind calls, each a hypothesis with a predicted
+> gain. The menu admits or refuses each proposal and says why. The winner runs in a sandbox. Then the paired gate:
+> on the same five folds, is the gain still above zero when read pessimistically? match_lookup gained 0.61, lower
+> bound plus 0.49: confirmed, CV 76.13. entity_rate made things worse; it was refuted and never retried."
 
 **What this means**
-- **Diagnostics**: a report card of the current best model. Which classes it misses, which pairs of classes it
-  confuses, whether its confidence is honest, and which slices of the data (say, rows with a certain value) it is
-  worst on.
-- **Menu**: a whitelist of experiment types (model families and their settings). The LLM picks from it, a bit like
-  ordering from a menu instead of walking into the kitchen.
-- **Why two proposals?** One LLM call tends to repeat its first instinct. Two blind calls give more variety.
-- **Stop rules**, which the LLM can't override: the loop ends after two "stop" answers, four failed rounds in a
-  row, 80% of the time budget, or 90% of the cost cap.
+- **Paired gate, step by step:** per fold, new score minus old score → 5 differences → the lower end of an 80%
+  one-sided t-interval of their mean must be above 0. "+0.49" means even the pessimistic reading gains half a point.
+  "Paired" cancels fold difficulty, like comparing two students on the same exam paper.
+- **Diagnostics**: a report card of the current best model: which classes it misses, which pairs it confuses,
+  whether its confidence is honest, which slices of data it's worst on. This is what makes proposals targeted.
+- **Menu**: a whitelist of experiment types (model families and their settings). The LLM orders from a menu instead
+  of walking into the kitchen. A refusal reason goes back into the next prompt, so the planner learns.
+- **Why two proposals?** One call tends to repeat its first instinct; two blind calls give more variety.
+- **Stop rules** the LLM can't override: two "stop" answers, four failed rounds in a row, 80% of the time budget, or
+  90% of the cost cap.
 
 **If they ask**
 - *"Isn't this just AutoML with a chat wrapper?"* → "AutoML tries a fixed grid. Our planner reads *why* the model is
   failing and proposes a targeted fix, and every decision and its outcome is logged in `hypotheses.jsonl`. The
-  ablation, which [C] shows, measures what the LLM adds."
+  ablation on slide 10 measures what the LLM adds."
 - *"What does 'lower bound +0.49' mean?"* → "Even pessimistically, the gain is about half a point. The gate needs
   that lower bound to be above zero."
 
-#### Slide 7: "When the menu isn't enough: codegen" (`codegen.py`)
+#### Slide 7: When the menu isn't enough: codegen (0:40)
 
 **On the slide**
-- The LLM writes **one function**: `make_features(df)` or `augment(X, y)`
-- 6 gates: **parse → allowed imports → 2% dry run in 60 s → shape / row checks → full CV → paired gate**
-- Up to 3 repairs · at most 3 codegen experiments per run · every attempt saved
-- The LLM goes down? → the **default ladder** carries on, same gate
+- Six gates: **Parse** (no open / eval) → **Imports** (allow-list) → **Dry run** (2% of rows, ≤ 60 s) →
+  **Shape + rows** (row-independent) → **Full CV** → **Paired gate**
+- "Gate fails → last 40 lines of the error, up to 3 repairs; every attempt saved"
+- Cards: the LLM writes ONE function, `make_features(df)` or `augment(X, y)` · ≤ 3 repairs, ≤ 3 codegen
+  experiments per run, sandbox · LLM unavailable? default ladder, same gate; fault case 7 recovered in ~11 min
 
-**Say this**
-> "Sometimes the right idea isn't on the menu. Then the planner can ask the LLM to write code, but only one small
-> function: either one that adds new columns, or one that adds extra training rows.
-> AI-written code is risky, so it goes through six gates in order. Does it parse? Does it only import allowed
-> libraries? Does it run on 2% of the data within a minute, in the sandbox? Are the shapes right, and is each row
-> computed only from itself, so it can't peek at other rows or labels? Then the full cross-validation. And finally
-> the same paired gate as everything else.
-> If a gate fails, the LLM gets the error message, the last 40 lines only, and up to three tries to fix it. Every
-> attempt is saved as evidence. Codegen is limited to three experiments per run, because it's the most expensive and
-> riskiest action.
-> And if the AI is unavailable altogether, because the API is down or the key is refused, a fixed **default ladder**
-> of good experiments runs through the exact same loop and gate. The run keeps improving either way."
+**Say this** (~84 words)
+> "When the menu isn't enough, the LLM may write code, but only one function: one that adds columns, or one that
+> adds rows. It must pass six gates: parse, allowed imports, a two-percent dry run within a minute, shape and row
+> checks so it can't peek at other rows, full cross-validation, then the same paired gate. A failure sends back the
+> error, with up to three repairs. And if the LLM is down, a fixed default ladder runs through the same loop and
+> gate."
+
+**Handoff**
+> "After a dozen rounds we have a leaderboard of candidates. [C], which one ships?"
 
 **What this means**
-- **Row-independence check**: we run the function on the whole sample and on two halves separately. If the results
-  differ, the function was looking at other rows, which could leak information, so it's rejected.
-- **Default ladder**: a pre-written list of sensible next experiments, chosen from the data type only. It's the
-  "autopilot" when the AI pilot is missing.
+- **Row-independence check**: run the function on the whole sample and on two halves separately. If the results
+  differ, it was looking at other rows, which could leak information, so it's rejected.
+- **Why only three codegen experiments**: it's the most expensive and riskiest action, so it's rationed.
+- **Default ladder**: a pre-written list of sensible next experiments, chosen from the data type only. The autopilot
+  when the AI pilot is missing. The run keeps improving either way.
+- Every attempt, failed or not, is saved: that's evidence for the autonomy grade.
 
 **If they ask**
 - *"Could generated code delete files or go online?"* → "It's blocked at several layers: banned built-ins like
@@ -349,73 +375,67 @@ Coupon: `match_lookup` **+0.61, lower bound +0.49 → confirmed → CV 76.13** [
 - *"What happens during a 10-minute API outage?"* → "The ladder runs meanwhile and the planner is retried after a
   few minutes. In fault case 7 it recovered in about 11 minutes."
 
-**Handoff**
-> "After a dozen rounds we have a leaderboard full of candidates. [C], which one do we actually ship?"
-
 ---
 
-### Speaker C: Choosing, shipping, proving (~3.5 min, 3 slides + 1 backup)
+### Speaker C: Choosing, shipping, proving (2:40)
 
 > The question your leg answers: **"Which model wins, why should anyone trust it, and what would we do next?"**
 
-#### Slide 8: "Picking the winner" (`stack.py`, `selection.py`)
+#### Slide 8: Picking the winner (0:35)
 
 **On the slide**
-- **Stacker**: combines the best models' honest (out-of-fold) predictions, but must pass the gate too
-- **Rule**: simplest model within 1 SE of the best (linear < gbdt < embed < finetune < stack)
-- **Holdout, opened once**: big drop → fall back to the floor
-- The rule picks the final model, not the LLM. Coupon: `match_lookup` gbdt, 76.13 [V1]
+- Step 1 **Stacker**: combines the best models' honest out-of-fold predictions; must pass the gate too
+- Step 2 **Selection**: the simplest candidate within 1 SE of the best wins
+- Step 3 **Holdout, opened once**: drops > 2 SE below CV? fall back to the floor
+- Simplicity ladder: linear < **gbdt** < embed < finetune < stack
+- "A fixed rule picks the final model, not the LLM": coupon shipped `match_lookup` · gbdt · **CV 76.13** [V1]
 
-**Say this**
-> "At the end of the search we have a leaderboard. Step one: the **stacker** tries combining the best few models. It
-> learns how much to trust each one, using only their out-of-fold predictions, so it never learns from predictions
-> a model made on data it had already seen. A stack is just another candidate: it has to pass the same gate.
-> Step two: **selection**. The candidates are the floor plus every confirmed experiment. Among everything within one
-> standard error of the best score, which means statistically tied, we take the **simplest**. Simpler models
-> generalise better and are less likely to be a lucky fluke.
-> Step three: we open the sealed envelope, the 10% holdout no experiment has ever touched. If our pick does much
-> worse there than cross-validation promised, by more than two standard errors, we fall back to the floor.
-> Notice that a **fixed rule** picks the final model, not the AI. For coupon, the pick was the `match_lookup` model
-> at 76.13."
+**Say this** (~71 words)
+> "Three steps pick the winner. The stacker combines the best models using only out-of-fold predictions, and it must
+> pass the gate too. Selection takes the simplest model within one standard error of the best: a tie goes to the
+> safer model. Then we open the holdout once; a big drop sends us back to the floor. A fixed rule decides, not the
+> LLM. Coupon shipped match_lookup, a gradient-boosted model, at 76.13."
 
 **What this means**
-- **Stacking**, in plain words: a committee of models, where a small model learns how much weight each member's vote
-  gets. Keep this idea in mind for slide 10.
-- **Why the simplest within 1 SE?** If two models are tied within the noise, the simpler one is the safer bet on
-  unseen data.
+- **Stacking**: a committee of models, where a small model learns how much weight each member's vote gets. It
+  learns only from OOF predictions, so it never trusts a prediction a model made on data it had seen. Slide 12
+  builds on this idea.
+- **Why the simplest within 1 SE?** Within one SE the scores are statistically tied, and the simpler model is the
+  safer bet on unseen data. The ladder on the slide is the order of "simple".
 - **Why a holdout if we already have CV?** After dozens of experiments, CV itself can be slightly overfit: we picked
-  the winner *because* it scored well there. The holdout is data we never picked anything on.
+  the winner *because* it scored well there. The holdout is data we never chose anything on.
+- The candidates are the floor plus every confirmed experiment, nothing else.
 
 **If they ask**
 - *"How do you avoid overfitting to CV with so many experiments?"* → "Three layers: the paired gate, then the
   simplest within one SE, then a one-time holdout check against the floor."
 
-#### Slide 9: "Shipping it, and why you can trust it" (`package.py`, `verify`, ledger, resume, faults)
+#### Slide 9: Shipping it, and why you can trust it (0:35)
 
 **On the slide**
-- `predictions.csv` + standalone `predict.py` (no LLM), rerun and **diffed** before we finish
-- `superagent verify`: re-hash inputs, check files and ledger
-- **Cost**: every call logged before the next · pro → flash at 75% · planner stops at 90% · caps 16 / 18 of 20 RMB
-- **Resume**: crash → restart where it stopped, LLM answers replayed, no double billing · 14-case fault suite
+- **Ship**: `predictions.csv` + `predict.py`, a standalone predictor with no LLM, rerun in a fresh process and
+  diffed. Gate 2: identical on 3 of 3 practice runs.
+- **Verify**: `superagent verify` re-hashes every input, checks the output files and the cost ledger. verify ok on
+  every Gate 2 and ablation run.
+- **Cost governor** bar: pro model → flash at 75% → planner stops at 90%; caps 16 per attempt · 18 per task under
+  the course's 20 RMB; practice runs cost CNY 0.50 · 0.52 · 1.36 [V1]
+- **Resume + faults**: watchdog restarts up to 3×, cached LLM answers replayed (no double billing), 14 injected
+  faults
 
-**Say this**
-> "Shipping. The agent writes the predictions file and a standalone predictor, `predict.py`, that runs without any
-> AI. Before finishing, it runs that predictor once in a fresh process and compares its output to the predictions
-> file. If a single prediction differs, the run fails loudly. Then `superagent verify` re-checks the input
-> fingerprints, the files and the cost log.
-> Cost: every AI call is written to a ledger **before** the next one, with the model, the tokens the API reported
-> and the price at the official October 21 rate. A budget governor switches from the expensive model to the cheap one
-> at 75% of our cap, and stops the planner at 90%. Our own caps, 16 yuan per attempt and 18 per task, sit below the
-> course's 20.
-> Robustness: if the process is killed, a watchdog restarts it up to three times. It resumes from a saved state,
-> skips finished stages and replays earlier AI answers from a cache, so nothing is paid twice. We test all of this
-> with 14 deliberately injected failures, including API outages, a revoked key, a kill mid-run, running out of
-> memory, corrupt images and a two-million-row table."
+**Say this** (~75 words)
+> "Shipping: a predictions file plus a standalone predict.py with no LLM. We rerun it in a fresh process and diff
+> the output; one mismatch fails the run. Verify re-checks every input hash and the cost ledger. The governor switches to the cheaper model at 75% and stops the planner at 90%. Practice
+> runs cost under 1.40 yuan each. And if the process is killed, it resumes and replays cached answers, tested
+> against 14 injected faults."
 
 **What this means**
-- **Ledger**: a receipt book. One line per AI call, with tokens and cost.
+- **Ledger**: a receipt book. One line per AI call: model, tokens the API reported, price at the official Oct 21
+  rate (DeepSeek off-peak).
 - **Governor**: an automatic spending limit. It checks the *worst-case* cost of the next call before sending it.
+  Our caps (16 / 18) sit below the course's 20 for margin.
 - **Why replay from cache matters**: without it, a restart would ask the AI the same questions again and pay again.
+- The 14 faults include API outages, a revoked key, a kill mid-run, running out of memory, corrupt images and a
+  two-million-row table.
 
 **If they ask**
 - *"How are cached tokens and retries counted?"* → "Cache hits are charged at the full input price, and every retry
@@ -423,42 +443,84 @@ Coupon: `match_lookup` **+0.61, lower bound +0.49 → confirmed → CV 76.13** [
 - *"Why does your cost differ from the platform bill?"* → "We use the official list prices the course specifies.
   The platform has its own prices, but the token counts must agree within 5%."
 
-#### Slide 10: "What we learned, and what we'd build next" (ablation, results, mixture of experts)
+#### Slide 10: What each part adds: the ablation (0:35)
 
 **On the slide**
-- **Ablation**: naive → floor → ladder → random → full agent (± diagnostics) [V1]
-- Honest surprise: random search beat the ladder on headlines (74.93 vs 73.42), with more experiments [V1]
-- **Results**: task 1, task 2, reserved sets, each scored once after the lock [V1]
-- **Next: a mixture of experts.** Diagnostics find a weak spot → a specialist model for it → a learned
-  "receptionist" picks the specialist per input → the same paired gate
+- Two charts, gain in CV points over each task's own floor [V1]:
+  coupon (floor 75.51): fixed ladder +0.65 · random search 0.00 · full agent (LLM) +0.62;
+  headlines (floor 68.17): ladder +4.83 · random +4.69 · full agent +5.52
+- Naive baseline (no structure routing): coupon −0.87 · headlines −17.80
+- "Structure routing matters" · "Breadth matters: random ran 31 experiments vs the ladder's 7 and nearly tied it"
 
-**Say this**
-> "What did we learn? Our **ablation** switches parts of the agent off one at a time: no structure, floor only, the
-> fixed ladder, random search and the full agent with and without diagnostics. That measures what each part
-> contributes. [Read the V1 headline.] And one honest surprise: before the freeze, plain random search beat our fixed
-> ladder on the headlines task, because it ran 31 experiments against 7. That told us breadth of search matters.
-> [Read the V1 results line.]
-> What would we build next? A **mixture of experts**. Today our stacker is a committee: it gives each model the same
-> voting weight for every input. A mixture of experts adds a receptionist that looks at **each input** and decides
-> which specialist to trust for that one. Our diagnostics already find the weak spots, for example a pair of classes
-> the model keeps confusing. The next step is for the planner to propose a specialist model for that weak spot, with
-> a learned gate deciding when to use it, all judged by the same paired gate. We deliberately did **not** ship it this
-> time, and I'm happy to explain why."
+**Say this** (~70 words)
+> "The ablation switches parts off and measures the gain over the floor. On headlines, the full agent gains five and
+> a half points, and structure routing matters most: without it the floor falls by almost eighteen. On coupon, the
+> full agent and the LLM-free ladder are tied within noise; the LLM's value there is that it invented match_lookup
+> itself. And random search nearly tied the ladder: breadth of search matters."
 
-**Close**
-> "So the task that arrived as a folder left as a verified file, with every decision on the way written down.
-> Thank you, we're happy to take questions."
+**What this means**
+- **Read the bars as "gain over this task's floor"**: each comparison stays within one task and one protocol, which
+  is fairer than comparing raw scores across runs.
+- **Be honest about coupon**: +0.65 vs +0.62 is a tie (SE ≈ 0.4–0.5). The ladder is a hand-written list; the
+  LLM had no list and *found* a feature (`match_lookup`) nobody wrote for it. That is the autonomy point.
+- **Naive** = the first floor with plain stratified folds and library defaults. On headlines (text pairs) grouping
+  pairs correctly is worth 17.8 points, far more than any model choice.
+- **Random search**: 31 experiments in the time the ladder ran 7. In an earlier pre-freeze run (s32) it even beat
+  the ladder, 74.93 vs 73.42; in s69 it was 72.86 vs 73.00. Lesson: search breadth matters.
+- Sources: arms from the s69 LLM-free ablation (one seed); full agent from coupon s44b/46 and headlines s70.
+
+**If they ask**
+- *"Why did random search beat your ladder in one run?"* → "More experiments, 31 against 7, over the same allowed
+  choices, found a better fine-tune setting, and the gate kept it. It argues for search breadth, not for random
+  over the planner."
+- *"So does the LLM help at all?"* → "On headlines it's the best arm. On coupon it ties the ladder but found the
+  winning feature on its own, and the paired gate confirmed that gain on the same folds."
+
+#### Slide 11: Benchmark: every task beats its floor (0:20, cut first if long)
+
+**On the slide**
+- Chart: points gained over the floor by the shipped model: coupon +0.62 · headlines +5.52 · p03 +1.85 ·
+  p05 +0.64 · p07 +4.68 [V1]
+- Table, floor → shipped: coupon 75.51 → 76.13 · headlines 68.17 → 73.69 · p03 text 83.58 → 85.43 ·
+  p05 image 95.59 → 96.23 · p07 tabular 76.37 → 81.05
+- "Gate 2: exit 0 + verify ok, standalone predictions identical"
+
+**Say this** (~44 words)
+> "Across five tasks, two released and three practice sets, one per modality, the shipped model beats its own floor
+> every time: from about half a point on coupon and images to five and a half on headlines. Every run exited
+> cleanly and passed verify."
+
+**What this means**
+- These are CV scores, not test scores: released-task test labels are read only after the model lock.
+- The gains are smallest where the floor is already strong (p05 images at 95.6%) and largest where structure and
+  fine-tuning help (headlines, p07). That's the expected pattern, not a weakness.
+- Practice sets show generality: one per modality, none of them seen during design.
+
+**If they ask**
+- *"What's your test score?"* → "Each final set is scored once, after the model lock. [Read the V1 results.]"
+
+#### Slide 12: What we'd build next: a mixture of experts (0:30)
+
+**On the slide**
+- **Today, the stacker**: a committee with fixed voting weights for every input · **Next, a mixture of experts**:
+  a receptionist that picks a specialist per input
+- Path: diagnostics find a weak spot → planner opens a hypothesis → gate model learns when to defer → **same paired
+  gate**
+- Why not shipped: timing · the safe version exists · fold noise (SE ≈ 0.3) ≈ the hoped-for gain · the planner
+  should propose it, not us · crash risk on the unseen task
+
+**Say this** (~65 words)
+> "Next, we'd build a mixture of experts. Our stacker is a committee with the same weights for every input; a
+> mixture of experts adds a receptionist that picks a specialist per input. Diagnostics already find weak spots, so
+> the planner could propose a specialist, judged by the same paired gate. We didn't ship it: fold noise is about as
+> large as the gain we'd expect."
 
 **What this means: the mixture of experts, explained from zero**
 
 *The analogy.* A hospital doesn't have one doctor see every patient. A receptionist (**the gate**) looks at each
-patient and sends them to a cardiologist, a dermatologist or a GP (**the experts**). In machine learning:
-
-- **Experts** are several models, each one good at part of the problem.
-- The **gate** is a small model that looks at each input and outputs "trust expert 1 at 70%, expert 2 at 30%".
-- The final prediction is the gate-weighted mix of the experts' predictions.
-
-*How it differs from what we have.*
+patient and sends them to a cardiologist, a dermatologist or a GP (**the experts**). In machine learning: experts
+are several models, each good at part of the problem; the gate is a small model that outputs "trust expert 1 at
+70%, expert 2 at 30%" for each input; the prediction is the gate-weighted mix.
 
 | | Our stacker (today) | Mixture of experts (next) |
 |---|---|---|
@@ -468,81 +530,70 @@ patient and sends them to a cardiologist, a dermatologist or a GP (**the experts
 | Data it needs | Little | More: it must learn *where* each expert is good |
 | Risk of overfitting | Low | Higher, especially on small data |
 
-*Why we did not ship it.* Know these five reasons:
+*The five reasons we didn't ship it* (one tile each on the slide):
+1. **Timing.** A new model family means new code, gates, tests, fault cases and an ablation rerun, all in the week
+   before the freeze.
+2. **The safe version exists.** The stacker *is* a fixed-weight combination of experts. The per-input gate is
+   exactly where the risk is.
+3. **It probably wouldn't pass our own gate.** Learning a gate needs cross-validation inside cross-validation. On
+   coupon the fold noise (SE about 0.3) is about as big as the gain we'd hope for, so the honest result would likely
+   be "inconclusive".
+4. **Autonomy.** A hand-built MoE is our design, not the agent's decision. The right version is the planner
+   proposing a specialist because diagnostics show a weak spot.
+5. **Risk on the unseen task.** A valid prediction on every task is worth more than a fraction of a point.
 
-1. **Timing.** It would be a new model family: new code, gates, tests, fault cases and a rerun of the ablation, all
-   in the week before the freeze. Shipping a stable, tested agent mattered more.
-2. **We already have the safe version.** The stacker *is* a simple, fixed-weight combination of experts. The extra
-   part of an MoE, the per-input gate, is exactly where the risk is.
-3. **It probably wouldn't pass our own gate.** Learning a gate needs labelled data and another layer of
-   cross-validation inside cross-validation. On a dataset like coupon, the noise between folds (SE about 0.3) is
-   about as big as the gain we'd hope for, so the honest outcome would likely be "inconclusive", and the gate would
-   refuse it.
-4. **It would weaken the autonomy story if *we* built it by hand.** A human-designed MoE is our design, not the
-   agent's decision. The right version is one where the **planner** proposes a specialist because the diagnostics
-   show a weak spot.
-5. **Risk on the unseen task.** Every new component is another way to crash. A valid prediction on every task is
-   worth more than a fraction of a point.
-
-*What the future version would look like*, step by step, using parts we already have:
-
-1. `diagnostics.py` reports a weak slice or a dominant confusion pair, for example "40% of errors are class A
-   mistaken for class B".
-2. The planner opens a hypothesis: "a specialist trained on A-vs-B rows will fix these errors".
-3. A new menu family trains that specialist inside the same 5 folds.
-4. A gate, a small model over the incumbent's and the specialist's OOF predictions plus a few input features,
-   learns when to defer to the specialist.
-5. The combined model is judged by the **same paired gate**, then the same selection rule. If it doesn't win, it's
-   recorded as refuted, which is also useful evidence.
-
-The original design document already listed "a specialist model for a confusion pair" as a hypothesis the planner
-may open. It was planned but never built, so this is a natural, honest next step, not an afterthought.
+*The future version, step by step:* `diagnostics.py` reports a weak slice ("40% of errors are A mistaken for B")
+→ the planner opens a hypothesis → a new menu family trains the specialist inside the same 5 folds → a small gate
+over the incumbent's and specialist's OOF predictions learns when to defer → the same paired gate and selection rule.
+If it loses, it's recorded as refuted, which is also evidence. The original design document already listed "a
+specialist model for a confusion pair" as a hypothesis the planner may open: planned, never built.
 
 **If they ask**
-- *"Why didn't you use a mixture of experts?"* → "Two reasons: risk and evidence. The per-input gate needs more data
-  than our tasks have to beat fold noise, and we'd rather the planner proposed a specialist because the diagnostics
-  found a weak spot than hand-build one ourselves. We have the fixed-weight version already, the stacker."
 - *"Isn't your stacker already a mixture of experts?"* → "It's the simple cousin. The weights are the same for every
-  input, while an MoE's weights depend on the input."
+  input, while an MoE's weights depend on the input." (Show backup B1 if they want the picture.)
 - *"Would it have improved your score?"* → "Maybe a little on bigger datasets with clear weak slices. On small ones
   the gate would most likely refuse it, which is the system working as intended."
-- *"Why did random search beat your ladder?"* → "More experiments, 31 against 7, over the same allowed choices, found
-  a better fine-tune setting, and the gate kept it. It argues for search breadth, not for random over the planner."
 
-#### Backup slide B1 (not counted, shown only if asked): "Mixture of experts in one picture"
+#### Slide 13: A folder in. A verified file out. (0:05)
 
-```
-                    ┌─────────────┐
-   input row ──────►│    GATE     │── weights (per row) ─┐
-        │           └─────────────┘                      │
-        ├──────────► Expert 1: incumbent (general) ──────┤
-        └──────────► Expert 2: specialist (weak spot) ───┤
-                                                         ▼
-                                        weighted mix → prediction
-                                                         │
-                                       same paired gate vs incumbent
-```
+**On the slide**
+- "A folder in. A verified file out. Every decision written down."
+- Three owner tiles, A / B / C, with the topics each takes in Q&A · "Thank you. Questions?"
+- The full 16-stage strip, all lit
 
-Say: "The gate looks at each row and decides how much to trust the general model versus the specialist. Everything
-after the mix is our existing pipeline: same folds, same gate, same selection."
+**Say this** (~20 words)
+> "A folder in, a verified file out, every decision written down. Thank you. Questions go to whoever carried that
+> part."
+
+**What this means**
+- The slide stays up for the whole Q&A: the tiles tell the examiners (and you) who answers what.
+
+#### Slide B1 (backup, not counted): Mixture of experts in one picture
+
+**On the slide**: input row → gate (weights per row) + expert 1 (incumbent) + expert 2 (specialist) → weighted
+mix → same paired gate vs the incumbent
+
+**Say this** (only if asked)
+> "The gate looks at each row and decides how much to trust the general model versus the specialist. Everything
+> after the mix is our existing pipeline: same folds, same gate, same selection."
 
 ---
 
 ## Part 4: Q&A ownership
 
 Understanding is graded through Q&A (5 of the 12 presentation points), so each question goes to the speaker who
-carried that leg.
+carried that leg. Slide 13 shows this split on screen.
 
 | If they ask about... | Answers | Backup |
 |---|---|---|
 | Unknown formats, README parsing, leakage, test-label isolation, folds, why the floor needs no LLM | **A** | C |
 | Why it isn't just AutoML, hypotheses, diagnostics, codegen safety, LLM outages, the ladder | **B** | A |
-| Final model choice, overfitting to CV, cost accounting, crashes and resume, the ablation, **mixture of experts** | **C** | B |
+| Final model choice, overfitting to CV, cost accounting, crashes and resume, the ablation, the benchmark, **mixture of experts** | **C** | B |
 | The task, the constraints, the overall idea | **0** (one line), then hand to A/B/C | |
 
 **Rules for answering when you're unsure:**
 1. Repeat the question in one line. It buys you a few seconds and checks you understood it.
-2. Answer with the idea from the primer, not with code details.
+2. Answer with the idea from the primer, not with code details. The "What this means" boxes are your material.
 3. If you really don't know: "Good question. [Name] built that part, they'll take it." Never guess numbers.
 
 More questions with short answers are in `mock_qa.md`. Each speaker learns the rows for their own leg.
@@ -553,19 +604,18 @@ More questions with short answers are in `mock_qa.md`. Each speaker learns the r
 
 | Day | What | Who |
 |---|---|---|
-| 1 | Everyone reads Part 1 aloud to each other; each person explains one primer idea in their own words | all |
-| 2 | Each carrier performs their section from the script, timed; aim for 3:20–3:40 | A, B, C |
+| 1 | Everyone reads Part 1 aloud; each person explains one primer idea in their own words | all |
+| 2 | Each speaker performs their slides with a stopwatch against the per-slide targets in Part 0 | 0, A, B, C |
 | 3 | Cross-questioning: each carrier is asked 5 questions on **another** carrier's leg | all |
-| 4 | Full run-through with slides, then 10 minutes of rapid-fire Q&A from `mock_qa.md` | all |
-| 5 | Swap in [V1] numbers, final timing, one last run-through | all |
+| 4 | Full run-through with the deck, aiming at 7:15 (15 s of margin), then 10 minutes of Q&A from `mock_qa.md` | all |
+| 5 | Swap in [V1] numbers (Part 2 table + `DATA` in `build_slides.py`), rebuild, one last timed run | all |
 
 ## Checklist before Dec 3
 
-- [ ] Put names on Speaker 0 / A / B / C (here and in `slides_outline.md`).
-- [ ] Replace every **[V1]** number with the `v1.0` run of the coupon task (floor CV, final CV, gate numbers, cost,
-      ablation, results).
+- [ ] Put names on Speaker 0 / A / B / C (here, in `slides_outline.md` and on slide 13 if wanted).
+- [ ] Replace every **[V1]** number with the `v1.0` runs: Part 2 table here and `DATA` in `build_slides.py`, then
+      rebuild the deck (`uv run --no-project --with python-pptx python docs/deliverables/build_slides.py`).
 - [ ] Write one sentence on what coupon predicts (from its README) into Part 2.
-- [ ] Draw the journey diagram once (stages left to right, LLM roles marked, sandbox boundary) and reuse it as a
-      "you are here" strip on every slide.
-- [ ] Build backup slide B1.
-- [ ] Time a full run-through: each carrier within ±20 s of the others.
+- [x] Journey diagram as a "you are here" strip on every slide (done in the deck).
+- [x] Backup slide B1 (done in the deck).
+- [ ] Time a full run-through: total ≤ 7:30, each speaker within ±10 s of their target.
