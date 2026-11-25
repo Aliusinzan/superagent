@@ -805,6 +805,23 @@ def _transformer_shape(params_m: float) -> tuple[int, int]:
     return layers, int(math.sqrt(params_m * 1e6 / (12 * layers)))
 
 
+# Fine-tune text calibration (s75 gpu2 probe, see estimate): activation bytes per token per hidden unit per layer
+# at bf16/fp16, and the exponent of the per-parameter time rate in model size relative to the benchmark encoder
+# (bigger encoders use the GPU better: e5-large-v2 ran 36 min vs 138 estimated at a size-independent rate;
+# -0.35 gives ~61 min, about as conservative as bge-small's 13.7 estimated vs 9.5 measured).
+FT_TEXT_ACT_BYTES = 72
+FT_TEXT_SIZE_EXP = -0.35
+
+
+def _size_rate_factor(params_m: float, bench: dict) -> float:
+    """Per-parameter time rate of a `params_m` encoder relative to the benchmark's reference encoder (<= 1)."""
+    from .encoders import REGISTRY
+    ref = (REGISTRY.get((bench.get("ref") or {}).get("model")) or {}).get("params_m")
+    if not ref or params_m <= float(ref):
+        return 1.0
+    return (params_m / float(ref)) ** FT_TEXT_SIZE_EXP
+
+
 def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
     """Peak VRAM (GB), peak RAM (GB) and minutes for five folds + one refit. Formulas are rough by design; the
     guard only needs to catch configs that are clearly too big. Times come from the day-1 benchmark rates;
@@ -911,8 +928,16 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
             tokens = peak_tokens = (c.size // 14) ** 2 + 1
             per_row_units = params * (c.size / 224) ** 2 * 2                  # x2: flip test-time average
             ram = 4.0 + n_all * c.size * c.size * 3 / 2**30                     # decoded uint8 images
-        state = params * 1e6 * 16 / 2**30
-        act_bytes = 34 if c.precision != "fp32" else 68                        # per token per hidden unit per layer
+        # fp32 weights + grads + two Adam moments (16 B/param); text adds the bf16/fp16 autocast weight copy
+        # (2 B/param). Text activations calibrated on the s75 gpu2 probe (e5-large-v2 pair-diff, batch 16, 64
+        # tokens, bf16: peak 9.81 GB vs 7.37 estimated with 34 B; bge-small stays over-estimated, 2.0 vs 1.21).
+        half = c.precision != "fp32"
+        if f == "finetune_text":
+            state = params * 1e6 * (18 if half else 16) / 2**30
+            act_bytes = FT_TEXT_ACT_BYTES if half else 2 * FT_TEXT_ACT_BYTES
+        else:
+            state = params * 1e6 * 16 / 2**30
+            act_bytes = 34 if half else 68                                     # per token per hidden unit per layer
         seqs = 2 if pairwise and cfg.mode == "difference" else 1
         acts = c.batch_size * seqs * peak_tokens * h * L * act_bytes / 2**30
         vram = state + acts + 0.7
@@ -923,16 +948,17 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
         bt, bi = fam.get(f"finetune_{kind}") or {}, fam.get(f"embed_{kind}") or {}
         if "sec_per_unit" in bt:
             r_ref = float(bt["sec_per_unit"])                                  # per row per M params
+            size_f = _size_rate_factor(params, bt) if kind == "text" else 1.0
             if kind == "text":
                 # per sequence, linear in tokens between the 16- and 128-token benchmarks: short rows cost
                 # nearly as much as long ones (fixed per-step work), so time does not scale with tokens alone
                 r16 = float(bt.get("sec_per_unit_16", r_ref * 16 / 128))
                 rate = max(min(r16, r_ref), r16 + (r_ref - r16) * (tokens - 16) / 112)
-                train_s = fits * epochs * train_rows * seqs * params * rate
+                train_s = fits * epochs * train_rows * seqs * params * rate * size_f
             else:
                 train_s = fits * epochs * train_rows * params * (c.size / 224) ** 2 * r_ref
             seconds = train_s + fits * float(bt.get("load_s", 0.0))
-            seconds += float(bi.get("sec_per_unit", r_ref / 3)) * fits * n_all * per_row_units
+            seconds += float(bi.get("sec_per_unit", r_ref / 3)) * fits * n_all * per_row_units * size_f
     elif f == "tabpfn":
         vram, ram = 2.0 + rows * _n_tab(spec) * 4 * 16 / 2**30, 2.0
     elif f == "stack":
@@ -941,6 +967,28 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
         seconds = fam[unit_key]["sec_per_unit"] * units * fits
     minutes = round(seconds / 60, 3) if seconds is not None else None
     return {"vram_gb": round(vram, 3), "ram_gb": round(ram, 3), "minutes": minutes}
+
+
+FIT_MIN_BATCH = 2
+
+
+def _fit_batch(cfg, spec, hw: dict, profile: dict | None):
+    """A fine-tune whose estimated VRAM is over the guard gets its batch halved and grad_accum doubled (same
+    effective batch) until it fits or reaches FIT_MIN_BATCH; anything else comes back unchanged. Returns
+    (cfg, note or None). The guard still refuses what does not fit at the smallest batch."""
+    ft = cfg.base if cfg.family == "pairwise" else cfg
+    if not str(getattr(ft, "family", "")).startswith("finetune") or not hw.get("cuda"):
+        return cfg, None
+    limit = float(hw.get("vram_guard_gb") or 0.0)
+    start = (ft.batch_size, ft.grad_accum)
+    while (estimate(cfg, spec, hw, profile)["vram_gb"] > limit and ft.batch_size // 2 >= FIT_MIN_BATCH
+           and ft.grad_accum * 2 <= 64):
+        ft = ft.model_copy(update={"batch_size": ft.batch_size // 2, "grad_accum": ft.grad_accum * 2})
+        cfg = cfg.model_copy(update={"base": ft}) if cfg.family == "pairwise" else ft
+    if (ft.batch_size, ft.grad_accum) == start:
+        return cfg, None
+    return cfg, (f"batch {start[0]}x{start[1]} -> {ft.batch_size}x{ft.grad_accum} "
+                 f"(batch x grad_accum) to fit the {limit:.2f} GB VRAM guard")
 
 
 def _guard(cfg, est: dict, hw: dict) -> dict:
@@ -1021,6 +1069,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         _check_switches(cfg, load_switches() if switches is None else switches)
         _check_data(cfg, spec)
         _check_pair_order(cfg, spec, profile)
+        hw = load_hardware() if hw is None else hw
+        cfg, fit_note = _fit_batch(cfg, spec, hw, profile)
         runner = cfg.to_runner()
         for k in ("name", "hypothesis"):
             if getattr(cfg, k):
@@ -1038,6 +1088,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
                 raise MenuRejected("not_built", f"runner refused the config: {e}") from None
         hw = load_hardware() if hw is None else hw
         est = estimate(cfg, spec, hw, profile)
+        if fit_note:
+            est["batch_fit"] = fit_note
         if cfg.seed_avg > 1 and est.get("minutes") is not None:  # n fits in turn per fold: time x n, memory x 1
             est["minutes"] = round(est["minutes"] * cfg.seed_avg, 3)
         ml = getattr(spec, "multilabel", None)

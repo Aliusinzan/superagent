@@ -144,9 +144,14 @@ def test_menu_admits_finetune_text_and_pairwise_cross_and_difference(tmp_path):
                  "base": {"family": "finetune_text", "model": TXT}}, s, hw=HW, switches=ON)
     with pytest.raises(M.MenuRejected, match="switched off"):
         M.admit({"family": "finetune_text", "model": TXT}, s, hw=HW, switches={**ON, "finetune_text": False})
+    # over the guard: the batch is halved (grad_accum doubled) until it fits (S76 auto-fit) ...
+    big = {"family": "finetune_text", "model": TXT, "batch_size": 512, "max_len": 512}
+    fit = M.admit(big, s, run_dir=tmp_path, hw=HW, switches=ON)
+    assert fit.runner["batch_size"] * fit.runner["grad_accum"] == 512 and fit.runner["batch_size"] < 512
+    assert "batch_fit" in fit.estimate and fit.estimate["vram_gb"] <= HW["vram_guard_gb"]
+    # ... and refused when even the smallest batch does not fit
     with pytest.raises(M.HardwareRefused, match="VRAM"):
-        M.admit({"family": "finetune_text", "model": TXT, "batch_size": 512, "max_len": 512}, s, run_dir=tmp_path,
-                hw=HW, switches=ON)
+        M.admit(big, s, run_dir=tmp_path, hw={**HW, "vram_guard_gb": 0.5}, switches=ON)
 
 
 @need_img
