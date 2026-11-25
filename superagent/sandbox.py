@@ -55,15 +55,34 @@ def _executor_config() -> dict:
     return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("executor") or {}
 
 
+@lru_cache(maxsize=1)
+def gpu_vram_bytes() -> int:
+    """Total VRAM of all NVIDIA GPUs (nvidia-smi; no CUDA context in the parent), 0 without one."""
+    exe = shutil.which("nvidia-smi")
+    if exe is None:
+        return 0
+    try:
+        out = subprocess.run([exe, "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20, check=True).stdout
+        return sum(int(float(x)) for x in out.split() if x.strip()) * 2**20
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
+
+
 def mem_cap_bytes(mem_cap_gb: float | None = None) -> int | None:
-    """The job memory cap: explicit GB, else env SA_MEM_CAP_GB, else config fraction of physical RAM."""
+    """The job memory cap: explicit GB, else env SA_MEM_CAP_GB, else config fraction of physical RAM.
+    The default cap on Windows also gets the GPU's VRAM: under WDDM every CUDA allocation is charged to the
+    process's committed memory (measured s75b on gpu2: a 7.5 GB CUDA tensor raised private commit by 7.5 GB), so a
+    RAM-only cap would count model weights on the GPU as host RAM. VRAM use itself is bounded by menu's guard."""
     if mem_cap_gb is None and os.environ.get("SA_MEM_CAP_GB"):
         mem_cap_gb = float(os.environ["SA_MEM_CAP_GB"])
     if mem_cap_gb is not None:
         return int(mem_cap_gb * 2**30) if mem_cap_gb > 0 else None
     import psutil
     frac = float(_executor_config().get("mem_cap_frac", DEFAULT_MEM_CAP_FRAC))
-    return int(psutil.virtual_memory().total * frac) if frac > 0 else None
+    if frac <= 0:
+        return None
+    return int(psutil.virtual_memory().total * frac) + (gpu_vram_bytes() if os.name == "nt" else 0)
 
 
 # ----------------------------------------------------------------------------- sandbox interpreter

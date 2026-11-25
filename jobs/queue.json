@@ -1,9 +1,13 @@
 {
-  "queue_id": "s75-enc07-bf16",
+  "queue_id": "s75b-enc07-ftprobe",
   "jobs": [
     {
-      "name": "s75_enc07_bf16",
-      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; $d = (Resolve-Path 'runs\\encprobe_s75\\headlines').Path; $j = Get-Content \"$d\\encoder_probe.json\" -Raw | ConvertFrom-Json; $j.rows = @($j.rows | Where-Object { $_.exp -ne 'enc07' }); [IO.File]::WriteAllText(\"$d\\encoder_probe.json\", ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false)); Rename-Item \"$d\\exps\\enc07\" 'enc07_oom_fp16' -ErrorAction SilentlyContinue; & .\\.venv\\Scripts\\python.exe scripts\\encoder_probe.py --from-run runs\\cmp_s70\\base\\headlines --out $d --timeout-min 120 --models Qwen/Qwen3-Embedding-4B"
+      "name": "s75b_enc07_vramcap",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; $d = (Resolve-Path 'runs\\encprobe_s75\\headlines').Path; $j = Get-Content \"$d\\encoder_probe.json\" -Raw | ConvertFrom-Json; $j.rows = @($j.rows | Where-Object { $_.exp -ne 'enc07' }); [IO.File]::WriteAllText(\"$d\\encoder_probe.json\", ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false)); Rename-Item \"$d\\exps\\enc07\" 'enc07_oom_bf16' -ErrorAction SilentlyContinue; & .\\.venv\\Scripts\\python.exe scripts\\encoder_probe.py --from-run runs\\cmp_s70\\base\\headlines --out $d --timeout-min 120 --models Qwen/Qwen3-Embedding-4B"
+    },
+    {
+      "name": "s75b_finetune_probe",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\finetune_probe.py --from-run runs\\cmp_s70\\base\\headlines --out runs\\ftprobe_s75\\headlines --timeout-min 240 --models BAAI/bge-small-en-v1.5 intfloat/e5-large-v2"
     }
   ]
 }

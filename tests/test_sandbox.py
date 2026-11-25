@@ -184,3 +184,17 @@ def test_blas_threads_capped_even_when_inherited():
     assert big["OMP_NUM_THREADS"] == "1"                       # smaller deliberate value kept
     assert int(big["OPENBLAS_NUM_THREADS"]) >= 1               # unset -> the cap
     assert "OPENBLAS_NUM_THREADS" not in worker_env({"PATH": "p"})   # no cap -> untouched
+
+
+def test_default_mem_cap_adds_vram_on_windows_only(monkeypatch):
+    """WDDM charges CUDA allocations to the process commit: the default cap adds VRAM there; explicit caps don't."""
+    import psutil
+    from superagent import sandbox
+    monkeypatch.delenv("SA_MEM_CAP_GB", raising=False)
+    monkeypatch.setattr(sandbox, "gpu_vram_bytes", lambda: 12 * 2**30)
+    ram = int(psutil.virtual_memory().total * sandbox._executor_config().get("mem_cap_frac", 0.75))
+    expected = ram + (12 * 2**30 if os.name == "nt" else 0)
+    assert sandbox.mem_cap_bytes() == expected
+    assert sandbox.mem_cap_bytes(1.0) == 2**30
+    monkeypatch.setenv("SA_MEM_CAP_GB", "2")
+    assert sandbox.mem_cap_bytes() == 2 * 2**30
