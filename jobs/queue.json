@@ -1,13 +1,9 @@
 {
-  "queue_id": "s75-encoder-probe",
+  "queue_id": "s75-enc07-bf16",
   "jobs": [
     {
-      "name": "s75_setup_weights",
-      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\setup_weights.py"
-    },
-    {
-      "name": "s75_encoder_probe_headlines",
-      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\encoder_probe.py --from-run runs\\cmp_s70\\base\\headlines --out runs\\encprobe_s75\\headlines --timeout-min 120"
+      "name": "s75_enc07_bf16",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; $d = (Resolve-Path 'runs\\encprobe_s75\\headlines').Path; $j = Get-Content \"$d\\encoder_probe.json\" -Raw | ConvertFrom-Json; $j.rows = @($j.rows | Where-Object { $_.exp -ne 'enc07' }); [IO.File]::WriteAllText(\"$d\\encoder_probe.json\", ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false)); Rename-Item \"$d\\exps\\enc07\" 'enc07_oom_fp16' -ErrorAction SilentlyContinue; & .\\.venv\\Scripts\\python.exe scripts\\encoder_probe.py --from-run runs\\cmp_s70\\base\\headlines --out $d --timeout-min 120 --models Qwen/Qwen3-Embedding-4B"
     }
   ]
 }

@@ -38,7 +38,7 @@ REGISTRY: dict[str, dict] = {
     "Qwen/Qwen3-Embedding-0.6B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 596,
                                   "max_tokens": 8192},
     # TA ruling 2026-11-25: Qwen3-Embedding 0.6B/4B, bge-large-en-v1.5 and e5-large-v2 run locally are
-    # general-purpose encoders (no token cost). "half": fp16 weights on CUDA for frozen inference (4B fp32 = 16 GB
+    # general-purpose encoders (no token cost). "half": bf16 (fp16 without bf16) weights on CUDA for frozen inference (4B fp32 = 16 GB
     # would not fit a 12 GB card); fine-tunes (fresh copies) and CPU keep fp32.
     "Qwen/Qwen3-Embedding-4B": {"kind": "text", "loader": "hf_text", "pool": "last", "params_m": 4022,
                                 "max_tokens": 8192, "half": True},
@@ -181,7 +181,9 @@ def _load(model_id: str, dev, fresh: bool = False):
         tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
         if meta["pool"] == "last":
             tok.padding_side = "left"
-        dtype = torch.float16 if meta.get("half") and dev.type == "cuda" and not fresh else torch.float32
+        dtype = torch.float32
+        if meta.get("half") and dev.type == "cuda" and not fresh:  # bf16 = the checkpoint's own dtype: no cast copy
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         net = AutoModel.from_pretrained(path, local_files_only=True, torch_dtype=dtype)
         m = (tok, net.to(dev).eval())
     elif meta["loader"] == "dinov2":
