@@ -1480,3 +1480,4 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - enc07 Qwen3-Embedding-4B `failed:error` (row error null): host RAM hit the job cap (11.94 GB = mem_cap_frac x 15.92 GB; peak 11.957; "memory allocation of 49807360 bytes failed"). It was already loading fp16; the checkpoint is bf16, so the fp16 load casts a full copy in RAM.
 - `encoders._load`: "half" encoders now load bf16 on CUDA (fp16 if no bf16 support) = the checkpoint dtype, no cast copy. tests/test_encoders.py 8 passed.
 - Queue `s75-enc07-bf16` (user: "Run it with bf16 then"): drops the enc07 row, keeps the failed dir as `exps/enc07_oom_fp16`, reruns the probe for the 4B only (stacks recomputed, enc07 included if ok). No LLM, CNY 0.
+- 00:10 +08:00: job confirmed running on gpu2. User asked about LoRA; answered (not implemented; (e) full fine-tune first recommended). Session ended (user); PLAN.md status updated with ETA ~00:20-00:30 and next-session checks.
