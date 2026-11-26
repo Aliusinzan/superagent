@@ -1,13 +1,13 @@
 ﻿{
-  "queue_id": "s76-e2e-finetune",
+  "queue_id": "s77-e2e-stopguard",
   "jobs": [
     {
-      "name": "s76_e2e_headlines",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '7'; $env:SA_CNY_CAP_ATTEMPT = '7'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s76\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\e2e_s76\\headlines --strategy hybrid+ --budget-min 240 --timeout-min 180; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s76\\headlines"
+      "name": "s77_e2e_headlines",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s77\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\e2e_s77\\headlines --strategy hybrid+ --budget-min 240 --timeout-min 180; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s77\\headlines"
     },
     {
-      "name": "s76_e2e_coupon",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '3'; $env:SA_CNY_CAP_ATTEMPT = '3'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s76\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation --out runs\\e2e_s76\\coupon --strategy hybrid+ --budget-min 60 --timeout-min 60; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s76\\coupon"
+      "name": "s77_e2e_coupon",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '2'; $env:SA_CNY_CAP_ATTEMPT = '2'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s77\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation --out runs\\e2e_s77\\coupon --strategy hybrid+ --budget-min 60 --timeout-min 60; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s77\\coupon"
     }
   ]
 }

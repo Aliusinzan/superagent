@@ -204,3 +204,37 @@ def test_time_refusal_and_failed_run_is_inconclusive(tmp_path, stub, monkeypatch
     h = PL.hypotheses(run)[0]
     assert h["status"] == "inconclusive" and "failed:error" in h["reason"]
     assert pl.rejections == 1 and any(f["stage"] == "run" for f in pl.failed)
+
+
+def test_early_stop_answers_declined_until_min_stop_share(tmp_path, stub):
+    """s77: with min_stop_share, stops before that share of the budget are declined (not counted) and the prompt
+    says when stops are accepted; once the clock passes it, two stops end the search."""
+    run = _run_dir(tmp_path)
+    now = [1000.0]
+    stub.script = [_reply("stop"), _reply("stop"), _reply("stop"), _reply("stop")]
+    pl = PL.Planner(run, _client(tmp_path, stub), t_budget_min=100, max_rounds=10, switches=SWITCHES,
+                    clock=lambda: now[0], t_start=1000.0, min_stop_share=0.5)
+    rec = pl.step()
+    assert [o["outcome"] for o in rec["proposals"]] == ["stop_declined", "stop_declined"]
+    assert pl.stop_answers == 0 and pl.stop_reason() is None
+    state = json.loads(stub.requests[0]["messages"][1]["content"].split("STATE:\n", 1)[1])
+    assert state["budget"]["stop_accepted_after_min"] == 50.0 and "declined" in state["budget"]["note"]
+    now[0] += 51 * 60
+    rec = pl.step()
+    assert [o["outcome"] for o in rec["proposals"]] == ["stop", "stop"] and pl.stop_reason() == "2 stop answers"
+
+
+def test_stop_counts_at_once_without_min_stop_share(tmp_path, stub):
+    run = _run_dir(tmp_path)
+    stub.script = [_reply("stop"), _reply("stop")]
+    pl = PL.Planner(run, _client(tmp_path, stub), t_budget_min=100, switches=SWITCHES)
+    pl.step()
+    assert pl.stop_answers == 2 and "stop_accepted_after_min" not in pl.compressed_state()["budget"]
+
+
+def test_repo_config_min_stop_share():
+    """The shipped config turns the early-stop guard on for hybrid+ (read from the file, not SA_CONFIG)."""
+    import yaml
+    from pathlib import Path
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["planner"]["min_stop_share"] == 0.5

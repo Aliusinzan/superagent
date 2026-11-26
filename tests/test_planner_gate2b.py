@@ -19,9 +19,24 @@ from test_planner_gate2a import ANTI, NOT_ANTI, _admit, _pair_spec
 # ---- B: plain text encoders over an antisymmetric pair ------------------------------------------------------
 
 @pytest.mark.parametrize("fam", ["embed_linear", "finetune_text"])
-def test_plain_encoder_over_antisymmetric_pair_refused(fam, no_compute):  # noqa: F811
+def test_plain_encoder_over_antisymmetric_binary_pair_is_wrapped(fam, no_compute):  # noqa: F811
+    """s77: rewritten into pairwise difference over the same base (shared knobs on the wrapper), not refused."""
+    adm = _admit({"family": fam, "model": "BAAI/bge-small-en-v1.5", "seed": 7, "class_weight": "balanced",
+                  "name": "x"}, ANTI)
+    c = adm.config
+    assert c.family == "pairwise" and c.mode == "difference" and (c.a, c.b) == ("a", "b")
+    assert c.base.family == fam and c.base.model == "BAAI/bge-small-en-v1.5"
+    assert (c.seed, c.class_weight, c.name) == (7, "balanced", "x") and c.base.seed == 42
+    assert "rewritten to pairwise difference" in adm.estimate["pair_wrap"]
+
+
+@pytest.mark.parametrize("fam", ["embed_linear", "finetune_text"])
+def test_plain_encoder_over_antisymmetric_multiclass_pair_refused(fam, no_compute):  # noqa: F811
+    import dataclasses
+    spec = dataclasses.replace(_pair_spec(), classes=[0, 1, 2])
+    assert spec.n_classes == 3
     with pytest.raises(M.MenuRejected) as e:
-        _admit({"family": fam, "model": "BAAI/bge-small-en-v1.5"}, ANTI)
+        _admit({"family": fam, "model": "BAAI/bge-small-en-v1.5"}, ANTI, spec)
     assert e.value.stage == "data" and "antisymmetric" in e.value.reason
     assert '"family": "pairwise"' in e.value.reason and fam in e.value.reason
 

@@ -585,6 +585,27 @@ def _antisymmetric_pair(profile: dict | None) -> list[str] | None:
     return list(pair) if anti.get("antisymmetric") and len(pair) == 2 else None
 
 
+def _wrap_pair(cfg, spec, profile: dict | None):
+    """A plain text encoder (embed_linear, finetune_text) over both sides of an antisymmetric binary pair is
+    rewritten into pairwise difference over the same base instead of refused (s77: the planner never retried the
+    refused form). Shared knobs move to the wrapper. Returns (cfg, note or None); anything else is unchanged and
+    a non-binary target keeps the refusal in _check_pair_order."""
+    pair = _antisymmetric_pair(profile)
+    text = set(spec.text_cols)
+    if (pair is None or cfg.family not in ("embed_linear", "finetune_text") or not text or not text <= set(pair)
+            or spec.n_classes != 2):
+        return cfg, None
+    dump = cfg.model_dump()
+    knobs = set(Knobs.model_fields) - {"feature_ops"}
+    outer = {k: dump.pop(k) for k in list(dump) if k in knobs}
+    dump.pop("feature_ops", None)
+    new = parse({"family": "pairwise", "mode": "difference", "a": pair[0], "b": pair[1], "base": dump,
+                 **{k: v for k, v in outer.items() if v is not None}})
+    _check_data(new, spec)
+    return new, (f"{cfg.family} over the antisymmetric pair {pair[0]!r}/{pair[1]!r} rewritten to pairwise "
+                 "difference over the same base")
+
+
 def _check_pair_order(cfg, spec, profile: dict | None) -> None:
     """On an antisymmetric pair (the structure check found the label flips when the two sides swap):
     1. refuse configs that provably cannot tell (a, b) from (b, a): their features are the same after a swap, so
@@ -1068,6 +1089,7 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         cfg = parse(raw)
         _check_switches(cfg, load_switches() if switches is None else switches)
         _check_data(cfg, spec)
+        cfg, wrap_note = _wrap_pair(cfg, spec, profile)
         _check_pair_order(cfg, spec, profile)
         hw = load_hardware() if hw is None else hw
         cfg, fit_note = _fit_batch(cfg, spec, hw, profile)
@@ -1090,6 +1112,8 @@ def admit(raw: dict, spec, run_dir: Path | None = None, hw: dict | None = None,
         est = estimate(cfg, spec, hw, profile)
         if fit_note:
             est["batch_fit"] = fit_note
+        if wrap_note:
+            est["pair_wrap"] = wrap_note
         if cfg.seed_avg > 1 and est.get("minutes") is not None:  # n fits in turn per fold: time x n, memory x 1
             est["minutes"] = round(est["minutes"] * cfg.seed_avg, 3)
         ml = getattr(spec, "multilabel", None)

@@ -5,7 +5,9 @@ One round:
      than EARLY_SHARE of the time budget is used, so a cheap early run of misses does not end a long search),
      EMPTY_ROUNDS rounds in a row in which nothing ran (every proposal refused or skipped, queue empty; such
      rounds do not count as non-confirmed), 80% of the time budget, the cost governor's planner stop (90% of a
-     cap), or `max_rounds`.
+     cap), or `max_rounds`. With `min_stop_share` > 0 (hybrid+: config.yaml `planner.min_stop_share`), a `stop`
+     answer given before that share of the time budget is used is declined (outcome `stop_declined`, not
+     counted): the prompt says so, and a round of only declined stops runs the fallback like an empty round.
   2. Compressed state: profile digest, structure summary, top five of the leaderboard (CV on non-holdout folds,
      val score), last three attempts, failed configs, budget left, and (unless `diagnostics=False`, mode 4.2)
      the incumbent's diagnostics digest. Nothing computed on the internal holdout reaches the prompt.
@@ -218,14 +220,16 @@ class Planner:
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
                  hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
                  role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = "",
-                 max_empty_rounds: int = EMPTY_ROUNDS, fallback=None):
+                 max_empty_rounds: int = EMPTY_ROUNDS, fallback=None, min_stop_share: float = 0.0):
         """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
         after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
         (a hard line below the caps). prompt_note: appended to the system prompt. fallback: an object with
         `next_config()` and a `used` name set (ladder.LadderProposer): when a round has nothing to run, its next
         admissible unrun config runs instead (source "ladder"), so the empty-round stop fires only once the
-        fallback is used up."""
+        fallback is used up. min_stop_share: `stop` answers count only once this share of the time budget is
+        used (0 = always; s77: a 240-min headlines search stopped at 12 min with the large fine-tune untried)."""
         self.run_dir = Path(run_dir)
+        self.min_stop_share = float(min_stop_share)
         self.role = role
         self.whitelist = whitelist
         self.cost_stop_cny = cost_stop_cny
@@ -362,6 +366,11 @@ class Planner:
         budget = {"minutes_left_before_stop": round(self.minutes_left(), 1),
                   "time_budget_min": self.t_budget_min, "rounds_left": self.max_rounds - self.round,
                   "non_confirmed_in_a_row": self.rejections}
+        if not self.stop_allowed():
+            budget["stop_accepted_after_min"] = round(self.min_stop_share * self.t_budget_min, 1)
+            budget["note"] = ("a stop answer is declined until stop_accepted_after_min of the budget is used: spend the "
+                              "time on the strongest untried idea, e.g. a higher-capacity model or a fine-tune whose "
+                              "menu estimate fits the minutes left")
         if led is not None:
             t, a = led.spent()
             budget.update(cost_fraction=round(float(led.fraction()), 4),
@@ -431,6 +440,9 @@ class Planner:
         budget is used (the limit scales with the time actually spent, never with a fixed budget)."""
         early = self.minutes_used() < EARLY_SHARE * self.t_budget_min
         return self.max_rejections * 2 if early else self.max_rejections
+
+    def stop_allowed(self) -> bool:
+        return self.minutes_used() >= self.min_stop_share * self.t_budget_min
 
     def stop_reason(self) -> str | None:
         if self.stop_answers >= STOP_ANSWERS:
@@ -544,6 +556,9 @@ class Planner:
             prop: Proposal | None = p["parsed"]
             if prop is None:
                 outcomes.append({"slot": p["slot"], "outcome": "skipped", "error": p["error"]})
+                continue
+            if prop.action == "stop" and not self.stop_allowed():
+                outcomes.append({"slot": p["slot"], "outcome": "stop_declined", "evidence": prop.evidence[:300]})
                 continue
             if prop.action == "stop":
                 self.stop_answers += 1

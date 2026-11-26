@@ -20,6 +20,29 @@ def _no_live_llm(monkeypatch):
     monkeypatch.setenv(KEY_FILE_ENV, "")
 
 
+@pytest.fixture(autouse=True)
+def _stops_count_at_once(monkeypatch, tmp_path_factory):
+    """End-to-end tests script `stop` answers to end the search; the repo's hybrid+ guard (planner.min_stop_share,
+    s77) would decline them in a 240-min budget. Every test reads a copy of config.yaml with the guard off
+    (SA_CONFIG); the guard itself is pinned by test_planner and the repo value by test_repo_config_min_stop_share."""
+    import os
+    from pathlib import Path
+
+    import yaml
+    if os.environ.get("SA_CONFIG"):
+        return
+    repo = Path(__file__).resolve().parents[1] / "config.yaml"
+    cfg = yaml.safe_load(repo.read_text(encoding="utf-8")) or {}
+    (cfg.setdefault("planner", {}))["min_stop_share"] = 0.0
+    alt = tmp_path_factory.getbasetemp() / "config_stops_at_once.yaml"
+    if not alt.exists():
+        alt.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    monkeypatch.setenv("SA_CONFIG", str(alt))
+    from superagent import menu
+    if menu.CONFIG_YAML == repo:   # resolved at import: in-process readers (cli.load_config) see the copy too
+        monkeypatch.setattr(menu, "CONFIG_YAML", alt)
+
+
 def calibrated(*keys: str) -> bool:
     """True when bench/hardware.json carries day-1 measured rates for every family key given.
 

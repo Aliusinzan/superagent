@@ -258,7 +258,8 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                         _log(f"search: no ladder fallback ({type(e).__name__}: {str(e)[:120]})")
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb,
-                                 max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)))
+                                 max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)),
+                                 min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", 0.0)))
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
                     outage, schema_now = None, False
                     if "schema" not in out and (cfg.get("planner") or {}).get("schema", True):
