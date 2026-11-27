@@ -34,18 +34,55 @@ IMAGE_RUNG_ENCODERS = ["facebook/dinov2-base", "openai/clip-vit-base-patch16", "
 IMAGE_FINETUNE_ENCODER = "timm/convnext_tiny.fb_in22k_ft_in1k"
 
 
-def _text_len(profile: dict | None, per_column: bool) -> dict:
+def _cached(model: str) -> bool:
+    from .encoders import available
+    return available(model)
+
+
+def _text_encoder() -> str:
+    """The text rungs' encoder: TEXT_RUNG_ENCODER when its weights are on this machine, else the smallest cached
+    registered text encoder usable frozen (machine state, never task identity). With no text encoder cached it stays
+    TEXT_RUNG_ENCODER: the menu refuses those rungs with the reason named, the TF-IDF rungs still run (s78j)."""
+    from .encoders import REGISTRY
+    if _cached(TEXT_RUNG_ENCODER):
+        return TEXT_RUNG_ENCODER
+    alts = sorted((i["params_m"], m) for m, i in REGISTRY.items()
+                  if i["kind"] == "text" and not i.get("finetune_only") and _cached(m))
+    return alts[0][1] if alts else TEXT_RUNG_ENCODER
+
+
+def _text_len(profile: dict | None, per_column: bool, encoder: str = TEXT_RUNG_ENCODER) -> dict:
     """Encoder input length for the text rungs, from the profile (profile.text_truncation), clamped to the rung
     encoder's position limit. Nothing (the runner default, 256) when the profile's choice is not longer."""
     from .encoders import max_tokens
     tt = (profile or {}).get("text_truncation") or {}
     n = int(tt.get("max_len_per_column" if per_column else "max_len") or 0)
-    return {"max_len": max_tokens(TEXT_RUNG_ENCODER, n)} if n > 256 else {}
+    return {"max_len": max_tokens(encoder, n)} if n > 256 else {}
+
+
+def _short(model: str) -> str:
+    return model.split("/")[-1].split(".")[0]
+
+
+def _image_rungs(floor_model: str) -> list[tuple[str, dict]]:
+    """Image ladder from the encoders whose weights are cached here. A machine without the rung encoders
+    (fresh clone, a rented box that only got the floor's weights) used to get every rung refused `not_built`
+    and a ladder with no experiments (s78j, 4090: fault case 10). Missing rungs are replaced by rungs on the
+    floor's own encoder, which is cached by construction (route_floor picks embed_image only then)."""
+    rungs = [(f"embed_{_short(m)}", {"family": "embed_image", "model": m})
+             for m in IMAGE_RUNG_ENCODERS if _cached(m)]
+    if not rungs:   # higher input resolution on the floor encoder (336 = 24 DINOv2 patches)
+        rungs.append((f"embed_{_short(floor_model)}_336", {"family": "embed_image", "model": floor_model,
+                                                            "size": 336}))
+    ft = IMAGE_FINETUNE_ENCODER if _cached(IMAGE_FINETUNE_ENCODER) else floor_model
+    rungs.append((f"finetune_{_short(ft)}", {"family": "finetune_image", "model": ft}))
+    return rungs
 
 
 def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> list[dict]:
     """Fixed rungs for the floor's route. Configs are raw menu configs (the planner admits them)."""
     fam = floor_cfg.get("family")
+    tenc = _text_encoder() if fam in ("pair_tfidf", "tfidf_linear") else TEXT_RUNG_ENCODER
     rungs: list[tuple[str, dict]] = []
     if fam == "pair_tfidf":
         a, b = floor_cfg["a"], floor_cfg["b"]
@@ -58,19 +95,19 @@ def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None 
                                       "text_repr": "stats",
                                       "base": {"family": "gbdt", "n_estimators": 300, "learning_rate": 0.05}}),
             ("pair_diff_embed", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
-                                 "base": {"family": "embed_linear", "model": TEXT_RUNG_ENCODER,
-                                          **_text_len(profile, True)}}),
+                                 "base": {"family": "embed_linear", "model": tenc,
+                                          **_text_len(profile, True, tenc)}}),
             ("pair_diff_finetune", {"family": "pairwise", "mode": "difference", "a": a, "b": b,
-                                    "base": {"family": "finetune_text", "model": TEXT_RUNG_ENCODER,
-                                             **_text_len(profile, True)}}),
+                                    "base": {"family": "finetune_text", "model": tenc,
+                                             **_text_len(profile, True, tenc)}}),
         ]
     elif fam == "tfidf_linear":
         rungs = [
             ("tfidf_word", {"family": "tfidf_linear", "word_ngrams": [1, 2], "char_ngrams": None}),
             ("tfidf_char", {"family": "tfidf_linear", "word_ngrams": None, "char_ngrams": [2, 5]}),
             ("tfidf_balanced", {"family": "tfidf_linear", "class_weight": "balanced"}),
-            ("embed_text", {"family": "embed_linear", "model": TEXT_RUNG_ENCODER, **_text_len(profile, False)}),
-            ("finetune_text", {"family": "finetune_text", "model": TEXT_RUNG_ENCODER, **_text_len(profile, False)}),
+            ("embed_text", {"family": "embed_linear", "model": tenc, **_text_len(profile, False, tenc)}),
+            ("finetune_text", {"family": "finetune_text", "model": tenc, **_text_len(profile, False, tenc)}),
         ]
     elif fam == "gbdt":
         ords = [{"op": "ordinal_map", "col": o["column"], "order": o["order"]}
@@ -93,10 +130,13 @@ def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None 
             ("mixed_balanced", {"family": "mixed_gbdt", "class_weight": "balanced"}),
         ]
     elif fam == "embed_image":
-        rungs = [(f"embed_{m.split('/')[-1].split('.')[0]}", {"family": "embed_image", "model": m})
-                 for m in IMAGE_RUNG_ENCODERS]
-        rungs.append(("finetune_convnext_tiny", {"family": "finetune_image", "model": IMAGE_FINETUNE_ENCODER}))
-    # image_cnn and anything else: no cheap rungs; the stack rung needs two finished experiments anyway
+        from .evaluate import IMAGE_FLOOR_ENCODER
+        rungs = _image_rungs(floor_cfg.get("model") or IMAGE_FLOOR_ENCODER)
+    elif fam == "image_cnn":
+        # no image encoder cached (or embed_image switched off): one weight-free rung, a wider CNN at a higher
+        # resolution, so the ladder still has an experiment to run
+        rungs = [("cnn_wide", {"family": "image_cnn", "width": 64, "size": 128})]
+    # anything else: no cheap rungs; the stack rung needs two finished experiments anyway
     out = []
     for k, (what, cfg) in enumerate(rungs, 1):
         out.append({**cfg, "name": f"ladder_{k}_{what}"})

@@ -43,7 +43,33 @@ def test_ladder_rungs_follow_the_route_only():
     assert pair[-1]["base"]["family"] == "finetune_text" and pair[-1]["mode"] == "difference"   # slowest last
     img = default_ladder(_spec(["img"]), {}, {"family": "embed_image"})
     assert [r["family"] for r in img][-1] == "finetune_image"
-    assert default_ladder(_spec(["img"]), {}, {"family": "image_cnn"}) == []
+    assert [r["family"] for r in default_ladder(_spec(["img"]), {}, {"family": "image_cnn"})] == ["image_cnn"]
+
+
+def test_ladder_uses_only_cached_encoders(monkeypatch):
+    """s78j: a machine with only the floor's weights (the rented 4090) got every image rung refused not_built and
+    ran no ladder experiment. Rungs now come from the cached encoders, falling back to the floor's own encoder."""
+    import superagent.encoders as E
+    floor = {"family": "embed_image", "model": "facebook/dinov2-small", "name": "floor_embed_image"}
+    monkeypatch.setattr(E, "available", lambda m: m == "facebook/dinov2-small")
+    img = default_ladder(_spec(["img"]), {}, floor)
+    assert [(r["family"], r["model"]) for r in img] == [("embed_image", "facebook/dinov2-small"),
+                                                        ("finetune_image", "facebook/dinov2-small")]
+    assert img[0]["size"] == 336 and img[0]["size"] % 14 == 0
+    monkeypatch.setattr(E, "available", lambda m: m in ("facebook/dinov2-small", "openai/clip-vit-base-patch16"))
+    img = default_ladder(_spec(["img"]), {}, floor)
+    assert [r["model"] for r in img] == ["openai/clip-vit-base-patch16", "facebook/dinov2-small"]
+    monkeypatch.setattr(E, "available", lambda m: True)
+    assert [r["model"] for r in default_ladder(_spec(["img"]), {}, floor)] == [
+        "facebook/dinov2-base", "openai/clip-vit-base-patch16", "timm/convnext_tiny.fb_in22k_ft_in1k",
+        "timm/convnext_tiny.fb_in22k_ft_in1k"]
+    # text: the smallest cached frozen-usable text encoder replaces a missing bge-small; none cached -> unchanged
+    monkeypatch.setattr(E, "available", lambda m: m in ("intfloat/e5-large-v2", "microsoft/deberta-v3-base"))
+    txt = default_ladder(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})
+    assert {r["model"] for r in txt if "model" in r} == {"intfloat/e5-large-v2"}
+    monkeypatch.setattr(E, "available", lambda m: False)
+    txt = default_ladder(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})
+    assert {r["model"] for r in txt if "model" in r} == {"BAAI/bge-small-en-v1.5"}
 
 
 def test_ladder_proposer_skips_used_rungs_then_stacks_then_stops(tmp_path):

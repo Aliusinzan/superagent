@@ -1562,3 +1562,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - gpu2 (gpu2ts, code 33e7d85): `pytest tests/test_faults.py::test_fault_case_quick[10]` -> 1 passed (106 s).
 - `colab ls`: no active sessions.
 - Todo before image final runs on the 4090: fetch those weights (ModelScope) + `setup_weights.py --verify`.
+
+## 2026-11-28 ~02:00 +08:00 - s78j: ladder uses only cached encoders (general fix for the 4090 case 10 failure)
+- `superagent/ladder.py`: image rungs come from the encoders cached on this machine; none cached -> embed_image on the floor's own encoder at 336 px; fine-tune falls back to the floor encoder when ConvNeXt-T is missing. image_cnn route gets one weight-free rung (`cnn_wide`, width 64, size 128) instead of none. Text rungs use bge-small, else the smallest cached frozen-usable text encoder (unchanged when none cached). Rung names unchanged when all weights exist (resume-safe).
+- Test `tests/test_search.py::test_ladder_uses_only_cached_encoders` (monkeypatched availability); image_cnn expectation updated.
+- Main: test_search + test_faults 31 passed, 2 skipped; case 4 fails on main only from memory (paging file, 2.3 GB free; known main flake).
+- gpu2 (files copied over 33e7d85, then reverted): case 4 passed; test_search + case 10 9 passed; case 10 with HF_HUB_CACHE holding only DINOv2-S 1 passed (floor ok, l01 dinov2-small@336 ok after retry, l02 finetune dinov2-small failed:oom x2, l03 stack failed:error by the injected pattern).
