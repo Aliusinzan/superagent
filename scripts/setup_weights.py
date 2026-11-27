@@ -27,6 +27,7 @@ MODELS: list[tuple[str, str]] = [
     ("intfloat/e5-base-v2", "transformers"),
     ("microsoft/deberta-v3-small", "transformers"),
     ("microsoft/deberta-v3-base", "transformers"),
+    ("microsoft/deberta-v3-large", "transformers"),
     ("Qwen/Qwen3-Embedding-0.6B", "transformers"),
     ("Qwen/Qwen3-Embedding-4B", "transformers"),
     ("BAAI/bge-large-en-v1.5", "transformers"),

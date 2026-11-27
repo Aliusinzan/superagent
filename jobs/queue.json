@@ -1,9 +1,9 @@
 ﻿{
-  "queue_id": "s78e-ft-ensemble",
+  "queue_id": "s78f-ft-cross",
   "jobs": [
     {
-      "name": "s78e_ft_ensemble",
-      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\finetune_probe.py --from-run runs\\ftprobe_s75\\headlines --out runs\\ftprobe_s78\\headlines --timeout-min 240 --max-len 64 --batch-size 16 --stack-all --models BAAI/bge-small-en-v1.5 intfloat/e5-large-v2 BAAI/bge-large-en-v1.5"
+      "name": "s78f_ft_cross",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\finetune_probe.py --from-run runs\\ftprobe_s75\\headlines --out runs\\ftprobe_s78\\headlines --timeout-min 240 --max-len 64 --batch-size 16 --stack-all --models BAAI/bge-small-en-v1.5 intfloat/e5-large-v2 BAAI/bge-large-en-v1.5 intfloat/e5-large-v2@cross BAAI/bge-large-en-v1.5@cross"
     }
   ]
 }

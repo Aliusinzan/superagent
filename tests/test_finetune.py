@@ -82,6 +82,22 @@ def test_finetune_text_difference_mode_is_antisymmetric():
 
 
 @need_txt
+def test_finetune_text_cross_mode_is_antisymmetric_on_a_binary_pair():
+    """s78e: a cross-encoder over a binary pair scores g(a, b) - g(b, a), so swapping the sides flips p."""
+    a, _ = _texts(20, seed=1)
+    b, _ = _texts(20, seed=2)
+    y = np.random.default_rng(0).integers(0, 2, 20)
+    s = _spec(feats=("a", "b"), text=("a", "b"))
+    m = build(_small_text(pair=["a", "b"], pair_mode="cross"), s).fit(pd.DataFrame({"a": a, "b": b}), y)
+    assert m._sym_cross() and m.state["head.weight"].shape[0] == 1 and "head.bias" not in m.state
+    p_ab = m.predict_proba(pd.DataFrame({"a": a, "b": b}))[:, 1]
+    p_ba = m.predict_proba(pd.DataFrame({"a": b, "b": a}))[:, 1]
+    assert np.allclose(p_ab + p_ba, 1, atol=1e-5)
+    m3 = build(_small_text(pair=["a", "b"], pair_mode="cross"), _spec(("a", "b"), ("a", "b"), n_classes=3))
+    assert not m3._sym_cross()                                          # multiclass cross: plain text-pair head
+
+
+@need_txt
 def test_early_stopping_on_an_inner_split_keeps_the_best_epoch():
     t, y = _texts(120)
     m = build(_small_text(epochs=3, batch_size=16), _spec()).fit(pd.DataFrame({"t": t}), y)

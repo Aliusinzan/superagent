@@ -73,7 +73,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--from-run", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--models", nargs="+", required=True, help="text encoder ids to fine-tune, in order")
+    ap.add_argument("--models", nargs="+", required=True,
+                    help="text encoder ids to fine-tune, in order; suffix @cross for a cross-encoder (default @difference)")
+    ap.add_argument("--cross-max-len", type=int, default=None,
+                    help="tokens for the joined pair in @cross rows (default 2 x --max-len)")
     ap.add_argument("--max-len", type=int, default=256, help="tokens per side (default = the ladder's fine-tune)")
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--epochs", type=int, default=3)
@@ -100,24 +103,28 @@ def main() -> int:
     out = json.loads(res_path.read_text(encoding="utf-8")) if res_path.exists() else {"rows": [], "stacks": []}
     out.update({"from_run": str(args.from_run), "shipped": shipped, "max_len": args.max_len,
                 "batch_size": args.batch_size, "epochs": args.epochs, "lr": args.lr})
-    done = {r["model"] for r in out["rows"] if r.get("status") == "ok"}
+    done = {r.get("key", r["model"]) for r in out["rows"] if r.get("status") == "ok"}
     out["rows"] = [r for r in out["rows"] if r.get("status") == "ok"]  # a failed row is retried on resume
 
     def save():
         res_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
-    for i, model in enumerate(args.models, 1):
-        if model in done:
+    for i, key in enumerate(args.models, 1):
+        if key in done:
             continue
+        model, _, mode = key.partition("@")
+        mode = mode or "difference"
+        max_len = (args.cross_max_len or 2 * args.max_len) if mode == "cross" else args.max_len
         eid = f"ft{i:02d}"
         if (run / "exps" / eid).exists():
             shutil.rmtree(run / "exps" / eid)
-        row = {"exp": eid, "model": model, "params_m": (E.REGISTRY.get(model) or {}).get("params_m")}
+        row = {"exp": eid, "key": key, "model": model, "mode": mode, "max_len": max_len,
+               "params_m": (E.REGISTRY.get(model) or {}).get("params_m")}
         if not E.available(model):
             row["status"] = "not_cached"
         else:
-            raw = {"family": "pairwise", "mode": "difference", "a": a, "b": b, "name": eid, "seed": 42,
-                   "base": {"family": "finetune_text", "model": model, "max_len": args.max_len,
+            raw = {"family": "pairwise", "mode": mode, "a": a, "b": b, "name": eid, "seed": 42,
+                   "base": {"family": "finetune_text", "model": model, "max_len": max_len,
                             "batch_size": args.batch_size, "grad_accum": 1, "epochs": args.epochs, "lr": args.lr,
                             "precision": "bf16", "max_steps": 3000, "seed": 42}}
             try:

@@ -317,6 +317,8 @@ def _encoder_runner(cfg, kind: str, keys: tuple[str, ...]) -> dict:
         ok = sorted(m for m, i in REGISTRY.items() if i["kind"] == kind)
         raise MenuRejected("not_built", f"{cfg.family} model {cfg.model!r} is not a registered {kind} encoder; "
                                         f"registered: {ok}")
+    if cfg.family == "embed_linear" and REGISTRY[cfg.model].get("finetune_only"):
+        raise MenuRejected("not_built", f"{cfg.model} is registered for finetune_text only (a weak frozen embedder)")
     if not available(cfg.model):
         raise MenuRejected("not_built", f"weights for {cfg.model!r} are not cached on this machine "
                                         "(experiments run offline)")
@@ -942,7 +944,8 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
             if pairwise and cfg.mode == "difference":
                 side_chars /= 2
             tokens = min(cap, max(8, int(side_chars / 4)))                     # typical row: time
-            per_row_units = params * tokens / 128 * (2 if pairwise and cfg.mode == "difference" else 1)
+            two = pairwise and (cfg.mode == "difference" or (cfg.mode == "cross" and spec.n_classes == 2))
+            per_row_units = params * tokens / 128 * (2 if two else 1)            # sym cross: both orders
             ram = 4.0 + n_all * tokens * 8 * 2 / 2**30
             peak_tokens = cap                                                   # longest batch: VRAM
         else:
@@ -959,7 +962,8 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
         else:
             state = params * 1e6 * 16 / 2**30
             act_bytes = 34 if half else 68                                     # per token per hidden unit per layer
-        seqs = 2 if pairwise and cfg.mode == "difference" else 1
+        seqs = 2 if pairwise and (cfg.mode == "difference"
+                                  or (f == "finetune_text" and cfg.mode == "cross" and spec.n_classes == 2)) else 1
         acts = c.batch_size * seqs * peak_tokens * h * L * act_bytes / 2**30
         vram = state + acts + 0.7
         train_rows = max(1, int(0.9 * rows))

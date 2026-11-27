@@ -26,8 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
-# DeBERTa-v3 (cached) is left out: its tokenizer needs sentencepiece, which is not a dependency, and a
-# mean-pooled DeBERTa is a weak frozen sentence embedder; it belongs to finetune_text (not built).
+# DeBERTa-v3 (s78e): fine-tune only ("finetune_only": a mean-pooled DeBERTa is a weak frozen sentence
+# embedder, so embed_linear refuses it and the random-policy arm's encoder list leaves it out); its
+# tokenizer needs sentencepiece (a dependency since s78e).
 # id -> kind (text | image), loader, pooling, params in millions, default input size / max_len, prefix
 REGISTRY: dict[str, dict] = {
     "BAAI/bge-small-en-v1.5": {"kind": "text", "loader": "hf_text", "pool": "cls", "params_m": 33,
@@ -46,6 +47,10 @@ REGISTRY: dict[str, dict] = {
                                "max_tokens": 512},
     "intfloat/e5-large-v2": {"kind": "text", "loader": "hf_text", "pool": "mean", "params_m": 335,
                              "prefix": "query: ", "max_tokens": 512},
+    "microsoft/deberta-v3-base": {"kind": "text", "loader": "hf_text", "pool": "mean", "params_m": 184,
+                                  "max_tokens": 512, "finetune_only": True},
+    "microsoft/deberta-v3-large": {"kind": "text", "loader": "hf_text", "pool": "mean", "params_m": 435,
+                                   "max_tokens": 512, "finetune_only": True},
     "facebook/dinov2-small": {"kind": "image", "loader": "dinov2", "params_m": 22},
     "facebook/dinov2-base": {"kind": "image", "loader": "dinov2", "params_m": 86},
     "openai/clip-vit-base-patch16": {"kind": "image", "loader": "clip", "params_m": 86},

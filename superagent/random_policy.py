@@ -47,7 +47,7 @@ _GBDT = {
     "encoding": ["native", "ordinal", "onehot"],
     "class_weight": ["none", "balanced"],
 }
-TEXT_ENCODERS = sorted(m for m, i in ENCODERS.items() if i["kind"] == "text")
+TEXT_ENCODERS = sorted(m for m, i in ENCODERS.items() if i["kind"] == "text" and not i.get("finetune_only"))
 IMAGE_ENCODERS = sorted(m for m, i in ENCODERS.items() if i["kind"] == "image")
 GRIDS: dict[str, dict[str, list]] = {
     "gbdt": _GBDT,

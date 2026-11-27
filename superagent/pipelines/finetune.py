@@ -4,6 +4,8 @@ fine-tuning treated as allowed by the user, 2026-11-18).
   finetune_text   a registered text encoder (encoders.REGISTRY, pooling per entry) + linear head, all weights
                   trained. Input: every text column joined ('a [SEP] b'), or a pair of columns:
                     pair_mode="cross"       one sequence, the tokenizer's text-pair input (a cross-encoder);
+                                            binary target (s78e): score = g(a, b) - g(b, a) with no bias, both
+                                            orders in every step, so p(a, b) = 1 - p(b, a) exactly;
                     pair_mode="difference"  shared encoder f, score = w . (f(a) - f(b)) with no bias, so swapping
                                             the sides negates the score: p(a, b) = 1 - p(b, a) exactly (binary).
   finetune_image  a registered image encoder (DINOv2: CLS + mean patch token; CLIP: projected embedding; timm:
@@ -281,9 +283,13 @@ class FinetuneText(_Finetune):
     def _diff(self) -> bool:
         return self.pair is not None and self.pair_mode == "difference"
 
+    def _sym_cross(self) -> bool:
+        """Cross-encoder over a binary pair: antisymmetric score over both orders (swapping flips the label)."""
+        return self.pair is not None and self.pair_mode == "cross" and self.spec.n_classes == 2
+
     def _build_net(self, dev):
-        _, net = _text_net(self.encoder_id, 1 if self._diff() else self.spec.n_classes, self.dropout, dev,
-                           bias=not self._diff())
+        one = self._diff() or self._sym_cross()
+        _, net = _text_net(self.encoder_id, 1 if one else self.spec.n_classes, self.dropout, dev, bias=not one)
         return net
 
     def _tokenizer(self):
@@ -307,6 +313,8 @@ class FinetuneText(_Finetune):
             return {"one": tok(clean(_join_text(X, self.spec.text_cols)), **kw)["input_ids"]}
         a, b = clean(X[self.pair[0]]), clean(X[self.pair[1]])
         if self.pair_mode == "cross":
+            if self._sym_cross():
+                return {"ab": tok(a, b, **kw)["input_ids"], "ba": tok(b, a, **kw)["input_ids"]}
             return {"one": tok(a, b, **kw)["input_ids"]}
         return {"a": tok(a, **kw)["input_ids"], "b": tok(b, **kw)["input_ids"]}
 
@@ -319,8 +327,9 @@ class FinetuneText(_Finetune):
         dev = next(net.parameters()).device
         if "one" in data:
             return net(self._batch(data["one"], idx, dev))
-        s = (net.head(net.drop(net.embed(self._batch(data["a"], idx, dev))))
-             - net.head(net.drop(net.embed(self._batch(data["b"], idx, dev))))).squeeze(1)
+        ka, kb = ("ab", "ba") if "ab" in data else ("a", "b")
+        s = (net.head(net.drop(net.embed(self._batch(data[ka], idx, dev))))
+             - net.head(net.drop(net.embed(self._batch(data[kb], idx, dev))))).squeeze(1)
         return torch.stack([-s / 2, s / 2], dim=1)  # softmax = sigmoid(s): antisymmetric in the sides
 
 
