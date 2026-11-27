@@ -1528,3 +1528,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - User copied the 9 missing model folders (Qwen3-Embedding-4B, bge-large-en-v1.5, e5-large-v2, dinov2-small/base, clip-vit-base-patch16, 3 timm) from gpu2 `D:\hf_home\hub` to secondary `C:\hf_home\hub`. First verify: 14/15 OK, Qwen-4B missing the 4,965,826,464-byte shard 1 (FAT32 4 GB limit); after recopy `setup_weights.py --verify` ALL OK, exit 0.
 - User: limit secondary to 14 GB VRAM. Added `scripts/clamp_vram.py` (deployed at secondary `runs\clamp_vram.py`): caps `bench/hardware.json` `vram_usable_gb` at 14.0 and `vram_guard_gb` at usable - 1.5 = 12.5 (menu's guard is the only VRAM limit consumer). Tested locally on a sample (14.92/13.42 -> 14.0/12.5). Inserted in the setup job after the finetune bench (exit 10 on failure). Setup's download step now sets `HF_HUB_OFFLINE=1` so cached repos make no network calls. Live queue mirrored into `jobs/configs/secondary_s78_queue.json`.
 - 12:56 queue restarted (`queue_done.json` cleared, `schtasks sa_job`); 12:58 base bench done (RTX 3070 16 GB, usable 14.92 before clamp), embed bench running, heartbeat fresh. ETA all 8 sets ~07:30-09:30 +08:00 Nov 28.
+
+### Session 78d (2026-11-27 14:43 +08:00) — secondary queue check
+- `s78-practice-120` on secondary: heartbeat fresh, position 3/9. `s78_setup` exit 0 (SETUP OK, VRAM clamp line present, guard 12.5).
+- p05 image exit 0, 54.3 min, verify ok: p27 embed_image CV 0.9664 +/- 0.0020 (floor 0.9559; Gate 2/3 0.9623), CNY 1.8930 official / 0.9465 platform. Planner stopped on `max_rounds 30` (~44 min of search of a 120-min budget). `runs\practice_s78\p05\summary.json` not present at that path.
+- p03 text running since 13:53 (floor 0.8358, analyst queued 3 hypotheses).
+- User decision: raise the 30-round cap (`planner.MAX_ROUNDS`) LATER, not while the queue runs. Recorded in PLAN.md 78d. ETA revised to ~22:00-23:00 +08:00 if all sets hit the cap, else ~07:30-09:30 Nov 28.
