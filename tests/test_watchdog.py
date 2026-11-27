@@ -303,7 +303,7 @@ def test_killed_run_is_restarted_by_the_watchdog_without_repeats(tmp_path, monke
         assert st["attempts"] == 2
         runs = st["stage_runs"]
         assert runs.pop("search") == 2 and set(runs.values()) == {1}, runs   # only the stage in flight re-ran
-        assert len(runs) == 8
+        assert len(runs) == 9   # s78j: + the weights stage, which also ran once
         assert len(json.loads((run / "watch.json").read_text(encoding="utf-8"))["restarts"]) == 1
         # round 1 was decided before the kill: the restart finished it without asking the LLM again
         assert len(stub.requests) == requests_before + 3   # round 2 (two stops) + the report; no analyst again

@@ -8,6 +8,11 @@ budget:
   switch_to_flash_at: 0.75   # fraction = max(spent/task cap, spent/attempt cap) (user, 2026-11-18)
   stop_planner_at: 0.90
 
+weights:                     # s78j: stage `weights` caches the encoders the route needs before the floor (superagent/weights.py)
+  auto_fetch: true
+  fetch_max_min: 15          # cap on the whole stage; also <= fetch_budget_share of the run budget
+  fetch_budget_share: 0.1
+
 seeds: [42]
 folds: 5
 holdout_frac: 0.10           # 0.15 when under 5,000 rows

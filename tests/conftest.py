@@ -34,6 +34,7 @@ def _stops_count_at_once(monkeypatch, tmp_path_factory):
     repo = Path(__file__).resolve().parents[1] / "config.yaml"
     cfg = yaml.safe_load(repo.read_text(encoding="utf-8")) or {}
     (cfg.setdefault("planner", {}))["min_stop_share"] = 0.0
+    (cfg.setdefault("weights", {}))["auto_fetch"] = False   # s78j: tests never download weights (test_weights.py)
     alt = tmp_path_factory.getbasetemp() / "config_stops_at_once.yaml"
     if not alt.exists():
         alt.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")

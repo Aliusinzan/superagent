@@ -567,6 +567,16 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
         return {"modality": t.spec.modality, "metric": t.spec.metric, "n_classes": t.spec.n_classes,
                 "n_rows": t.spec.n_rows, "warnings": t.spec.warnings}
 
+    def s_weights():  # s78j: the run caches the pretrained weights its route needs (no human setup step)
+        from .menu import load_switches
+        from .weights import ensure, needed
+        rec = ensure(needed(spec(), load_switches()), cfg, budget_min, log=_log)
+        atomic_write_json(run_dir / "weights.json", rec)
+        out = {"needed": len(rec["needed"]), "missing_before": rec["missing_before"]}
+        if rec.get("fetched"):
+            out.update(minutes=rec.get("minutes"), missing_after=rec.get("missing_after"))
+        return out
+
     def s_structure():
         s = detect_structure(lt())
         if pool_val and lt().val is not None:  # P1: group ids for every pooled row (train then val)
@@ -669,7 +679,8 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
             res = dict(res, report=llm_summary(run_dir, task_dir, cfg, f"{run_dir.name}-a{st.get('attempts')}"))
         return res
 
-    stages = [("load", s_load), ("structure", s_structure), ("profile", s_profile), ("seal", s_seal),
+    stages = [("load", s_load), ("weights", s_weights), ("structure", s_structure), ("profile", s_profile),
+              ("seal", s_seal),
               ("folds", s_folds), ("floor", s_floor), ("search", s_search), ("select", s_select),
               ("package", s_package)]
     for name, fn in stages:

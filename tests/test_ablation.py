@@ -56,7 +56,7 @@ def test_cli_naive_strategy_runs_stratified_folds_and_no_search(tmp_path, monkey
     assert not (tmp_path / "ledgers").exists()
     capsys.readouterr()
     assert cli.main(["run", str(task), "--out", str(run)]) == 0         # resumes, keeps the strategy
-    assert capsys.readouterr().out.count("done earlier, skipped") == 9
+    assert capsys.readouterr().out.count("done earlier, skipped") == 10
 
 
 def test_ablation_env_switches_the_llm_off(monkeypatch):

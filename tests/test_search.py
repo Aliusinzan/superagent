@@ -181,7 +181,7 @@ def test_cli_ladder_runs_gates_and_selects(tmp_path, capsys, no_catboost):
     # a re-run resumes: nothing is re-done
     capsys.readouterr()
     assert cli.main(["run", str(task), "--out", str(run)]) == 0
-    assert capsys.readouterr().out.count("done earlier, skipped") == 9
+    assert capsys.readouterr().out.count("done earlier, skipped") == 10
 
 
 def test_cli_hybrid_with_invalid_key_still_writes_a_valid_submission(tmp_path, monkeypatch, no_catboost):

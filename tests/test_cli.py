@@ -31,7 +31,7 @@ def test_run_verify_resume_tamper(tmp_path, capsys):
     task, run = _task(tmp_path / "task"), tmp_path / "run"
     assert main(["run", str(task), "--out", str(run), "--timeout-min", "5", "--strategy", "floor"]) == 0
     st = _state(run)
-    assert all(s["status"] == "done" for s in st["stages"].values()) and len(st["stages"]) == 9
+    assert all(s["status"] == "done" for s in st["stages"].values()) and len(st["stages"]) == 10
     pred = pd.read_csv(run / "final" / "predictions.csv")
     assert len(pred) == 60 and set(pred["outcome"]) <= {"yes", "no"}
     for f in ("spec.json", "structure.json", "profile.json", "folds.json", "manifest.json", "final/run_report.md"):
@@ -44,7 +44,7 @@ def test_run_verify_resume_tamper(tmp_path, capsys):
     capsys.readouterr()
     assert main(["run", str(task), "--out", str(run)]) == 0
     out = capsys.readouterr().out
-    assert out.count("done earlier, skipped") == 8 and "package ..." in out
+    assert out.count("done earlier, skipped") == 9 and "package ..." in out
     assert _state(run)["attempts"] == 2
     assert main(["verify", str(run)]) == 0
 

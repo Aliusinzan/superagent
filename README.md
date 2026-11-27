@@ -8,6 +8,11 @@ General algorithm agent for classification tasks.
 uv sync --frozen --extra dev        # builds .venv from uv.lock (Python >= 3.11)
 ```
 
+Pretrained encoder weights need no manual step: the run's `weights` stage downloads the ones the task's route
+uses (Hugging Face, hf-mirror, then ModelScope; capped at 15 min / 10 % of the budget; logged in
+`<run_dir>/weights.json`). Experiments themselves run offline. For a machine without internet during the run,
+cache every menu model beforehand with `uv run python scripts/setup_weights.py` (then `--verify`).
+
 ## Run
 
 ```

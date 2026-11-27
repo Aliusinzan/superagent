@@ -89,7 +89,7 @@ def test_cli_random_strategy_writes_a_valid_file_and_resumes(tmp_path, capsys, m
     assert not (tmp_path / "ledgers").exists()
     capsys.readouterr()
     assert cli.main(["run", str(task), "--out", str(run)]) == 0
-    assert capsys.readouterr().out.count("done earlier, skipped") == 9
+    assert capsys.readouterr().out.count("done earlier, skipped") == 10
 
 
 def _hybrid(tmp_path, monkeypatch, stub, extra):
