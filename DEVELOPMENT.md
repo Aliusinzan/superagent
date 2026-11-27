@@ -1534,3 +1534,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - p05 image exit 0, 54.3 min, verify ok: p27 embed_image CV 0.9664 +/- 0.0020 (floor 0.9559; Gate 2/3 0.9623), CNY 1.8930 official / 0.9465 platform. Planner stopped on `max_rounds 30` (~44 min of search of a 120-min budget). `runs\practice_s78\p05\summary.json` not present at that path.
 - p03 text running since 13:53 (floor 0.8358, analyst queued 3 hypotheses).
 - User decision: raise the 30-round cap (`planner.MAX_ROUNDS`) LATER, not while the queue runs. Recorded in PLAN.md 78d. ETA revised to ~22:00-23:00 +08:00 if all sets hit the cap, else ~07:30-09:30 Nov 28.
+
+### Session 78e (2026-11-27 ~16:05 +08:00) — bigger headlines fine-tunes in parallel (user)
+- `scripts/finetune_probe.py`: new `--stack-all` (stack shipped + every ok fine-tune; existing stack dirs are rebuilt). Committed a32e462.
+- gpu2 queue `s78e-ft-ensemble` started 15:34 +08:00: bge-large-en-v1.5 pair-diff fine-tune (ft03) on a copy of `runs/ftprobe_s75/headlines` (ft01/ft02 reused), stacks p18+each and p18+all -> `runs/ftprobe_s78/headlines`. 15:47 GPU 96%, 10 GB.
+- Colab: user allowed a better card than L4 for this probe. CLI `colab new` A100 / L4 / G4 -> 503 Service Unavailable (debug log: token step ok, assign POST times out ~31 s into Google's generic 503 page); H100 -> "no quota or entitlement". CLI v0.8.0 = latest on PyPI. The user's web-UI L4 runtime was listed by `colab sessions` but unusable by `exec`/`ssh` ("not found"); user closed it.
+- Staged `runs/colab_s78/` (headlines run tar 85 MB from gpu2 without final/cache, git bundle, `scripts/colab_s78_qwen_ft.py`, stage_launch/alive/pack, `watch.ps1` auto-download + stop, `retry_launch.ps1` A100/G4/L4 every 10 min up to 4 h, `notebook_cell.py` web fallback). retry_launch started 15:55 +08:00 detached (PID 19392); A100 and G4 503 again, **L4 assigned 16:02 +08:00**; uploading/launching.
