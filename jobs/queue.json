@@ -1,13 +1,9 @@
 ﻿{
-  "queue_id": "s77-e2e-stopguard",
+  "queue_id": "s78e-ft-ensemble",
   "jobs": [
     {
-      "name": "s77_e2e_headlines",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s77\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\headlines_ctr_clean --out runs\\e2e_s77\\headlines --strategy hybrid+ --budget-min 240 --timeout-min 180; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s77\\headlines"
-    },
-    {
-      "name": "s77_e2e_coupon",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '2'; $env:SA_CNY_CAP_ATTEMPT = '2'; $env:SA_LEDGER_ROOT = 'D:\\superagent\\runs\\e2e_s77\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation --out runs\\e2e_s77\\coupon --strategy hybrid+ --budget-min 60 --timeout-min 60; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\e2e_s77\\coupon"
+      "name": "s78e_ft_ensemble",
+      "cmd": "$env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\finetune_probe.py --from-run runs\\ftprobe_s75\\headlines --out runs\\ftprobe_s78\\headlines --timeout-min 240 --max-len 64 --batch-size 16 --stack-all --models BAAI/bge-small-en-v1.5 intfloat/e5-large-v2 BAAI/bge-large-en-v1.5"
     }
   ]
 }

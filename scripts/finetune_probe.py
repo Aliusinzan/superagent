@@ -79,6 +79,8 @@ def main() -> int:
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--timeout-min", type=float, default=240)
+    ap.add_argument("--stack-all", action="store_true",
+                    help="also stack the shipped model + every ok fine-tune together (needs >= 2 ok rows)")
     args = ap.parse_args()
 
     from superagent import encoders as E
@@ -137,17 +139,22 @@ def main() -> int:
         print(json.dumps(row), flush=True)
 
     stacks = []
-    for r in out["rows"]:
-        if r.get("status") != "ok" or not shipped:
-            continue
-        name = f"stk_{shipped}_{r['exp']}"
+    ok_exps = [r["exp"] for r in out["rows"] if r.get("status") == "ok"]
+    groups = [[e] for e in ok_exps] if shipped else []
+    if shipped and args.stack_all and len(ok_exps) >= 2:
+        groups.append(list(ok_exps))
+    for extra in groups:
+        members = [shipped] + extra
+        name = "stk_" + "_".join(members) if len(extra) == 1 else f"stk_{shipped}_all"
+        if (run / "exps" / name).exists():
+            shutil.rmtree(run / "exps" / name)
         try:
-            adm = admit({"family": "stack", "members": [shipped, r["exp"]], "incumbent": shipped, "name": name},
+            adm = admit({"family": "stack", "members": members, "incumbent": shipped, "name": name},
                         spec, run_dir=run, profile=prof)
             s = run_experiment(run, name, adm.runner)
             cv = s.get("cv") or {}
             inc_cv = json.loads((run / "exps" / shipped / "cv.json").read_text(encoding="utf-8"))
-            stacks.append({"exp": name, "members": [shipped, r["exp"]], "status": s["status"], "cv": cv.get("mean"),
+            stacks.append({"exp": name, "members": members, "status": s["status"], "cv": cv.get("mean"),
                            "se": cv.get("se"), "incumbent_cv": inc_cv.get("mean"),
                            "kept": (cv.get("stack") or {}).get("kept"), "keep": cv.get("keep")})
         except Exception as e:
