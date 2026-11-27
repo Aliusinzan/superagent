@@ -1,0 +1,41 @@
+{
+  "queue_id": "s78-practice-120",
+  "jobs": [
+    {
+      "name": "s78_setup",
+      "cmd": "$env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; Remove-Item runs\\setup_ok.txt -ErrorAction SilentlyContinue; & .\\.venv\\Scripts\\python.exe scripts\\setup_weights.py; & .\\.venv\\Scripts\\python.exe scripts\\setup_weights.py --verify; if ($LASTEXITCODE -ne 0) { Write-Output 'SETUP FAILED: weights verify'; exit 4 }; & .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine secondary; if ($LASTEXITCODE -ne 0) { Write-Output 'SETUP FAILED: bench'; exit 5 }; & .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine secondary --only embed; if ($LASTEXITCODE -ne 0) { Write-Output 'SETUP FAILED: bench embed'; exit 6 }; & .\\.venv\\Scripts\\python.exe bench\\day1_benchmark.py --machine secondary --only finetune; if ($LASTEXITCODE -ne 0) { Write-Output 'SETUP FAILED: bench finetune'; exit 7 }; & .\\.venv\\Scripts\\python.exe -c \"import superagent.llm as L; import sys; sys.exit(0 if L.api_key() is not None else 8)\"; if ($LASTEXITCODE -ne 0) { Write-Output 'SETUP FAILED: no API key'; exit 8 }; Set-Content -Path runs\\setup_ok.txt -Value ok; Write-Output 'SETUP OK'; exit 0"
+    },
+    {
+      "name": "s78_p05_image",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p05 --out runs\\practice_s78\\p05 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p05"
+    },
+    {
+      "name": "s78_p03_text",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p03 --out runs\\practice_s78\\p03 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p03"
+    },
+    {
+      "name": "s78_p07_tabular",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p07 --out runs\\practice_s78\\p07 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p07"
+    },
+    {
+      "name": "s78_p01_image",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p01 --out runs\\practice_s78\\p01 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p01"
+    },
+    {
+      "name": "s78_p08_text",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p08 --out runs\\practice_s78\\p08 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p08"
+    },
+    {
+      "name": "s78_p02_mixed",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p02 --out runs\\practice_s78\\p02 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p02"
+    },
+    {
+      "name": "s78_p04_tabular",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p04 --out runs\\practice_s78\\p04 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p04"
+    },
+    {
+      "name": "s78_p06_tabular",
+      "cmd": "if (-not (Test-Path runs\\setup_ok.txt)) { Write-Output 'skipped: setup not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:SA_LLM_BASE_URL = 'https://aigc-api.hkust-gz.edu.cn/api/v2'; $env:SA_CNY_CAP_TASK = '5'; $env:SA_CNY_CAP_ATTEMPT = '5'; $env:SA_LEDGER_ROOT = 'C:\\sa_repo\\runs\\practice_s78\\ledgers'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p06 --out runs\\practice_s78\\p06 --strategy hybrid+ --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\practice_s78\\p06"
+    }
+  ]
+}
