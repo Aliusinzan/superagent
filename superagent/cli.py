@@ -136,7 +136,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
            budget_min: float, timeout_s: float, attempt: str, diagnostics: bool = True) -> dict:
     """The search stage. Never raises for an LLM problem: it falls through to the ladder, then to the floor."""
     from .ladder import ladder_planner
-    from .planner import MAX_REJECTIONS, Planner
+    from .planner import MAX_REJECTIONS, MIN_STOP_SHARE, Planner
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
@@ -259,7 +259,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb,
                                  max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)),
-                                 min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", 0.0)))
+                                 min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", MIN_STOP_SHARE)))
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
                     outage, schema_now = None, False
                     if "schema" not in out and (cfg.get("planner") or {}).get("schema", True):

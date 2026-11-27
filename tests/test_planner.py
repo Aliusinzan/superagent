@@ -224,6 +224,32 @@ def test_early_stop_answers_declined_until_min_stop_share(tmp_path, stub):
     assert [o["outcome"] for o in rec["proposals"]] == ["stop", "stop"] and pl.stop_reason() == "2 stop answers"
 
 
+def test_non_confirmed_stop_held_back_until_min_stop_share(tmp_path, stub):
+    """s78: a 60-min hybrid+ coupon search ended at 10 min on 8 non-confirmed rounds in a row. With min_stop_share
+    the streak keeps counting but does not stop the search before that share of the budget; past it, it does."""
+    run = _run_dir(tmp_path)
+    now = [1000.0]
+    pl = PL.Planner(run, _client(tmp_path, stub), t_budget_min=60, switches=SWITCHES,
+                    clock=lambda: now[0], t_start=1000.0, min_stop_share=0.5)
+    now[0] += 10 * 60
+    pl.rejections = pl.rejection_limit() + 3
+    assert pl.stop_reason() is None
+    now[0] += 21 * 60                                                  # 31 of 60 minutes
+    assert pl.stop_reason() == f"{pl.rejections} non-confirmed rounds in a row"
+    pl0 = PL.Planner(run, _client(tmp_path, stub), t_budget_min=60, switches=SWITCHES,
+                     clock=lambda: 1000.0 + 600, t_start=1000.0)
+    pl0.rejections = pl0.rejection_limit()                              # guard off: stops at once, as before
+    assert "non-confirmed" in pl0.stop_reason()
+
+
+def test_cli_default_min_stop_share_is_on():
+    """The guard is on in code even when config.yaml lacks the key (user, s78: make it permanent)."""
+    from pathlib import Path
+    assert PL.MIN_STOP_SHARE == 0.5
+    src = (Path(__file__).resolve().parents[1] / "superagent" / "cli.py").read_text(encoding="utf-8")
+    assert '.get("min_stop_share", MIN_STOP_SHARE)' in src
+
+
 def test_stop_counts_at_once_without_min_stop_share(tmp_path, stub):
     run = _run_dir(tmp_path)
     stub.script = [_reply("stop"), _reply("stop")]

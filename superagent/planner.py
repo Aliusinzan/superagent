@@ -8,6 +8,8 @@ One round:
      cap), or `max_rounds`. With `min_stop_share` > 0 (hybrid+: config.yaml `planner.min_stop_share`), a `stop`
      answer given before that share of the time budget is used is declined (outcome `stop_declined`, not
      counted): the prompt says so, and a round of only declined stops runs the fallback like an empty round.
+     The same guard holds back the non-confirmed-rounds stop (s78: a 60-min coupon search ended at 10 min on
+     8 misses in a row): the streak keeps counting, and the stop fires at the first check past that share.
   2. Compressed state: profile digest, structure summary, top five of the leaderboard (CV on non-holdout folds,
      val score), last three attempts, failed configs, budget left, and (unless `diagnostics=False`, mode 4.2)
      the incumbent's diagnostics digest. Nothing computed on the internal holdout reaches the prompt.
@@ -56,6 +58,7 @@ TEMPERATURE = 0.7
 STOP_ANSWERS = 2          # two `stop` answers end the loop
 MAX_REJECTIONS = 4        # four non-confirmed rounds in a row end the loop ...
 EARLY_SHARE = 0.5         # ... or twice that many while less than this share of the time budget is used
+MIN_STOP_SHARE = 0.5      # hybrid+ default: no LLM stop and no non-confirmed stop before this share of the budget
 EMPTY_ROUNDS = 3          # rounds in a row with nothing run (all proposals refused / skipped) end the loop
 TIME_FRACTION = 0.80      # stop at 80% of the time budget
 MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same)
@@ -447,7 +450,7 @@ class Planner:
     def stop_reason(self) -> str | None:
         if self.stop_answers >= STOP_ANSWERS:
             return f"{self.stop_answers} stop answers"
-        if self.rejections >= self.rejection_limit():
+        if self.rejections >= self.rejection_limit() and self.stop_allowed():
             return f"{self.rejections} non-confirmed rounds in a row"
         if self.empty_rounds >= self.max_empty_rounds:
             return f"{self.empty_rounds} rounds in a row with nothing run (all proposals refused or skipped)"
