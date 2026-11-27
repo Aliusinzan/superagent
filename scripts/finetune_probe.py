@@ -82,6 +82,7 @@ def main() -> int:
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--timeout-min", type=float, default=240)
+    ap.add_argument("--seed", type=int, default=42, help="training seed for every fine-tune (folds stay the run's own)")
     ap.add_argument("--stack-all", action="store_true",
                     help="also stack the shipped model + every ok fine-tune together (needs >= 2 ok rows)")
     args = ap.parse_args()
@@ -102,7 +103,7 @@ def main() -> int:
     res_path = run / "finetune_probe.json"
     out = json.loads(res_path.read_text(encoding="utf-8")) if res_path.exists() else {"rows": [], "stacks": []}
     out.update({"from_run": str(args.from_run), "shipped": shipped, "max_len": args.max_len,
-                "batch_size": args.batch_size, "epochs": args.epochs, "lr": args.lr})
+                "batch_size": args.batch_size, "epochs": args.epochs, "lr": args.lr, "seed": args.seed})
     done = {r.get("key", r["model"]) for r in out["rows"] if r.get("status") == "ok"}
     out["rows"] = [r for r in out["rows"] if r.get("status") == "ok"]  # a failed row is retried on resume
 
@@ -123,10 +124,10 @@ def main() -> int:
         if not E.available(model):
             row["status"] = "not_cached"
         else:
-            raw = {"family": "pairwise", "mode": mode, "a": a, "b": b, "name": eid, "seed": 42,
+            raw = {"family": "pairwise", "mode": mode, "a": a, "b": b, "name": eid, "seed": args.seed,
                    "base": {"family": "finetune_text", "model": model, "max_len": max_len,
                             "batch_size": args.batch_size, "grad_accum": 1, "epochs": args.epochs, "lr": args.lr,
-                            "precision": "bf16", "max_steps": 3000, "seed": 42}}
+                            "precision": "bf16", "max_steps": 3000, "seed": args.seed}}
             try:
                 adm = admit(raw, spec, run_dir=run, profile=prof)
                 row["estimate"] = adm.estimate
