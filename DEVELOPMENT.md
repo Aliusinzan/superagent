@@ -1556,3 +1556,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - Upload main -> 4090 is ~8 KB/s, so the 85 MB headlines_src.tar was replaced by headlines_slim.tgz (5.4 MB): same run folder minus every model.pkl except the shipped p18 (stack.py:176 reloads only base models of the stack; selection final = p18).
 - Weights via hf-mirror: deberta-v3-large (pytorch_model.bin 874 MB; the repo has no safetensors), bge-small-en-v1.5, dinov2-small (bench refs).
 - New driver `scripts/r4090_s78g_deberta_ft.py` (port of colab_s78b: untar, cuda check, day-1 bench x3 as `r4090`, finetune_probe deberta-v3-large + @cross, max_len 64, batch 16, --stack-all, HF_HUB_OFFLINE=1). Launched detached on the 4090 once the tar checksum verified -> ~/sa/run.log, ~/sa/summary.json, ~/sa/DONE, ~/sa/out/headlines/finetune_probe.json.
+
+## 2026-11-28 01:20 +08:00 - s78j: fault case 10 on the 4090 re-diagnosed; Colab check
+- 4090 suite failure `test_fault_case_quick[10]` was NOT the CV-1.0 floor (78i note wrong): `menu_refusals.jsonl` shows all 4 image ladder rungs refused `not_built` (dinov2-base, clip-vit-base-patch16, convnext_tiny weights not cached on the 4090). Machine setup gap, no code change.
+- gpu2 (gpu2ts, code 33e7d85): `pytest tests/test_faults.py::test_fault_case_quick[10]` -> 1 passed (106 s).
+- `colab ls`: no active sessions.
+- Todo before image final runs on the 4090: fetch those weights (ModelScope) + `setup_weights.py --verify`.
