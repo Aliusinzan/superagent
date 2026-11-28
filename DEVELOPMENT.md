@@ -1633,3 +1633,6 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 
 ## 2026-11-29 ~00:55 +08:00 - socksio dependency (user ran `uv add "socksio>=1.0"`)
 - pyproject + uv.lock: socksio 1.0.0 (SOCKS proxies for SA_LLM_PROXY). httpx2 socks5 client builds; test_llm_ledger + test_hygiene 53 passed.
+
+## 2026-11-29 ~01:10 +08:00 - session end (user)
+- Key copied to the 4090 by the user (600; `api_key() is not None` there). p12 heavy stage picked DINOv2-B + L. PLAN.md 79e has the next-session steps.
