@@ -53,6 +53,7 @@ REGISTRY: dict[str, dict] = {
                                    "max_tokens": 512, "finetune_only": True},
     "facebook/dinov2-small": {"kind": "image", "loader": "dinov2", "params_m": 22},
     "facebook/dinov2-base": {"kind": "image", "loader": "dinov2", "params_m": 86},
+    "facebook/dinov2-large": {"kind": "image", "loader": "dinov2", "params_m": 304},
     "openai/clip-vit-base-patch16": {"kind": "image", "loader": "clip", "params_m": 86},
     "timm/convnext_tiny.fb_in22k_ft_in1k": {"kind": "image", "loader": "timm", "params_m": 28},
     "timm/resnet50.a1_in1k": {"kind": "image", "loader": "timm", "params_m": 26},

@@ -42,6 +42,7 @@ MODELS: list[tuple[str, str]] = [
     # image
     ("facebook/dinov2-small", "transformers"),
     ("facebook/dinov2-base", "transformers"),
+    ("facebook/dinov2-large", "transformers"),
     ("openai/clip-vit-base-patch16", "transformers"),
     ("timm/convnext_tiny.fb_in22k_ft_in1k", "timm"),
     ("timm/resnet50.a1_in1k", "timm"),

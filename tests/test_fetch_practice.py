@@ -265,6 +265,25 @@ def test_seeded_sets_declare_caps_config_and_leaks(fp):
     assert p07.skip_rows == 1
     assert len(set(p07.columns)) == 55
     assert p08.kind == "text" and p08.cap == 0  # ~12k rows: under the 20k text cap without subsampling
+    # s79: harder image sets, all under the image cap; coarser label columns / file paths dropped
+    for n in ("p09", "p10", "p11", "p12"):
+        assert fp.SETS[n].kind == "image" and 0 < fp.SETS[n].cap <= 8_000, n
+    assert fp.SETS["p10"].leak == ("path",) and fp.SETS["p10"].metric == "macro F1"
+    assert set(fp.SETS["p12"].leak) == {"label", "manufacturer"} and fp.SETS["p12"].target == "variation"
+
+
+def test_one_element_sequence_target_unwrapped(fp):
+    import numpy as np
+    img = lambda b: {"bytes": b, "path": None}  # noqa: E731
+    df = pd.DataFrame({"image": [img(bytes([i])) for i in range(40)],
+                       "label": [np.array([i % 4], dtype="uint8") for i in range(40)]})
+    out, _ = fp.normalise({"all": df}, _spec(fp, kind="image"))
+    assert all(isinstance(v, int) for o in out.values() for v in o["label"])
+    assert sorted(set(out["train"]["label"])) == [0, 1, 2, 3]
+    bad = df.copy()
+    bad["label"] = [[0, 1]] * 40
+    with pytest.raises(RuntimeError, match="length 1"):
+        fp.normalise({"all": bad}, _spec(fp, kind="image"))
 
 
 def test_headerless_data_file_named_by_columns(fp, monkeypatch, tmp_path):

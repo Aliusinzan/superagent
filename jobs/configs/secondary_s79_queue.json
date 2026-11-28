@@ -1,0 +1,25 @@
+{
+  "queue_id": "s79-image-ft-secondary-b",
+  "jobs": [
+    {
+      "name": "s79_fetch",
+      "cmd": "$env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; & .\\.venv\\Scripts\\python.exe scripts\\fetch_practice.py --data C:\\sa_data\\practice --only p09 p11; if ($LASTEXITCODE -ne 0) { exit 3 }; Set-Content -Path runs\\s79_fetch_ok.txt -Value ok"
+    },
+    {
+      "name": "s79_p09_ladder",
+      "cmd": "if (-not (Test-Path runs\\s79_fetch_ok.txt)) { Write-Output 'skipped: fetch not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; $env:HF_HUB_OFFLINE = '1'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p09 --out runs\\s79\\p09\\ladder --strategy ladder --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\s79\\p09\\ladder"
+    },
+    {
+      "name": "s79_p09_probe",
+      "cmd": "if (-not (Test-Path runs\\s79\\p09\\ladder\\selection.json)) { Write-Output 'skipped: no ladder'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; $env:HF_HUB_OFFLINE = '1'; & .\\.venv\\Scripts\\python.exe scripts\\image_ft_probe.py --from-run runs\\s79\\p09\\ladder --out runs\\s79\\p09\\probe --stack-all --models facebook/dinov2-base@standard@2e-5 facebook/dinov2-base timm/convnext_tiny.fb_in22k_ft_in1k@strong"
+    },
+    {
+      "name": "s79_p11_ladder",
+      "cmd": "if (-not (Test-Path runs\\s79_fetch_ok.txt)) { Write-Output 'skipped: fetch not ok'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; $env:HF_HUB_OFFLINE = '1'; & .\\.venv\\Scripts\\python.exe -m superagent run C:\\sa_data\\practice\\tasks\\p11 --out runs\\s79\\p11\\ladder --strategy ladder --budget-min 120 --timeout-min 120; & .\\.venv\\Scripts\\python.exe -m superagent verify runs\\s79\\p11\\ladder"
+    },
+    {
+      "name": "s79_p11_probe",
+      "cmd": "if (-not (Test-Path runs\\s79\\p11\\ladder\\selection.json)) { Write-Output 'skipped: no ladder'; exit 9 }; $env:HF_HOME = 'C:\\hf_home'; $env:PYTHONIOENCODING = 'utf-8'; $env:HF_HUB_OFFLINE = '1'; & .\\.venv\\Scripts\\python.exe scripts\\image_ft_probe.py --from-run runs\\s79\\p11\\ladder --out runs\\s79\\p11\\probe --stack-all --models facebook/dinov2-base@standard@2e-5 facebook/dinov2-base timm/convnext_tiny.fb_in22k_ft_in1k@strong"
+    }
+  ]
+}

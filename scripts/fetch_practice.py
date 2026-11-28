@@ -117,6 +117,36 @@ SETS: dict[str, Spec] = {
         "text", "label", "accuracy",
         "Classify Chinese-language customer reviews as negative (0) or positive (1).",
         repo="seamew/ChnSentiCorp", revision="5fad0d07523f9c5fc76b8babaca9ab6fdeb6af2d"),  # .arrow; script unread
+    # p09-p10 seeded s79 (user: harder image sets; p01/p05 saturate near 96-98 % so methods cannot be told
+    # apart). Cards checked at the pinned sha. p09: 47 balanced classes, train/test parquet (val carved) ->
+    # accuracy. p10: 7 classes, ~2/3 one class -> macro F1; labels are one-element lists (unwrapped by the
+    # normaliser); `path` is "<split>/<index>.webp" (no label, but not a feature either) -> dropped.
+    "p09": Spec(
+        "image", "label", "accuracy",
+        "Classify close-up photos of surfaces and materials into one of 47 visual texture categories "
+        "(labels 0-46).",
+        repo="tanganke/dtd", revision="d2afa97d9f335b1a6b3b09c637aef667f98f966e", cap=8_000),
+    "p10": Spec(
+        "image", "label", "macro F1",
+        "Classify dermatoscopic photos of pigmented skin lesions into one of 7 diagnostic categories "
+        "(labels 0-6). The classes are strongly imbalanced.",
+        repo="danjacobellis/dermamnist_224", revision="d03d6dceddc4102b26fa9eb20c23503847353f7f",
+        leak=("path",), cap=8_000),
+    # p11-p12 seeded s79 (user). p11: 48x48 grayscale, 7 classes (one ~1.5 %); only `train` parses as a split
+    # (publicTest/privateTest are ignored), so val/test are carved from it before the cap -> accuracy.
+    # p12: 100 variants, ~33 images/class/split; `label` (70 families) and `manufacturer` (30) are coarser
+    # functions of the target -> dropped as leaks.
+    "p11": Spec(
+        "image", "label", "accuracy",
+        "Classify small grayscale face photos by the facial expression shown into one of 7 categories "
+        "(labels 0-6).",
+        repo="Aaryan333/fer2013_train_publicTest_privateTest", revision="da8d1643649c86bfc2cffba5b744b51fdf329212",
+        cap=8_000),
+    "p12": Spec(
+        "image", "variation", "accuracy",
+        "Classify photos of airplanes into one of 100 model variants (labels 0-99).",
+        repo="Donghyun99/FGVC-Aircraft", revision="5c83db2c0cba110202cf920cb44687b8a920a39f",
+        leak=("label", "manufacturer"), cap=8_000),
 }
 
 SPLIT_ALIASES = {"train": "train", "training": "train", "validation": "val", "valid": "val", "val": "val",
@@ -287,6 +317,22 @@ def _subsample(df, n: int, target: str):
     return keep.reset_index(drop=True)
 
 
+def unwrap_target(df, target: str, split: str):
+    """A target stored as one-element sequences ([5]) becomes the scalar; longer sequences (multi-label) fail."""
+    import numpy as np
+    col = df[target]
+    seq = col.map(lambda v: isinstance(v, (list, tuple, np.ndarray)))
+    if not seq.any():
+        return df
+    lens = col[seq].map(len)
+    if not seq.all() or (lens != 1).any():
+        raise RuntimeError(f"{split} split: target {target!r} holds sequences that are not all length 1 "
+                           f"(multi-label is not a supported practice target)")
+    out = df.copy()
+    out[target] = [v[0].item() if hasattr(v[0], "item") else v[0] for v in col]
+    return out
+
+
 def normalise(frames: dict, spec: Spec) -> tuple[dict, dict]:
     """Return ({train, val, test}: frame, stats). See the module docstring for the steps."""
     import pandas as pd
@@ -298,6 +344,7 @@ def normalise(frames: dict, spec: Spec) -> tuple[dict, dict]:
     for k, df in frames.items():
         if spec.target not in df.columns:
             raise RuntimeError(f"target {spec.target!r} missing from {k} split (columns: {list(df.columns)[:20]})")
+        df = frames[k] = unwrap_target(df, spec.target, k)
         missing = [c for c in spec.leak if c not in df.columns]
         if missing:
             raise RuntimeError(f"declared leak columns {missing} missing from {k} split")

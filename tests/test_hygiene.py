@@ -26,7 +26,7 @@ RELEASED = ["in_vehicle_coupon_recommendation", "headlines_ctr_clean"]
 DATASET_TERMS = ["coupon", "headline", "click-through", "beans", "fake job", "fake_job", "chnsenticorp",
                  "emotion", "adult income", "census income", "covertype", "bank marketing", "oxford", "pets",
                  "tweet_eval", "banking77", "eurosat", "dtd", "product_sentiment", "scientist salary", "students' dropout",
-                 "online shoppers"]
+                 "online shoppers", "dermamnist", "medmnist", "fer2013", "fer-2013", "fgvc"]
 
 
 def _string_literals(path: Path):
