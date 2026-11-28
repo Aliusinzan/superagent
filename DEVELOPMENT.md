@@ -1630,3 +1630,6 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 ## 2026-11-29 ~00:45 +08:00 - s79c e2e PASSED on the 4090; commit
 - coupon ladder 60: no heavy stage, floor 75.51, verify ok. headlines ladder 420 (pooled): heavy x01 DeBERTa diff 75.90 +- 0.50, x02 cross 75.07 +- 0.34 (refuted alone), x03 heavy_stack 76.48 +- 0.36 (81.5 min); ladder stack l06 (x01, x02, l05, l04, floor; l01 dropped by the stacker) **CV 76.76 +- 0.49, holdout 77.84** (floor 67.78), shipped, verify ok, no LLM calls, 116 min total.
 - s79d on the 4090: staged ladder/menu/weights installed 00:39, tests (search, weights, menu_finetune_fit, menu) exit 0; p12 ladder 360 running.
+
+## 2026-11-29 ~00:55 +08:00 - socksio dependency (user ran `uv add "socksio>=1.0"`)
+- pyproject + uv.lock: socksio 1.0.0 (SOCKS proxies for SA_LLM_PROXY). httpx2 socks5 client builds; test_llm_ledger + test_hygiene 53 passed.
