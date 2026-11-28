@@ -11,7 +11,7 @@ import pytest
 import superagent.encoders as E
 import superagent.weights as W
 from superagent.evaluate import IMAGE_FLOOR_ENCODER
-from superagent.ladder import IMAGE_RUNG_ENCODERS, TEXT_RUNG_ENCODER
+from superagent.ladder import HEAVY_PAIR_ENCODER, IMAGE_RUNG_ENCODERS, TEXT_RUNG_ENCODER
 
 
 def _spec(image=None, text=()):
@@ -22,7 +22,8 @@ def test_needed_follows_the_route_only():
     img = W.needed(_spec(image="img"), {"embed_image": True})
     assert img[0] == IMAGE_FLOOR_ENCODER and set(IMAGE_RUNG_ENCODERS) <= set(img) and len(img) == len(set(img))
     assert W.needed(_spec(image="img"), {"embed_image": False}) == []
-    assert W.needed(_spec(text=["a", "b"]), {"embed_image": True}) == [TEXT_RUNG_ENCODER]
+    assert W.needed(_spec(text=["a", "b"]), {"embed_image": True}) == [TEXT_RUNG_ENCODER, HEAVY_PAIR_ENCODER]
+    assert W.needed(_spec(text=["a"]), {"embed_image": True}) == [TEXT_RUNG_ENCODER]   # no pair possible
     assert W.needed(_spec(), {"embed_image": True}) == []
 
 

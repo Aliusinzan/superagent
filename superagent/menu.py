@@ -834,6 +834,12 @@ def _transformer_shape(params_m: float) -> tuple[int, int]:
 # -0.35 gives ~61 min, about as conservative as bge-small's 13.7 estimated vs 9.5 measured).
 FT_TEXT_ACT_BYTES = 72
 FT_TEXT_SIZE_EXP = -0.35
+# Fine-tune image calibration (s79 probes, RTX 3070 + 4090, batch 32, 224 px, bf16): peak VRAM DINOv2-B 6.95 GB vs
+# 4.39 estimated at 34 B, DINOv2-L 17.34 vs 11.65, ConvNeXt-T 3.43 vs 2.49 -> 68 B (B 6.8, L 18.1, ConvNeXt 3.9 GB).
+# ViT (DINOv2) training ran 4.4-13x faster than the benchmark rate predicts (early stopping + better GPU use per
+# parameter); its train time is divided by FT_VIT_TIME_DIV, the low end, so the estimate stays an upper bound.
+FT_IMAGE_ACT_BYTES = 68
+FT_VIT_TIME_DIV = 4.0
 
 
 def _size_rate_factor(params_m: float, bench: dict) -> float:
@@ -961,7 +967,7 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
             act_bytes = FT_TEXT_ACT_BYTES if half else 2 * FT_TEXT_ACT_BYTES
         else:
             state = params * 1e6 * 16 / 2**30
-            act_bytes = 34 if half else 68                                     # per token per hidden unit per layer
+            act_bytes = FT_IMAGE_ACT_BYTES if half else 2 * FT_IMAGE_ACT_BYTES   # per token per hidden unit per layer
         seqs = 2 if pairwise and (cfg.mode == "difference"
                                   or (f == "finetune_text" and cfg.mode == "cross" and spec.n_classes == 2)) else 1
         acts = c.batch_size * seqs * peak_tokens * h * L * act_bytes / 2**30
@@ -982,6 +988,9 @@ def estimate(cfg, spec, hw: dict, profile: dict | None = None) -> dict:
                 train_s = fits * epochs * train_rows * seqs * params * rate * size_f
             else:
                 train_s = fits * epochs * train_rows * params * (c.size / 224) ** 2 * r_ref
+                from .encoders import REGISTRY
+                if (REGISTRY.get(c.model) or {}).get("loader") == "dinov2":
+                    train_s /= FT_VIT_TIME_DIV
             seconds = train_s + fits * float(bt.get("load_s", 0.0))
             seconds += float(bi.get("sec_per_unit", r_ref / 3)) * fits * n_all * per_row_units * size_f
     elif f == "tabpfn":

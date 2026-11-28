@@ -35,12 +35,14 @@ _DROP_ENV = ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE")
 def needed(spec, switches: dict) -> list[str]:
     """Encoders the route can use, in fetch order (the floor's first). Structure-free: modality and columns only."""
     from .evaluate import IMAGE_FLOOR_ENCODER
-    from .ladder import IMAGE_FINETUNE_ENCODER, IMAGE_RUNG_ENCODERS, TEXT_RUNG_ENCODER
+    from .ladder import HEAVY_IMAGE, HEAVY_PAIR_ENCODER, IMAGE_FINETUNE_ENCODER, IMAGE_RUNG_ENCODERS, TEXT_RUNG_ENCODER
     out: list[str] = []
     if spec.image_col and switches.get("embed_image", False):
-        out += [IMAGE_FLOOR_ENCODER, *IMAGE_RUNG_ENCODERS, IMAGE_FINETUNE_ENCODER]
+        out += [IMAGE_FLOOR_ENCODER, *IMAGE_RUNG_ENCODERS, IMAGE_FINETUNE_ENCODER, *(m for m, _ in HEAVY_IMAGE)]
     if spec.text_cols:
         out.append(TEXT_RUNG_ENCODER)
+    if len(spec.text_cols or []) >= 2:   # two text columns can form a pair: the heavy pair rungs' encoder (s79c)
+        out.append(HEAVY_PAIR_ENCODER)
     return list(dict.fromkeys(out))
 
 

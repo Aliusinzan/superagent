@@ -570,6 +570,41 @@ def test_api_key_from_env_then_file(tmp_path, monkeypatch):
     assert api_key() is None
 
 
+def test_repo_key_file_settings_and_template(tmp_path, monkeypatch):
+    """s79e: the repo-root api_key.txt (TA's own key) is used when no env var / SA_LLM_API_KEY_FILE is set; it can
+    also set the base URL and an LLM-only proxy; the template's placeholder is not a key; env wins over the file."""
+    import superagent.llm as L
+    for v in ("SA_LLM_API_KEY", "SA_LLM_BASE_URL", "SA_LLM_PROXY", L.KEY_FILE_ENV):
+        monkeypatch.delenv(v, raising=False)
+    repo = tmp_path / "api_key.txt"
+    monkeypatch.setattr(L, "REPO_KEY_FILE", repo)
+    monkeypatch.setattr(L, "DEFAULT_KEY_FILE", tmp_path / "home_missing.txt")
+    assert L.api_key() is None and L.setting("SA_LLM_BASE_URL") is None
+    tpl = (Path(__file__).resolve().parents[1] / "api_key.example.txt").read_text(encoding="utf-8")
+    repo.write_text(tpl, encoding="utf-8")
+    assert L.api_key() is None                                     # unedited template: no key
+    assert L.setting("SA_LLM_BASE_URL").startswith("https://") and L.setting("SA_LLM_PROXY") is None
+    repo.write_text(tpl.replace(L.KEY_PLACEHOLDER, "sk-ta").replace("# SA_LLM_PROXY=", "SA_LLM_PROXY="),
+                    encoding="utf-8")
+    assert L.api_key() == "sk-ta" and L.setting("SA_LLM_PROXY") == "socks5://127.0.0.1:1080"
+    monkeypatch.setenv("SA_LLM_API_KEY", "sk-env")
+    monkeypatch.setenv("SA_LLM_PROXY", "http://127.0.0.1:9")
+    assert L.api_key() == "sk-env" and L.setting("SA_LLM_PROXY") == "http://127.0.0.1:9"
+    monkeypatch.setenv(L.KEY_FILE_ENV, "")                          # explicit "no file" also skips the repo file
+    monkeypatch.delenv("SA_LLM_API_KEY")
+    assert L.api_key() is None
+
+
+def test_proxy_setting_builds_client(tmp_path, prices, monkeypatch):
+    import superagent.llm as L
+    monkeypatch.setenv("SA_LLM_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setenv("SA_LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("SA_LLM_PROXY", "http://127.0.0.1:8")      # an HTTP proxy needs no extra package
+    c = L.LLMClient(Ledger(tmp_path / "l", "a1", prices),
+                    tmp_path / "cache", MODELS)
+    assert c._http() is not None
+
+
 def test_build_llm_accepts_key_file(tmp_path, monkeypatch):
     from superagent.cli import build_llm
     from superagent.llm import KEY_FILE_ENV

@@ -50,23 +50,59 @@ BASE_URL_ENV = "SA_LLM_BASE_URL"   # default names; config.yaml `llm` may rename
 API_KEY_ENV = "SA_LLM_API_KEY"
 KEY_FILE_ENV = "SA_LLM_API_KEY_FILE"   # path of a text file holding the key; set to "" to disable the file
 DEFAULT_KEY_FILE = Path.home() / ".superagent" / "api_key.txt"   # outside the repo: never committed or bundled
+# In the repo root (s79e, user: the TA can paste their own key): gitignored, never committed; template
+# `api_key.example.txt`. Besides the key it may set SA_LLM_BASE_URL=... and SA_LLM_PROXY=... lines.
+REPO_KEY_FILE = Path(__file__).resolve().parents[1] / "api_key.txt"
+PROXY_ENV = "SA_LLM_PROXY"   # optional proxy for LLM requests only, e.g. socks5://127.0.0.1:1080 (campus VPN)
+_FILE_SETTINGS = ("SA_LLM_BASE_URL", "SA_LLM_PROXY")
+KEY_PLACEHOLDER = "paste-your-api-key-here"   # the template's key line (api_key.example.txt)
+
+
+def _key_file() -> Path | None:
+    """The key file in use: env SA_LLM_API_KEY_FILE when set ("" = no file), else the repo's api_key.txt when it
+    exists, else ~/.superagent/api_key.txt."""
+    if KEY_FILE_ENV in os.environ:
+        return Path(os.environ[KEY_FILE_ENV]) if os.environ[KEY_FILE_ENV] else None
+    return REPO_KEY_FILE if REPO_KEY_FILE.exists() else DEFAULT_KEY_FILE
+
+
+def _read_key_file() -> dict:
+    """{"key": ..., "SA_LLM_BASE_URL": ..., "SA_LLM_PROXY": ...} from the key file: '#' lines are comments,
+    `NAME=value` lines set the names in _FILE_SETTINGS, the first other non-blank line is the key."""
+    path = _key_file()
+    if path is None:
+        return {}
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return {}
+    out: dict = {}
+    for ln in (x.strip() for x in lines):
+        if not ln or ln.startswith("#"):
+            continue
+        name, eq, val = ln.partition("=")
+        if eq and name.strip() in _FILE_SETTINGS:
+            out.setdefault(name.strip(), val.strip())
+        elif "key" not in out and ln != KEY_PLACEHOLDER:   # an unedited template line is no key
+            out["key"] = ln
+    return out
 
 
 def api_key(env_name: str = API_KEY_ENV) -> str | None:
-    """The API key: env `env_name` if set, else the first line of the key file (env SA_LLM_API_KEY_FILE,
-    default ~/.superagent/api_key.txt). None when neither gives one. The key is never logged."""
+    """The API key: env `env_name` if set, else the key line of the key file (see _key_file). None when neither
+    gives one. The key is never logged."""
     key = os.environ.get(env_name)
     if key:
         return key.strip()
-    path = os.environ.get(KEY_FILE_ENV, str(DEFAULT_KEY_FILE))
-    if not path:
-        return None
-    try:
-        lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
-    except OSError:
-        return None
-    key = next((ln.strip() for ln in lines if ln.strip()), "")
-    return key or None
+    return _read_key_file().get("key") or None
+
+
+def setting(name: str) -> str | None:
+    """A connection setting (base URL, proxy): env `name` first, else a `name=value` line of the key file."""
+    v = os.environ.get(name)
+    if v:
+        return v.strip()
+    return _read_key_file().get(name) or None
 
 
 class LLMError(RuntimeError):
@@ -210,13 +246,15 @@ class LLMClient:
         if self._client is None:
             import openai  # the only import of openai in the repo
 
-            base = self._base_url or os.environ.get(self._base_url_env)
+            base = self._base_url or setting(self._base_url_env)
             key = self._api_key or api_key(self._api_key_env)
             if not base or not key:
-                raise LLMError(f"set {self._base_url_env} and {self._api_key_env} (or the key file {DEFAULT_KEY_FILE}) "
-                               "to call the API (replays need neither)")
+                raise LLMError(f"set {self._base_url_env} and {self._api_key_env} (or the key file {REPO_KEY_FILE} / "
+                               f"{DEFAULT_KEY_FILE}) to call the API (replays need neither)")
+            proxy = setting(PROXY_ENV)
+            extra = {"http_client": openai.DefaultHttpxClient(proxy=proxy)} if proxy else {}  # LLM calls only
             self._client = openai.OpenAI(base_url=base, api_key=key, max_retries=0,
-                                         timeout=self.timeout_s)
+                                         timeout=self.timeout_s, **extra)
         return self._client
 
     @staticmethod

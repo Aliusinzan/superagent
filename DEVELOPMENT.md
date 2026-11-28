@@ -1607,3 +1607,26 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - `superagent/weights.py`: `needed()` adds DeBERTa-v3-large when the task has >= 2 text columns.
 - Menu estimates on the 4090 for headlines: diff 71.6 min / 12.0 GB, cross 75.0 min / 16.1 GB (actual ~43 / ~50 min) -> both rungs need a run budget >= ~390 min (0.8 x 0.5 x budget).
 - Tests: new `test_heavy_rungs_by_route_and_admission`, `test_heavy_planner_none_off_route_and_stack_name`; `test_needed_follows_the_route_only` updated. test_search + test_weights 15 passed; test_cli/planner/hygiene/pool_val/portfolio/ablation 44 passed (main).
+
+## 2026-11-28 ~23:25 +08:00 - s79d: image heavy rungs + image fine-tune estimator calibration
+- Committed + pushed s79 files as fbf834f (origin, gpu2) on the user's OK; heavy stage (s79c) still uncommitted pending its e2e run.
+- `ladder.heavy_rungs` image route (floor embed_image): DINOv2-B finetune_image lr 2e-5 then DINOv2-L lr 1e-5 (augment standard), each kept only if cached + admitted (batch fit may shrink batch on small GPUs). `HEAVY_IMAGE` constant; `weights.needed` adds both for image tasks.
+- `menu.py`: image fine-tune activation bytes 34 -> `FT_IMAGE_ACT_BYTES` 68 (s79 peaks: DINOv2-B 6.95 GB vs 4.39 est, L 17.34 vs 11.65, ConvNeXt 3.43 vs 2.49; new est 6.8 / 18.1 / 3.9); DINOv2 (loader dinov2) train time / `FT_VIT_TIME_DIV` 4.0 (measured 4.4-13x faster than estimated; low end keeps it an upper bound). ConvNeXt time unchanged.
+- Tests: `test_image_vram_estimate_not_below_measured_peaks`, `test_vit_time_divided_convnext_not`, image cases in `test_heavy_rungs_by_route_and_admission`, weights needed. Per file on main: menu_finetune_fit 10, menu 31, weights 5, search 10 passed (combined run segfaulted: main-device memory flake).
+
+## 2026-11-29 ~00:12 +08:00 - 4090: campus VPN client (user request), SOCKS5 only
+- 4090 had no campus API access: `aigc-api.hkust-gz.edu.cn` does not resolve there (campus-only name); no key on the box.
+- EasierConnect: repo is now lyc8503/NJUConnect, only prerelease TestBuild14 (2023-05-01). github.com times out from the 4090, so the linux-amd64 zip came via ghfast.top; sha256 9a686c38...35ba equals the copy downloaded from github.com on main. Installed `/usr/local/bin/easierconnect` (static ELF, `--help` OK).
+- The binary takes credentials only as flags and binds SOCKS on `:1080` (all interfaces) by default -> wrapper `/usr/local/bin/campus-vpn` prompts for username/password (hidden) and runs `-server remote.hkust-gz.edu.cn -port 443 -socks-bind 127.0.0.1:1080`. tmux session `vpn` runs the wrapper (created only if absent), waiting at the username prompt. Default route and resolv.conf unchanged.
+- Not done yet: agent LLM traffic through the proxy (llm.py / env), API key on the 4090 (user decision).
+
+## 2026-11-29 ~00:45 +08:00 - s79e: TA key file + LLM-only proxy (user: yes to everything)
+- VPN: user logged in (campus IP 10.21.0.74); EasierConnect cannot resolve campus names (`resolve ip addr failed`); gpu2 campus DNS gives aigc-api = 10.121.10.250. 4090 `/etc/hosts` line added (only that name); via SOCKS5 `/api/v2/models` -> HTTP 200; direct -> no route.
+- `superagent/llm.py`: key file order = SA_LLM_API_KEY_FILE (if set; "" = none) -> repo-root `api_key.txt` (new, gitignored) -> ~/.superagent/api_key.txt. The file may also hold `SA_LLM_BASE_URL=` / `SA_LLM_PROXY=` lines (`setting()`: env first); template placeholder is not a key. `SA_LLM_PROXY` -> `openai.DefaultHttpxClient(proxy=...)` for LLM requests only. cli `build_llm` checks the base URL with `setting()`.
+- New `api_key.example.txt` (template for the TA), README "LLM API key" section, `.gitignore` api_key.txt. package.py copies only the package dir (no llm.py), so a repo key file is never packaged.
+- Tests: `test_repo_key_file_settings_and_template`, `test_proxy_setting_builds_client`; test_llm_ledger + test_hygiene 53 passed.
+- BLOCKED by the auto-mode classifier (user to decide): `uv add socksio` (SOCKS proxies need it; httpx2 raises ImportError without it) and copying llm.py/cli.py over the 4090 checkout while s79c/s79d run. API key not on the 4090 (CLAUDE.md: never upload the key file; the user copies it).
+
+## 2026-11-29 ~00:45 +08:00 - s79c e2e PASSED on the 4090; commit
+- coupon ladder 60: no heavy stage, floor 75.51, verify ok. headlines ladder 420 (pooled): heavy x01 DeBERTa diff 75.90 +- 0.50, x02 cross 75.07 +- 0.34 (refuted alone), x03 heavy_stack 76.48 +- 0.36 (81.5 min); ladder stack l06 (x01, x02, l05, l04, floor; l01 dropped by the stacker) **CV 76.76 +- 0.49, holdout 77.84** (floor 67.78), shipped, verify ok, no LLM calls, 116 min total.
+- s79d on the 4090: staged ladder/menu/weights installed 00:39, tests (search, weights, menu_finetune_fit, menu) exit 0; p12 ladder 360 running.

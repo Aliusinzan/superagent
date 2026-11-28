@@ -72,6 +72,50 @@ def test_ladder_uses_only_cached_encoders(monkeypatch):
     assert {r["model"] for r in txt if "model" in r} == {"BAAI/bge-small-en-v1.5"}
 
 
+def test_heavy_rungs_by_route_and_admission():
+    """s79c: pair-text route -> DeBERTa-v3-large difference + cross, lengths from the profile's token p95; e5-large
+    difference only when no DeBERTa rung is admitted; other routes none. Column names never matter."""
+    from superagent.ladder import HEAVY_PAIR_ENCODER, HEAVY_PAIR_FALLBACK, heavy_rungs
+    prof = {"text_truncation": {"tokens_p95_per_column": 26, "tokens_p95": 49}}
+    pair = {"family": "pair_tfidf", "a": "l", "b": "r"}
+    allow = lambda raw: True  # noqa: E731
+    h = heavy_rungs(_spec(["l", "r"], ["l", "r"]), {}, pair, prof, admit_fn=allow)
+    assert [(r["mode"], r["base"]["model"], r["base"]["max_len"]) for r in h] == [
+        ("difference", HEAVY_PAIR_ENCODER, 64), ("cross", HEAVY_PAIR_ENCODER, 128)]
+    assert all(r["a"] == "l" and r["b"] == "r" and r["name"].startswith("heavy_") for r in h)
+    renamed = heavy_rungs(_spec(["x", "y"], ["x", "y"]), {}, {**pair, "a": "x", "b": "y"}, prof, admit_fn=allow)
+    assert [r["name"] for r in renamed] == [r["name"] for r in h]
+    no_deb = heavy_rungs(_spec(["l", "r"]), {}, pair, prof,
+                         admit_fn=lambda raw: raw["base"]["model"] != HEAVY_PAIR_ENCODER)
+    assert [(r["mode"], r["base"]["model"]) for r in no_deb] == [("difference", HEAVY_PAIR_FALLBACK)]
+    only_diff = heavy_rungs(_spec(["l", "r"]), {}, pair, prof, admit_fn=lambda raw: raw["mode"] == "difference")
+    assert [r["mode"] for r in only_diff] == ["difference"]
+    assert heavy_rungs(_spec(["l", "r"]), {}, pair, prof, admit_fn=lambda raw: False) == []
+    long = heavy_rungs(_spec(["l", "r"]), {}, pair, {"text_truncation": {"tokens_p95_per_column": 400,
+                                                                         "tokens_p95": 800}}, admit_fn=allow)
+    assert [r["base"]["max_len"] for r in long] == [256, 512]
+    img = heavy_rungs(_spec(["img"]), {}, {"family": "embed_image"}, prof, admit_fn=allow)
+    assert [(r["family"], r["model"], r["lr"]) for r in img] == [
+        ("finetune_image", "facebook/dinov2-base", 2e-5), ("finetune_image", "facebook/dinov2-large", 1e-5)]
+    small_gpu = heavy_rungs(_spec(["img"]), {}, {"family": "embed_image"}, prof,
+                            admit_fn=lambda raw: raw["model"] != "facebook/dinov2-large")
+    assert [r["model"] for r in small_gpu] == ["facebook/dinov2-base"]
+    for fam in ("gbdt", "tfidf_linear", "image_cnn", "mixed_gbdt"):
+        assert heavy_rungs(_spec(["l", "r"]), {}, {"family": fam}, prof, admit_fn=allow) == []
+
+
+def test_heavy_planner_none_off_route_and_stack_name(tmp_path):
+    from superagent.ladder import HEAVY_STACK, heavy_planner
+    run = _run_dir(tmp_path, n=400)
+    assert heavy_planner(run, {"family": "gbdt"}, incumbent="floor", t_budget_min=60, t_start=0,
+                         timeout_s=60) is None
+    run_experiment(run, "x01", {"family": "linear", "name": "heavy_1_a"}, timeout_s=300)
+    p = LadderProposer(run, [{"family": "linear", "name": "heavy_1_a"}], 1.0, subdir="planner_heavy",
+                       stack_name=HEAVY_STACK)
+    assert p.chat("pro", []).parsed.config["name"] == HEAVY_STACK
+    assert "ladder_stack" not in p.used     # the ladder's own stack rung stays available afterwards
+
+
 def test_ladder_proposer_skips_used_rungs_then_stacks_then_stops(tmp_path):
     run = _run_dir(tmp_path, n=400)
     rungs = [{"family": "gbdt", "n_estimators": 50, "name": "ladder_1_a"}, {"family": "linear", "name": "ladder_2_b"}]

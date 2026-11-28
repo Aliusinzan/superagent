@@ -105,7 +105,7 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     import os
 
     from .ledger import Caps, Ledger, load_prices, task_identity
-    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, api_key, models_from_config
+    from .llm import API_KEY_ENV, BASE_URL_ENV, LLMClient, api_key, models_from_config, setting
     from .menu import ROOT
 
     llm = cfg.get("llm") or {}
@@ -120,7 +120,7 @@ def build_llm(cfg: dict, task_dir: Path, run_dir: Path, attempt: str):
     if missing:
         return None, f"no price in prices.yaml for {missing}"
     base_env, key_env = llm.get("base_url_env", BASE_URL_ENV), llm.get("api_key_env", API_KEY_ENV)
-    unset = [base_env] if not os.environ.get(base_env) else []
+    unset = [base_env] if not setting(base_env) else []
     if api_key(key_env) is None:
         unset.append(f"{key_env} (or key file)")
     if unset:
@@ -140,6 +140,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
+                 "heavy": None,
                  "random": None, "portfolio": None, "whitelist": None, "diagnostics": diagnostics}
     if strategy in ("floor", "naive"):  # naive: ablation arm 0, the Nov 6 floor alone
         return out
@@ -218,6 +219,24 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["incumbent"] = s["incumbent"]
         except Exception as e:  # noqa: BLE001
             out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+
+    if strategy in ("hybrid+", "ladder"):
+        # heavy stage (s79c): structure-chosen large fine-tunes the menu admits on this machine, before the search,
+        # within ladder.HEAVY_SHARE of the budget; nothing to run for most routes (out["heavy"] stays None)
+        try:
+            from .ladder import heavy_planner
+            hp = heavy_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
+                               t_start=t_start, timeout_s=timeout_s)
+            if hp is not None:
+                _log(f"heavy: {len(hp.llm.rungs)} rung(s): {[r['name'] for r in hp.llm.rungs]}")
+                hp.incumbent = _better_exp(run_dir, hp.incumbent, out["incumbent"])
+                s = hp.run()
+                out["heavy"] = brief(s)
+                out["incumbent"] = s["incumbent"]
+                _log(f"heavy: {json.dumps(out['heavy'])}")
+        except Exception as e:  # noqa: BLE001 - the search still runs
+            out["heavy"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+            _log(f"heavy: failed ({out['heavy']['error'][:160]}); search continues")
 
     use_ladder = strategy == "ladder"
     if strategy == "hybrid+":

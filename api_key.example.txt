@@ -1,0 +1,14 @@
+# SuperAgent LLM settings. Copy this file to api_key.txt (same folder) and put your own key below.
+# api_key.txt is gitignored: it is never committed, and it is never copied into a run's final/ package.
+# Lines starting with # are comments. Environment variables (SA_LLM_API_KEY, SA_LLM_BASE_URL, SA_LLM_PROXY)
+# take precedence over this file.
+
+# 1) The API key: the first line that is not a comment and not NAME=value.
+paste-your-api-key-here
+
+# 2) The OpenAI-compatible endpoint (HKUST(GZ) AIGC platform).
+SA_LLM_BASE_URL=https://aigc-api.hkust-gz.edu.cn/api/v2
+
+# 3) Optional: a proxy for the LLM requests only (other traffic is unaffected), e.g. the campus VPN's SOCKS5
+#    proxy when the machine is off campus. SOCKS needs the `socksio` package in the environment.
+# SA_LLM_PROXY=socks5://127.0.0.1:1080

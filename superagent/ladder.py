@@ -79,6 +79,63 @@ def _image_rungs(floor_model: str) -> list[tuple[str, dict]]:
     return rungs
 
 
+# Heavy rungs (s79c, user 2026-11-28): large fine-tunes that won clearly in the probes (headlines: floor + DeBERTa-v3-
+# large difference + cross stack, CV 76.95 over 3 seeds vs 73.69; unseen-val check s79v) but that the LLM planner
+# never reached unaided (s76). They run in their own stage before the planner (`heavy_planner`), chosen by structure
+# (pair-text route) and by what the menu admits on this machine (weights cached, VRAM guard with batch fit), never
+# by task identity. The stage gets HEAVY_SHARE of the run budget; a rung whose estimate does not fit is skipped.
+HEAVY_PAIR_ENCODER = "microsoft/deberta-v3-large"
+HEAVY_PAIR_FALLBACK = "intfloat/e5-large-v2"   # used only when no DeBERTa rung is admitted here
+HEAVY_IMAGE = [("facebook/dinov2-base", 2e-5), ("facebook/dinov2-large", 1e-5)]
+HEAVY_SHARE = 0.5
+HEAVY_SUBDIR = "planner_heavy"
+HEAVY_EXP_PREFIX = "x"
+HEAVY_HYP_PREFIX = "hx"
+HEAVY_STACK = "heavy_stack"
+
+
+def _pow2_len(tokens: int, lo: int = 32, hi: int = 256) -> int:
+    """Smallest power of two >= 2 x the p95 token count, clamped to [lo, hi] (headlines: p95 26 -> 64)."""
+    n = lo
+    while n < 2 * max(int(tokens or 0), 1) and n < hi:
+        n *= 2
+    return min(n, hi)
+
+
+def _heavy_pair_cfg(a: str, b: str, model: str, mode: str, max_len: int) -> dict:
+    return {"family": "pairwise", "mode": mode, "a": a, "b": b,
+            "base": {"family": "finetune_text", "model": model, "max_len": max_len, "batch_size": 16,
+                     "grad_accum": 1, "epochs": 3, "lr": 2e-5, "precision": "bf16", "max_steps": 3000}}
+
+
+def heavy_rungs(spec, structure: dict, floor_cfg: dict, profile: dict | None = None,
+                admit_fn=None) -> list[dict]:
+    """Heavy rungs for the floor's route, filtered by `admit_fn(raw) -> bool` (the menu on this machine).
+    Pair text: DeBERTa-v3-large difference, then cross (joined pair at twice the length); if neither is admitted,
+    e5-large-v2 difference. Image (floor embed_image): DINOv2-B then DINOv2-L full fine-tunes at a low backbone lr
+    (s79: lr 1e-4 was the worst config on all four sets; B at 2e-5 beat the ladder by > 1 SE on 2 of 4 hard sets
+    and helped in a stack on a third; L at 1e-5 was best on both sets it ran, at ~17 GB). Other routes: none."""
+    ok = admit_fn or (lambda raw: _cached(raw.get("model") or raw["base"]["model"]))
+    if floor_cfg.get("family") == "embed_image":
+        cands = [(f"finetune_{_short(m)}_lr{lr:g}", {"family": "finetune_image", "model": m, "lr": lr,
+                                                      "augment": "standard"}) for m, lr in HEAVY_IMAGE]
+        return [{**cfg, "name": f"heavy_{k}_{what}"}
+                for k, (what, cfg) in enumerate([(w, c) for w, c in cands if ok(c)], 1)]
+    if floor_cfg.get("family") != "pair_tfidf":
+        return []
+    a, b = floor_cfg["a"], floor_cfg["b"]
+    tt = (profile or {}).get("text_truncation") or {}
+    side = _pow2_len(tt.get("tokens_p95_per_column") or 128)
+    joined = _pow2_len(tt.get("tokens_p95") or side, lo=2 * side, hi=512)
+    cands = [("pair_diff_ft_deberta_large", _heavy_pair_cfg(a, b, HEAVY_PAIR_ENCODER, "difference", side)),
+             ("pair_cross_ft_deberta_large", _heavy_pair_cfg(a, b, HEAVY_PAIR_ENCODER, "cross", joined))]
+    rungs = [(w, c) for w, c in cands if ok(c)]
+    if not rungs:
+        fb = ("pair_diff_ft_e5_large", _heavy_pair_cfg(a, b, HEAVY_PAIR_FALLBACK, "difference", side))
+        rungs = [fb] if ok(fb[1]) else []
+    return [{**cfg, "name": f"heavy_{k}_{what}"} for k, (what, cfg) in enumerate(rungs, 1)]
+
+
 def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> list[dict]:
     """Fixed rungs for the floor's route. Configs are raw menu configs (the planner admits them)."""
     fam = floor_cfg.get("family")
@@ -158,11 +215,13 @@ class LadderProposer:
 
     ledger = None  # no money is spent
 
-    def __init__(self, run_dir: Path, rungs: list[dict], metric_sign: float, subdir: str = SUBDIR):
+    def __init__(self, run_dir: Path, rungs: list[dict], metric_sign: float, subdir: str = SUBDIR,
+                 stack_name: str = "ladder_stack"):
         self.run_dir = Path(run_dir)
         self.rungs = list(rungs)
         self.sign = float(metric_sign)
         self.subdir = subdir
+        self.stack_name = stack_name
         self.planner = None  # set by the caller so the stack rung can name the current incumbent
         self.used: set[str] = self._used_names()
         self.calls = 0
@@ -202,10 +261,10 @@ class LadderProposer:
         for r in self.rungs:
             if r["name"] not in self.used:
                 return r
-        if "ladder_stack" not in self.used:
+        if self.stack_name not in self.used:
             members = [e for e, _ in self._finished()][:STACK_MAX_MEMBERS]
             if len(members) >= 2:
-                cfg = {"family": "stack", "members": members, "name": "ladder_stack"}
+                cfg = {"family": "stack", "members": members, "name": self.stack_name}
                 inc = getattr(self.planner, "incumbent", None)
                 if inc and inc in members:
                     cfg["incumbent"] = inc
@@ -260,5 +319,44 @@ def ladder_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_m
                  max_rejections=10_000, max_empty_rounds=10_000, subdir=SUBDIR, exp_prefix=EXP_PREFIX,
                  hyp_prefix=HYP_PREFIX, **kw)
     pl.source = "ladder"
+    prop.planner = pl
+    return pl
+
+
+def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
+                  timeout_s: float, **kw):
+    """The heavy stage as a Planner (hybrid+ and ladder, before the search), or None when the route has no
+    admitted heavy rung. Its time line is HEAVY_SHARE of the run budget (80% of that, as for every planner), so
+    the search keeps at least half; the stage ends with one stack over the best finished experiments."""
+    from .menu import MenuRejected, admit
+    from .metrics import get_metric
+    from .planner import Planner
+    from .task import TaskSpec
+
+    run_dir = Path(run_dir)
+    spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+    st_path = run_dir / "structure.json"
+    structure = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
+    pr_path = run_dir / "profile.json"
+    prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
+
+    def ok(raw: dict) -> bool:
+        if not _cached(raw.get("model") or raw["base"]["model"]):
+            return False
+        try:
+            admit(raw, spec, profile=prof)   # no run_dir: a dry check, the planner admits (and logs) for real
+            return True
+        except MenuRejected:
+            return False
+
+    rungs = heavy_rungs(spec, structure, floor_cfg, prof, admit_fn=ok)
+    if not rungs:
+        return None
+    prop = LadderProposer(run_dir, rungs, get_metric(spec.metric).sign, subdir=HEAVY_SUBDIR, stack_name=HEAVY_STACK)
+    pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=HEAVY_SHARE * t_budget_min, t_start=t_start,
+                 max_rounds=len(rungs) + 3, diagnostics=False, timeout_s=timeout_s, slots=("A",),
+                 max_rejections=10_000, max_empty_rounds=10_000, subdir=HEAVY_SUBDIR, exp_prefix=HEAVY_EXP_PREFIX,
+                 hyp_prefix=HEAVY_HYP_PREFIX, **kw)
+    pl.source = "heavy"
     prop.planner = pl
     return pl

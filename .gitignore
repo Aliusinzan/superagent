@@ -14,3 +14,6 @@ model_cache_status.json
 .pytest_tmp/
 bench/hardware.json
 catboost_info/
+
+# LLM API key file (s79e): never commit a real key
+api_key.txt

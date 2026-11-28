@@ -13,6 +13,14 @@ uses (Hugging Face, hf-mirror, then ModelScope; capped at 15 min / 10 % of the b
 `<run_dir>/weights.json`). Experiments themselves run offline. For a machine without internet during the run,
 cache every menu model beforehand with `uv run python scripts/setup_weights.py` (then `--verify`).
 
+## LLM API key
+
+Copy `api_key.example.txt` to `api_key.txt` in the repo root and paste your key on the marked line (the file also
+sets the endpoint, `SA_LLM_BASE_URL`, and an optional LLM-only proxy, `SA_LLM_PROXY`). `api_key.txt` is gitignored
+and never packaged. Environment variables `SA_LLM_API_KEY` / `SA_LLM_BASE_URL` / `SA_LLM_PROXY` override the file;
+`~/.superagent/api_key.txt` is used when the repo has no `api_key.txt`. Without a key the run still completes:
+the search falls back to the LLM-free default ladder.
+
 ## Run
 
 ```
