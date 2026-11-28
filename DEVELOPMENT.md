@@ -1580,3 +1580,8 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - Seed check (`~/sa/seed/summary.json`, done 03:50, all steps exit 0): mean CV A (p18+DeB diff+cross) 76.95, B (p18+DeB diff) 76.42, C (p18+e5-large) 76.26. A-B significant on seeds 42/43/44; A-C significant on 42 and 44, tie on 43 (-0.10 [-0.82,0.61]). The 78h rule is not strictly met; headlines default pending user decision.
 - User: the 4090 instance can be saved for 3 days, so keep files there current. Sent incremental bundle 6e55c3d..main (23 KB, 6 s); dropped the uncommitted finetune_probe.py edit (identical to 04526b9); ff to 048f31d; `uv sync --frozen --extra dev` OK.
 - Started on 4090: `setup_weights.py` + `--verify` -> `~/sa/weights.log`, `weights_verify.log`, `WEIGHTS_DONE`.
+
+### 2026-11-28 09:45 +08:00 — s78k: weights ALL OK on 4090; headlines default = A; 4090 billing paused
+- 4090 `setup_weights.py` + `--verify`: ALL OK (exit 0), 13 encoders cached (hf_home 21 GB).
+- User decision: A (p18+DeB diff+cross) is the headlines default despite the seed-43 A-C tie. Implementation (structure-based, VRAM-gated) is the next session's module.
+- 4090 confirmed idle (GPU 0 %, no python); user pauses its billing; instance is saved, files persist.
