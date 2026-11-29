@@ -30,6 +30,11 @@ MAX_CHOICES = 2
 MAX_TOKENS = 1200
 TEMPERATURE = 0.0
 DECISION_FILE = "decision.json"
+# s82 replay: the critic dropped a rung that fit, reading the cautious time estimates as tight. Measured ratios
+# (actual / estimated minutes): e5-large-v2 36/61 (RTX 3060), bge-small 9.5/13.7, DeBERTa-v3-large diff 40.4/71.6
+# and cross 39.1/75.0 (RTX 4090). Stated to both calls; the estimator itself stays an upper bound.
+EST_NOTE = ("est_minutes are deliberately cautious upper bounds: measured fine-tunes on this agent took 52-70% of "
+            "their estimate.")
 
 
 class HeavyChoice(BaseModel):
@@ -79,7 +84,8 @@ def facts(spec, gate: dict, floor_cv: dict, probe_cv: dict | None, options: list
         "floor": floor_cv,
         "probe": probe_cv,
         "evidence_gate": _gate_facts(gate),
-        "time": {"minutes_left_for_this_stage": round(minutes_left, 1)},
+        "time": {"minutes_left_for_this_stage": round(minutes_left, 1),
+                 "note_on_estimates": EST_NOTE},
         "hardware": {"gpu_memory_limit_gb": hw.get("vram_guard_gb"), "cuda": hw.get("cuda")},
         "options": [{"id": o["id"], "what": o["what"], "est_minutes": o["est_minutes"],
                      "est_vram_gb": o["est_vram_gb"]} for o in options],
