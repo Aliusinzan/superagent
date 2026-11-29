@@ -17,3 +17,5 @@ catboost_info/
 
 # LLM API key file (s79e): never commit a real key
 api_key.txt
+
+.claude/settings.local.json

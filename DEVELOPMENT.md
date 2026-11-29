@@ -1639,3 +1639,8 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 
 ## 2026-11-29 01:33 +08:00 - s79d p12 image e2e PASSED
 - p12 ladder 360 on the 4090: heavy picked DINOv2-B lr2e-5 + DINOv2-L lr1e-5; x01 DINOv2-B CV 82.95 +- 0.25 (16.3 min) shipped, verify ok; DINOv2-L refused by time (estimate 128.6 > 124.6 min left; actual ~34 min in s79) -> needs budget >= ~400; x03 heavy_stack 78.25 refuted. Image rung verified end to end.
+
+## 2026-11-29 - s80: review of modules 3 + 4 (heavy stage, image FT rung); session end
+- Review only, no code change. Tests on main per file: test_search 10, test_weights 5, test_menu_finetune_fit 10, test_menu 31 passed.
+- Findings + ordered next steps in PLAN.md current status (s80). Final budgets deferred (user): dev default 240 unchanged.
+- `.claude/settings.local.json` (gitignored via .gitignore) allows git add/commit/push (user).
