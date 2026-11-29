@@ -299,8 +299,30 @@ def test_stack_experiment_writes_a_packageable_model(tmp_path):
     with open(exp / "model.pkl", "rb") as fh:
         bundle = pickle.load(fh)
     test = pd.read_parquet(run / "sealed" / "test_X.parquet")
-    p = bundle["model"].predict_proba(test[spec.feature_cols])
+    # s81: members are stored by reference (no copies of their fitted models) and resolved for prediction
+    assert bundle["model"].members is None and bundle["model"].names
+    with pytest.raises(RuntimeError, match="references"):
+        bundle["model"].predict_proba(test[spec.feature_cols])
+    p = S.resolve(bundle["model"], run).predict_proba(test[spec.feature_cols])
     assert p.shape == (len(test), 2) and np.allclose(p.sum(1), 1.0)
+    # a stack of stacks resolves recursively; its file stays small (no member models inside)
+    if res["cv"]["keep"]:
+        res2 = run_experiment(run, "stk3", {"family": "stack", "members": ["stk", "lin"], "C": 1.0,
+                                            "drop_corr_above": 0.999999})
+        if res2["status"] == "ok" and (run / "exps" / "stk3" / "model.pkl").exists():
+            with open(run / "exps" / "stk3" / "model.pkl", "rb") as fh:
+                b3 = pickle.load(fh)
+            p3 = S.resolve(b3["model"], run).predict_proba(test[spec.feature_cols])
+            assert p3.shape == (len(test), 2)
+    assert (exp / "model.pkl").stat().st_size < (run / "exps" / "gb" / "model.pkl").stat().st_size
+    # packaging writes the resolved stack: the solution predicts on its own
+    from superagent.package import package
+    (run / "manifest.json").write_text(json.dumps({"test_rows": len(test)}), encoding="utf-8")
+    out = package(run, "stk")
+    sol = pd.read_csv(run / "final" / "predictions.csv")
+    assert len(sol) == len(test) and out
+    with open(run / "final" / "solution" / "model" / "model.pkl", "rb") as fh:
+        assert pickle.load(fh)["model"].members is not None
     # a missing member is rejected by the menu, and a failing stack is recorded, not raised
     with pytest.raises(M.MenuRejected, match="without a finished experiment"):
         M.admit({"family": "stack", "members": ["lin", "nope"]}, spec, run_dir=run, switches={"stack": True},
@@ -354,3 +376,33 @@ def test_pairwise_stats_refusals_and_menu():
                                                       "n1": 0, "n2": 0, TARGET_COL: [0] * 20 + [1] * 20}),
                         None, _plan(np.array([0] * 20 + [1] * 20)), ACC)
     assert cv["mean"] > 0.9
+
+
+def test_disk_full_detection_and_prune_keeps_candidates_and_members(tmp_path):
+    """s81: on ENOSPC the run frees model files selection cannot pick, keeping candidates and their members."""
+    import errno
+    from superagent.cli import _disk_full, prune_models
+    assert _disk_full(OSError(errno.ENOSPC, "No space left on device"))
+    try:
+        try:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        except OSError as inner:
+            raise RuntimeError("wrapped") from inner
+    except RuntimeError as e:
+        assert _disk_full(e)
+    assert not _disk_full(OSError(errno.ENOENT, "missing"))
+    run = tmp_path / "run"
+    for e, cfg in [("floor", {"family": "linear"}), ("a", {"family": "gbdt"}), ("b", {"family": "gbdt"}),
+                   ("s1", {"family": "stack", "members": ["a", "floor"]}),
+                   ("s2", {"family": "stack", "members": ["s1", "b"]}), ("junk", {"family": "stack"})]:
+        d = run / "exps" / e
+        d.mkdir(parents=True)
+        (d / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+        (d / "result.json").write_text(json.dumps({"status": "ok", "config": cfg}), encoding="utf-8")
+        (d / "cv.json").write_text(json.dumps({"fold_scores": [0.5], "mean": 0.5, "se": 0.0}), encoding="utf-8")
+        (d / "model.pkl").write_bytes(b"x" * 100)
+    hyp = [{"id": "h1", "exp_id": "s2", "status": "confirmed"}, {"id": "h2", "exp_id": "junk", "status": "refuted"}]
+    (run / "hypotheses.jsonl").write_text("".join(json.dumps(h) + "\n" for h in hyp), encoding="utf-8")
+    assert prune_models(run, "floor") == 100
+    left = sorted(p.parent.name for p in (run / "exps").glob("*/model.pkl"))
+    assert left == ["a", "b", "floor", "s1", "s2"]

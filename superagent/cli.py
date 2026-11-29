@@ -448,6 +448,48 @@ def drop_leaks(run_dir: Path, prof: dict) -> list[str]:
     return drop
 
 
+def _disk_full(e: BaseException) -> bool:
+    """True when e (or an exception it wraps) is 'No space left on device'."""
+    import errno
+    seen = set()
+    while e is not None and id(e) not in seen:
+        seen.add(id(e))
+        if isinstance(e, OSError) and e.errno == errno.ENOSPC:
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
+def prune_models(run_dir: Path, floor_exp: str = "floor") -> int:
+    """Delete exps/<id>/model.pkl of every experiment final selection cannot pick: not a candidate
+    (selection.candidates: floor + confirmed hypotheses) and not a member, at any depth, of a candidate stack.
+    Scores, OOF and configs stay. Returns the bytes freed."""
+    from .selection import candidates
+    run_dir = Path(run_dir)
+    keep, todo = set(), [c["name"] for c in candidates(run_dir, floor_exp)] + [floor_exp]
+    while todo:
+        e = todo.pop()
+        if e in keep:
+            continue
+        keep.add(e)
+        try:
+            cfg = json.loads((run_dir / "exps" / e / "config.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if cfg.get("family") == "stack":
+            todo.extend(cfg.get("members") or [])
+    freed = 0
+    for p in (run_dir / "exps").glob("*/model.pkl"):
+        if p.parent.name not in keep:
+            try:
+                n = p.stat().st_size
+                p.unlink()
+                freed += n
+            except OSError:
+                pass
+    return freed
+
+
 def _better_exp(run_dir: Path, a: str, b: str) -> str:
     """The better of two finished experiments by CV mean (a on a tie or when either score is missing). Keeps the
     planner's and the ladder's incumbents consistent when the search switches between them."""
@@ -688,9 +730,21 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
                 **({"decision": cv["decision"]} if cv.get("decision") else {})}
 
     def s_search():
-        return search(run_dir, task_dir, cfg, strategy, route_floor(spec(), structure()),
-                      t_start=float(st.get("t_start")), budget_min=budget_min, timeout_s=timeout_min * 60,
-                      attempt=f"{run_dir.name}-a{st.get('attempts')}", diagnostics=bool(diagnostics))
+        try:
+            return search(run_dir, task_dir, cfg, strategy, route_floor(spec(), structure()),
+                          t_start=float(st.get("t_start")), budget_min=budget_min, timeout_s=timeout_min * 60,
+                          attempt=f"{run_dir.name}-a{st.get('attempts')}", diagnostics=bool(diagnostics))
+        except OSError as e:
+            if not _disk_full(e):
+                raise
+            # s81: a full disk ended the run with nothing shipped. The finished experiments still stand: free the
+            # model files no candidate needs, then select and package from what the search reached.
+            freed = prune_models(run_dir, FLOOR_EXP)
+            st.event("search_disk_full", error=str(e)[:300], freed_gb=round(freed / 1e9, 2))
+            _log(f"search: disk full ({e}); search stopped, freed {freed / 1e9:.1f} GB of non-candidate "
+                 "models; selecting from the finished experiments")
+            return {"error": f"{type(e).__name__}: {str(e)[:500]}", "disk_full": True,
+                    "freed_gb": round(freed / 1e9, 2)}
 
     def s_select():
         from .selection import final_selection

@@ -61,16 +61,40 @@ def _full_proba(meta, Z: np.ndarray, k: int) -> np.ndarray:
 
 
 class StackModel:
-    """Fitted member models + meta-learner. predict_proba(X) runs every member, then the meta-learner."""
+    """Fitted member models + meta-learner. predict_proba(X) runs every member, then the meta-learner.
 
-    def __init__(self, members: list, names: list[str], meta, n_classes: int):
+    In an experiment folder `members` is None: the stack only names its members (exp ids), whose own model.pkl
+    files hold the fitted models. Pickling copies of the members into every stack made each stack of two
+    DeBERTa fine-tunes 1.7-5 GB, and a search of ~20 stacks filled a 194 GB disk (s81 headlines, ENOSPC).
+    resolve() loads the members (recursively, for stacks of stacks); the packager ships the resolved model."""
+
+    def __init__(self, members: list | None, names: list[str], meta, n_classes: int):
         self.members, self.names, self.meta, self.n_classes = members, names, meta, n_classes
 
     def predict_from_probas(self, probas: list[np.ndarray]) -> np.ndarray:
         return _full_proba(self.meta, stack_features(probas), self.n_classes)
 
     def predict_proba(self, X):
+        if self.members is None:
+            raise RuntimeError("stack members are references; call stack.resolve(model, run_dir) first")
         return self.predict_from_probas([m.predict_proba(X) for m in self.members])
+
+
+def resolve(model, run_dir: Path, _seen: tuple = ()):
+    """A stack whose members are references -> the same stack with its members' fitted models loaded from
+    run_dir/exps/<id>/model.pkl (members that are stacks are resolved too). Any other model is returned as is."""
+    if not isinstance(model, StackModel) or model.members is not None:
+        return model
+    members = []
+    for name in model.names:
+        if name in _seen:
+            raise ValueError(f"stack member cycle through {name!r}")
+        p = Path(run_dir) / "exps" / name / "model.pkl"
+        if not p.exists():
+            raise FileNotFoundError(f"stack member {name!r} has no model.pkl in {p.parent}")
+        with open(p, "rb") as fh:  # written by this agent's own worker
+            members.append(resolve(pickle.load(fh)["model"], run_dir, _seen + (name,)))
+    return StackModel(members, list(model.names), model.meta, model.n_classes)
 
 
 def select_members(members: list[dict], metric: Metric, drop_corr_above: float = DROP_CORR_ABOVE) -> dict:
@@ -160,6 +184,8 @@ def build_stack(members: list[dict], y: np.ndarray, plan: FoldPlan, metric: Metr
             out["val_score"] = float(metric(y_val, pv, pred=apply_decision(pv, cv.get("decision"))))
     if all(m.get("model") is not None for m in kept):
         out["model"] = StackModel([m["model"] for m in kept], [m["name"] for m in kept], meta, k)
+    elif all(m.get("has_model") for m in kept):  # experiment folders: members by reference (see StackModel)
+        out["model"] = StackModel(None, [m["name"] for m in kept], meta, k)
     return out
 
 
@@ -173,9 +199,7 @@ def _load_member(run_dir: Path, exp_id: str) -> dict:
     m = {"name": exp_id, "oof": np.load(d / "oof.npy"), "fold_scores": cv["fold_scores"]}
     if (d / "val_proba.npy").exists():
         m["val_proba"] = np.load(d / "val_proba.npy")
-    if (d / "model.pkl").exists():
-        with open(d / "model.pkl", "rb") as fh:  # written by this agent's own worker
-            m["model"] = pickle.load(fh)["model"]
+    m["has_model"] = (d / "model.pkl").exists()  # loaded only when the stack is packaged (resolve)
     return m
 
 

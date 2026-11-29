@@ -58,6 +58,22 @@ def _vendor(dst: Path, plugin: str | None) -> None:
         shutil.copy2(plugin, dst.parent / Path(plugin).name)
 
 
+def _copy_model(run_dir: Path, exp: Path, dst: Path) -> None:
+    """exps/<id>/model.pkl -> the solution. A stack names its members by reference (stack.StackModel); the
+    solution must stand alone, so their fitted models are loaded and written into the shipped file."""
+    import pickle
+    from .stack import StackModel, resolve
+    with open(exp / "model.pkl", "rb") as f:  # written by this agent's own worker
+        bundle = pickle.load(f)
+    m = bundle.get("model")
+    if isinstance(m, StackModel) and m.members is None:
+        bundle["model"] = resolve(m, run_dir)
+        with open(dst, "wb") as f:
+            pickle.dump(bundle, f)
+    else:
+        shutil.copy2(exp / "model.pkl", dst)
+
+
 def _ship_encoders(model_dir: Path) -> list[str]:
     """Copy the weights of the encoders model.pkl references into model_dir/encoders/ (none -> no folder)."""
     import pickle
@@ -97,7 +113,7 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
     final = run_dir / "final"
     sol = final / "solution"
     (sol / "model").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(exp / "model.pkl", sol / "model" / "model.pkl")
+    _copy_model(run_dir, exp, sol / "model" / "model.pkl")
     _ship_encoders(sol / "model")
     _ship_rubric(run_dir, exp_id, sol / "model")
     meta = {"target": spec["target"], "classes": spec["classes"], "feature_cols": spec["feature_cols"],
