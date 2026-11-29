@@ -13,6 +13,20 @@ the person answering must be able to say them without notes and point to the cod
 | What does the LLM decide and what does it not? | It proposes features, experiments and code. It does not pick the final model, see test labels, or change the gate. | `planner.py`, `selection.py` |
 | Why have a floor at all? | A valid submission within minutes whatever happens; it is also the incumbent every hypothesis must beat and the fallback of selection. | `evaluate.route_floor` |
 | What if the README names a metric you do not know? | Stop at minute 0 with a clear failure (fault case 12) instead of optimising the wrong thing. | `faults/suite.py` case 12 |
+| Isn't a fixed menu just hard coding? | No: the menu is the action space, the same for every task (like an AutoML model zoo); hard coding is a choice keyed to a task, and no name ever chooses behaviour. The policy (LLM / ladder / random) chooses; the ablation tests whether that choice matters. Grey areas, said openly: the ladder's order is our recipe, the heavy text model was picked on a released task, the agent can't go off the menu. | `menu.py`, `tests/test_hygiene.py`, backup B1 |
+
+## Heavy stage (big fine-tunes)
+
+| Question | Short answer | Anchor |
+|---|---|---|
+| What is the heavy stage and when does it run? | After the floor, before the search (`hybrid+` and ladder). Two text columns -> DeBERTa-v3-large fine-tune (difference, then cross), stacked with the floor; images -> DINOv2-B then DINOv2-L fine-tunes. At most half the budget; other routes skip it. | `ladder.heavy_rungs`, `heavy_planner`; `cli.py` heavy stage |
+| How does it choose without task names? | Trigger = the floor's route (from data structure). Each rung must have its weights cached, fit the VRAM estimate and fit the time left on this machine; then the same paired gate. | `ladder.heavy_rungs`, `menu.admit` |
+| Why DeBERTa and DINOv2? | Literature: DeBERTa-v3 (He et al., 2021) is a standard pair-classification encoder (GLUE MNLI/QQP), used as a cross-encoder; the low image learning rate follows LP-FT (Kumar et al., 2022). Then confirmed empirically: images on four practice sets (p09-p12), text on headlines + its held-out val. | `report_outline.md` section 2 |
+| Is it LoRA? | No: full fine-tunes (all weights). LoRA was considered (s75b) and not built; it mainly saves memory, which the 4090 did not need. | `pipelines/finetune.py` |
+| Why not let the LLM pick it? | It was on the menu, but the planner never chose it (s76: stopped after 11.9 of 240 min), so it became a stage the agent always tries when structure fits. Reported openly. | `DEVELOPMENT.md` s76-s79c |
+| What hardware does it need? | DeBERTa cross ~16 GB, DINOv2-L ~17-18 GB -> rented RTX 4090 (24 GB); the professor accepts numbers from any hardware. On a smaller GPU only the rungs that fit are admitted. | `bench/hardware.json`, `menu.py` VRAM guard |
+| What did it gain? | Pre-freeze: headlines 73.69 -> 76.76 (holdout 77.84); p12 images 76.68 -> 82.95. [V1] | s79c, s79d |
+| Its weak points? | Text rule confirmed on one task only; covers text pairs and images only; needs a budget of ~400 min for the strongest rungs (time estimates are cautious); its stack adds nothing at 100 classes (the gate refuses it). | `report_outline.md` section 6 |
 
 ## Validation and selection
 
@@ -50,7 +64,8 @@ the person answering must be able to say them without notes and point to the cod
 
 | Question | Short answer | Anchor |
 |---|---|---|
-| Which part of the agent contributes most? | [V1: from the ablation table] | Table 3 |
+| Which part of the agent contributes most? | [V1: from the ablation table] Pre-freeze: structure routing (headlines naive -17.8) and the heavy stage (+3 on headlines); the LLM is within noise of the ladder on the score. | Table 3 |
+| What does the LLM actually add? | On the score, little (within noise of the fixed ladder; CNY 1-2 of 20 per task). Its value: ideas nobody listed (coupon's `match_lookup`, confirmed by the gate) and the written, tested hypotheses that are the autonomy evidence. On an unseen task nobody has written the ladder's features. | `hypotheses.jsonl`, Table 3 |
 | Does CV predict test? | [V1: CV vs test table] | Table 4 |
 | Why did random search beat the ladder on headlines (pre-freeze)? | More experiments (31 vs 7) over the same admissible grid found a better fine-tune config; the gate kept it. It argues for search breadth, not for random over the planner. | `runs/ablation/s31` |
 | Coupon: why not 76.4? | [TEAM: final call on the open target] | `BLOCKED.md` |

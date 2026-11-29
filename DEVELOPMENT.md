@@ -1657,3 +1657,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 
 ## 2026-11-29 - s80: review notes into the report outline (user)
 - `docs/deliverables/report_outline.md`: section 2 heavy stage (routes, literature basis DeBERTaV3 He et al. 2021 + LP-FT Kumar et al. 2022, full FT not LoRA, how each choice was made), menu vs hard coding framing (action space / policy / evidence); section 6 hardware updated (4090) + s80 limitations (LLM adds little to the score, biggest gain from heavy stage, text rule validated on one task, two routes only, stacking hurts at 100 classes, cautious time estimates).
+
+## 2026-11-29 - s80: presentation updated for the heavy stage; mixture of experts removed (user)
+- `build_slides_4p.py`: slide 12 MoE -> "Going big when the data calls for it" (routes, literature DeBERTaV3 / LP-FT, admission rule, pre-freeze before->after headlines 73.69->76.76, p12 76.68->82.95 [V1], four honest tiles); backup B1 MoE -> "Is a fixed menu hard coding?" (action space / policy / evidence + grey areas); `heavy` tile added to the stage strip (17 stages; legs re-indexed); speaker 4 kicker "THE EVIDENCE AND GOING BIG"; closing tile topics. Deck rebuilt; slides 4/12/13/B1 checked as PNG via PowerPoint.
+- `presentation_4speakers.md`: Part 0 split, primer (fine-tuning + heavy stage replace MoE), slide 4 note, slide 10 [V1] story warning + honest "does the LLM help" answers, slide 11 p09-p12 caution, slide 12 rewritten, B1 rewritten, Q&A ownership row, newer-evidence paragraph (s79c/s79d), roadmap topic 6 + self-test. File now LF.
+- `mock_qa.md`: hard-coding question, new "Heavy stage" section (7 Q&A), "what does the LLM add".
+- Old 3-speaker deck (`build_slides.py`, `presentation_journey.md`) untouched.
