@@ -135,3 +135,9 @@ def test_heavy_options_per_route_and_estimates():
     assert L.heavy_options(spec, {}, {"family": "gbdt"}, {}) == []                 # tables: none
     assert len(L.heavy_options(spec, {}, {"family": "embed_image"}, {})) == 2
     assert len(L.heavy_options(spec, {}, {"family": "tfidf_linear"}, {})) == 3
+
+
+def test_gate_facts_state_the_measured_strength_not_the_threshold():
+    g = HD._gate_facts({"gain": 0.0239, "se": 0.0041, "n_se": 1.0, "escalate": True, "basis": "paired folds"})
+    assert g["gain_measured_in_standard_errors"] == 5.8 and g["threshold_to_pass_in_standard_errors"] == 1.0
+    assert "n_se" not in g

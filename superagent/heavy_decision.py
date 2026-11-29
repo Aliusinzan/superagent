@@ -78,12 +78,23 @@ def facts(spec, gate: dict, floor_cv: dict, probe_cv: dict | None, options: list
                  "n_train_rows": (spec.n_rows or {}).get("train"), "text_columns": len(spec.text_cols or [])},
         "floor": floor_cv,
         "probe": probe_cv,
-        "evidence_gate": {k: gate.get(k) for k in ("escalate", "gain", "se", "n_se", "basis", "reason")},
+        "evidence_gate": _gate_facts(gate),
         "time": {"minutes_left_for_this_stage": round(minutes_left, 1)},
         "hardware": {"gpu_memory_limit_gb": hw.get("vram_guard_gb"), "cuda": hw.get("cuda")},
         "options": [{"id": o["id"], "what": o["what"], "est_minutes": o["est_minutes"],
                      "est_vram_gb": o["est_vram_gb"]} for o in options],
     }
+
+
+def _gate_facts(gate: dict) -> dict:
+    """The gate in unambiguous words (s82 replay: the bare threshold `n_se: 1.0` was read by both calls as the
+    measured strength, though the gain was 5.8 standard errors)."""
+    gain, se = gate.get("gain"), gate.get("se")
+    return {"probe_gain_over_floor": None if gain is None else round(float(gain), 4),
+            "standard_error_of_that_gain": None if se is None else round(float(se), 4),
+            "gain_measured_in_standard_errors": round(float(gain) / float(se), 1) if gain is not None and se else None,
+            "threshold_to_pass_in_standard_errors": gate.get("n_se"),
+            "passed": gate.get("escalate"), "basis": gate.get("basis")}
 
 
 def _messages(f: dict) -> list[dict]:
