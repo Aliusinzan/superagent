@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-LLM_ENV = ("SA_LLM_API_KEY", "SA_LLM_BASE_URL", "SA_LLM_PROFILE")
+LLM_ENV = ("SA_LLM_API_KEY", "SA_LLM_BASE_URL", "SA_LLM_PROFILE",
+           "SA_LLM_PROXY")   # s80: a set proxy sent stub (localhost) calls through the campus VPN tunnel
 KEY_FILE_ENV = "SA_LLM_API_KEY_FILE"   # "" = no key file (the real one in ~/.superagent is never read by tests)
 
 

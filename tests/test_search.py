@@ -258,6 +258,38 @@ def test_cli_hybrid_with_invalid_key_still_writes_a_valid_submission(tmp_path, m
         stub.close()
 
 
+def test_cli_hybrid_stops_waiting_when_the_llm_stays_down_and_the_ladder_is_done(tmp_path, monkeypatch, no_catboost):
+    """s80: a lasting outage (every call 503) once the ladder has nothing left: the search gives up after the
+    idle cap instead of retrying every few minutes until 80% of a 240-min budget, and still ships a valid file."""
+    import superagent.llm as LLM
+    stub = Stub()
+    stub.default = (503, None, None)
+    try:
+        (tmp_path / "root").mkdir()
+        (tmp_path / "root" / "prices.yaml").write_text(PRICES_YAML, encoding="utf-8")
+        import superagent.menu as M
+        monkeypatch.setattr(M, "ROOT", tmp_path / "root")
+        cfg = cli.load_config()
+        cfg["llm"]["models"] = dict(MODELS)
+        cfg["llm"].update(outage_retry_min=0.02, max_idle_outage_min=0.05, max_idle_outage_share=0.0)
+        monkeypatch.setattr(cli, "load_config", lambda: cfg)
+        monkeypatch.setattr(LLM.time, "sleep", lambda s: None)     # no retry backoff inside one call
+        monkeypatch.setenv("SA_LLM_BASE_URL", stub.url)
+        monkeypatch.setenv("SA_LLM_API_KEY", "ok")
+        monkeypatch.setenv("SA_LEDGER_ROOT", str(tmp_path / "ledgers"))
+        task, run = _task(tmp_path / "task", n_train=300), tmp_path / "run"
+        t0 = __import__("time").time()
+        assert cli.main(["run", str(task), "--out", str(run), "--timeout-min", "5"]) == 0
+        assert __import__("time").time() - t0 < 600                 # not the old 192-min wait
+        st = _check_submission(run)
+        res = st["stages"]["search"]["result"]
+        assert res["llm"]["available"] is True and res["llm"]["outages"] >= 2
+        assert res["llm"]["gave_up"].startswith("LLM unreachable for") and "ladder exhausted" in res["llm"]["gave_up"]
+        assert res["ladder"]["rounds"] >= 3
+    finally:
+        stub.close()
+
+
 def test_cli_without_llm_config_falls_back_to_ladder(tmp_path, monkeypatch):
     monkeypatch.delenv("SA_LLM_API_KEY", raising=False)
     task, run = _task(tmp_path / "task", n_train=200, n_test=20), tmp_path / "run"

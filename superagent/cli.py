@@ -209,6 +209,11 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["whitelist"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
         return out
 
+    def _n_experiments(rd: Path) -> int:
+        """Experiment folders so far (a ladder call that adds none had nothing left to run)."""
+        d = Path(rd) / "exps"
+        return sum(1 for p in d.iterdir() if p.is_dir()) if d.is_dir() else 0
+
     def ladder() -> None:
         try:
             pl = ladder_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
@@ -267,6 +272,10 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             from .analyst import open_hypotheses
             from .planner import TIME_FRACTION
             retry_s = 60.0 * float((cfg.get("llm") or {}).get("outage_retry_min", 5))
+            # s80: idle limit once the ladder has nothing left to run: max(cap, share of the budget)
+            idle_cap_s = 60.0 * max(float((cfg.get("llm") or {}).get("max_idle_outage_min", 30)),
+                                    float((cfg.get("llm") or {}).get("max_idle_outage_share", 0.1)) * budget_min)
+            t_idle = None
             while True:
                 try:
                     from .ladder import ladder_fallback
@@ -384,11 +393,23 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                 t_fail = time.time()
                 _log(f"search: LLM outage {out['llm']['outages']} ({s['llm_error'][:120]}); "
                      f"default ladder runs meanwhile, LLM retried in {retry_s / 60:g} min")
+                n_before = _n_experiments(run_dir)
                 ladder()
+                if _n_experiments(run_dir) > n_before:
+                    t_idle = None          # the ladder still had work: the wait was not idle
+                elif t_idle is None:
+                    t_idle = t_fail        # nothing left to run: idle from this outage on
                 wait = max(0.0, retry_s - (time.time() - t_fail))
                 left = TIME_FRACTION * budget_min * 60 - (time.time() - t_start)
                 if left <= wait + 60:
                     _log("search: no time left to retry the LLM after the outage; ladder result stands")
+                    break
+                if t_idle is not None and (time.time() - t_idle) + wait > idle_cap_s:
+                    # s80: the ladder is exhausted and the LLM stays down: waiting on would only burn the budget
+                    idle_min = (time.time() - t_idle) / 60
+                    out["llm"]["gave_up"] = (f"LLM unreachable for {idle_min:.0f} min with the ladder exhausted "
+                                             f"(cap {idle_cap_s / 60:g} min); ladder result stands")
+                    _log(f"search: {out['llm']['gave_up']}")
                     break
                 time.sleep(wait)
                 _log("search: retrying the LLM after the outage")

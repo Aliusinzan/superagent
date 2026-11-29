@@ -74,6 +74,8 @@ llm:
   extra_body:                # sent with every request (HKUST(GZ) platform: reasoning off; replies cut at max_tokens otherwise)
     chat_template_kwargs: {enable_thinking: false}
   outage_retry_min: 5       # API outage (retries exhausted on 5xx/timeouts): ladder meanwhile, planner retried after this
+  max_idle_outage_min: 30   # s80: ladder exhausted + LLM still down this long -> stop waiting, ladder result stands
+  max_idle_outage_share: 0.1  # ... or this share of the budget, whichever is longer
   profile: deepseek          # pro/flash pair; env SA_LLM_PROFILE overrides. DeepSeek chosen, Qwen parked (user, 2026-11-18)
   profiles:                  # platform ids (prices.yaml `platform:` maps them to official prices) or official ids
     deepseek: {pro: DeepSeek-V4-Pro, flash: DeepSeek-V4.1-Flash}   # HKUST(GZ) platform ids (GET /models, 2026-11-18)
