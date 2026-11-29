@@ -2,7 +2,7 @@
 
 Run:  uv run --no-project --with python-pptx python docs/deliverables/build_slides_4p.py
 Writes docs/deliverables/SuperAgent_presentation_4speakers.pptx.
-Every score is pre-freeze development evidence; swap the [V1] numbers in DATA after the v1.0 run.
+Numbers: s81 (code 3e09804, hybrid+ 420 on the 4090) where new; headlines shipped score left blank (s82 running).
 """
 from __future__ import annotations
 
@@ -37,27 +37,36 @@ MUTED = "93AC9C"
 INK = "06120A"     # text on neon
 HEAD, BODY, MONO = "Calibri", "Calibri", "Consolas"
 
-# ---------------------------------------------------------------- numbers (pre-freeze; [V1] = replace after v1.0)
+# ---------------------------------------------------------------- numbers (BLANK = headlines s82, filled in by Speaker 4)
+BLANK = None  # headlines shipped score: s82 run still going -> a visible blank Speaker 4 fills in by hand
 DATA = dict(
-    coupon_floor=75.51, coupon_floor_se=0.44, coupon_final=76.13,          # s44b/46 running example [V1]
-    gate_gain=0.61, gate_lb=0.49,                                         # match_lookup paired gate [V1]
-    # s69 LLM-free ablation (val pooled) + full agent (coupon s44b/46, headlines s70 base)
-    abl_coupon=dict(naive_d=-0.87, naive=74.65, floor=75.51, ladder=76.16, random=75.51, full=76.13),
-    abl_head=dict(naive_d=-17.80, naive=50.37, floor=68.17, ladder=73.00, random=72.86, full=73.69),
+    coupon_floor=75.51, coupon_floor_se=0.44, coupon_final=76.66, coupon_final_se=0.59,  # s81 hybrid+ 420
+    coupon_rounds=105, coupon_cny=8.46,                                   # s81: 105 LLM rounds, CNY official
+    gate_gain=0.61, gate_lb=0.49,                                         # match_lookup paired gate (s44b)
+    # s69 LLM-free ablation (val pooled) + full agent (coupon s81, headlines s82 hybrid+ 420)
+    abl_coupon=dict(naive_d=-0.87, naive=74.65, floor=75.51, ladder=76.16, random=75.51, full=76.66),  # full = s81
+    abl_head=dict(naive_d=-17.80, naive=50.37, floor=68.17, ladder=73.00, random=72.86, full=BLANK),  # full = s82 (pending)
     # benchmark: floor -> shipped model, five tasks (released: s69/s70/s44b; practice: Gate 2 s71)
+    # coupon + headlines: s81/s82 hybrid+ 420 (4090); p03: s81 ladder 240; p05/p07: s71 Gate 2
     bench=[
-        ("Coupon", "tabular · accuracy", 75.51, 76.13),
-        ("Headlines", "text pairs · accuracy", 68.17, 73.69),
-        ("Practice p03", "text · macro-F1", 83.58, 85.43),
+        ("Coupon", "tabular · accuracy", 75.51, 76.66),
+        ("Headlines", "text pairs · accuracy", 68.17, BLANK),
+        ("Practice p03", "text · macro-F1", 83.58, 89.16),
         ("Practice p05", "image · accuracy", 95.59, 96.23),
         ("Practice p07", "tabular · macro-F1", 76.37, 81.05),
     ],
-    # heavy stage (s79c/s79d, LLM-free ladder runs on the 4090): before -> after the heavy stage [V1]
+    # heavy stage, evidence-gated: (task, what the gate did, floor, shipped); s81/s82 headlines, s81 p03, s79d p12
     heavy=[
-        ("Headlines", "text pairs · DeBERTa-v3-large", 73.69, 76.76),
-        ("Practice p12", "100-class images · DINOv2-B", 76.68, 82.95),
+        ("Headlines", "probe +2.4 over floor → DeBERTa-v3-large", 68.17, BLANK),
+        ("Practice p12", "100-class images → DINOv2-B", 64.99, 82.95),
+        ("Practice p03", "probe below floor → large models skipped", 83.58, 89.16),
     ],
 )
+
+
+def num(v, nd=2) -> str:
+    """A score, or the blank Speaker 4 fills in once the headlines run ships."""
+    return "____" if v is None else f"{v:.{nd}f}"
 
 STAGES = ["load", "parse", "structure", "profile", "seal", "folds", "floor", "heavy",
           "schema", "analyst", "planner", "codegen", "gate",
@@ -616,8 +625,9 @@ def s9(prs):
     tx(s, bx + bwid * 0.90 - 0.4, by + 0.48, 0.8, 0.3, "90%", size=10, color=MUTED, align=PP_ALIGN.CENTER)
     tx(s, bx, cy + 1.35, bwid, 0.75, [
         [("Every call logged before the next. Caps ", {"color": MUTED}), ("16 / attempt · 18 / task", {"bold": True}),
-         (" under the course's 20 RMB. Gate 2 practice runs cost ", {"color": MUTED}),
-         ("CNY 0.50 · 0.52 · 1.36", {"bold": True, "color": NEON}), (".", {"color": MUTED})]], size=13)
+         (" under the course's 20 RMB. A full 420-min coupon run: ", {"color": MUTED}),
+         (f"{DATA['coupon_rounds']} LLM rounds, CNY {DATA['coupon_cny']:.2f}", {"bold": True, "color": NEON}),
+         (".", {"color": MUTED})]], size=13)
     tile(s, *pos[3], w, h, fill=TILE, paras=[
         [("RESUME + FAULTS", {"size": 11, "bold": True, "color": NEON})],
         [("Killed? It picks up where it stopped", {"size": 19, "bold": True})],
@@ -633,12 +643,14 @@ def s10(prs):
     header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "What each part adds: the ablation", 10)
     for i, (key, name) in enumerate([("abl_coupon", "Coupon"), ("abl_head", "Headlines")]):
         a = DATA[key]
-        vals = [round(a["ladder"] - a["floor"], 2), round(a["random"] - a["floor"], 2), round(a["full"] - a["floor"], 2)]
+        vals = [None if a[k] is None else round(a[k] - a["floor"], 2) for k in ("ladder", "random", "full")]
+        top = max(v for v in vals if v is not None)
         x = 0.5 + i * 6.33
         tile(s, x, 1.85, 6.0, 3.75, fill=TILE, name=f"{name} chart tile")
-        bar_chart(s, x + 0.1, 1.9, 5.8, 3.3, ["Fixed ladder", "Random search", "Full agent (LLM)"], vals,
+        cats = ["Fixed ladder", "Random search", "Full agent (LLM)" + (": ____" if vals[2] is None else "")]
+        bar_chart(s, x + 0.1, 1.9, 5.8, 3.3, cats, vals,
                   [GREEN, DEEP, NEON], f"{name}: gain over its floor ({a['floor']:.2f})",
-                  fmt="+0.00;-0.00;0.00", vmax=max(vals) * 1.25 if max(vals) > 0 else 1)
+                  fmt="+0.00;-0.00;0.00", vmax=top * 1.25 if top > 0 else 1)
         tx(s, x + 0.2, 5.2, 5.6, 0.35, f"naive baseline (no structure routing): {a['naive_d']:+.2f}",
            size=12, color=MUTED)
     tile(s, 0.5, 5.8, 6.0, 0.62, fill=None, line=GREEN, paras=[[("Structure routing matters: ", {"bold": True}),
@@ -656,10 +668,11 @@ def s11(prs):
     s = new_slide(prs)
     header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "Benchmark: every task beats its floor", 11)
     b = DATA["bench"]
-    gains = [round(f - fl, 2) for _, _, fl, f in b]
+    gains = [None if f is None else round(f - fl, 2) for _, _, fl, f in b]
     tile(s, 0.5, 1.85, 7.9, 4.55, fill=TILE, name="Benchmark chart tile")
     bar_chart(s, 0.6, 1.95, 7.7, 4.35, [t for t, *_ in b], gains, [NEON, NEON, GREEN, GREEN, GREEN],
-              "Points gained over the floor by the shipped model", fmt="+0.00", vmax=max(gains) * 1.2)
+              "Points gained over the floor by the shipped model", fmt="+0.00",
+              vmax=max(g for g in gains if g is not None) * 1.2)
     rx, rw = 8.75, 4.08
     tx(s, rx, 1.85, rw, 0.35, "Floor  →  shipped (CV %)", size=13, bold=True, color=MUTED)
     for i, (t, sub, fl, f) in enumerate(b):
@@ -667,9 +680,9 @@ def s11(prs):
         tile(s, rx, y, rw, 0.73, fill=TILE2 if i < 2 else TILE, name=f"Bench {t}")
         tx(s, rx + 0.18, y + 0.06, 2.0, 0.62, [[(t, {"bold": True, "size": 14})], [(sub, {"size": 11, "color": MUTED})]],
            size=14, anchor=MSO_ANCHOR.MIDDLE)
-        tx(s, rx + 2.0, y + 0.06, rw - 2.18, 0.62, [[(f"{fl:.2f} → ", {"color": MUTED}), (f"{f:.2f}", {"bold": True, "color": NEON})]],
+        tx(s, rx + 2.0, y + 0.06, rw - 2.18, 0.62, [[(f"{fl:.2f} → ", {"color": MUTED}), (num(f), {"bold": True, "color": NEON})]],
            size=16, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
-    tx(s, rx, 6.4 - 0.05, rw, 0.4, "Gate 2: exit 0 + verify ok, standalone predictions identical.", size=10, color=MUTED)
+    tx(s, rx, 6.4 - 0.05, rw, 0.4, "Every run: exit 0 + verify ok, standalone predictions identical.", size=10, color=MUTED)
     strip(s, "4")
     notes(s, "11")
 
@@ -687,29 +700,27 @@ def s12(prs):
             [(hd, {"size": 18, "bold": True})],
             [(body, {"size": 12, "color": MUTED})]], spacing=2, margin=0.18, name=f"Heavy route {i + 1}")
     tile(s, 0.5, 4.5, 6.0, 0.8, fill=TILE2, line=GREEN, paras=[
-        [("Admitted only if ", {"bold": True}),
-         ("the weights are cached, it fits this GPU and the time left; then the same paired gate.",
-          {"color": MUTED})]], size=13, anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
+        [("Evidence first: ", {"bold": True}),
+         ("a cheap probe must beat the floor by > 1 SE; then weights cached, fits this GPU and the time left; "
+          "then the same paired gate.", {"color": MUTED})]], size=12, anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
     rx, rw = 6.83, 6.0
-    tx(s, rx, 1.85, rw, 0.35, "Before  →  after the heavy stage (CV %) [pre-freeze]", size=13, bold=True, color=MUTED)
+    tx(s, rx, 1.85, rw, 0.35, "Floor  →  shipped (CV %)", size=13, bold=True, color=MUTED)
     for i, (t, sub, a, b) in enumerate(DATA["heavy"]):
-        y = 2.25 + i * 1.02
-        tile(s, rx, y, rw, 0.9, fill=TILE2, name=f"Heavy {t}")
-        tx(s, rx + 0.18, y + 0.08, 3.2, 0.74, [[(t, {"bold": True, "size": 15})], [(sub, {"size": 11, "color": MUTED})]],
+        y = 2.25 + i * 0.8
+        tile(s, rx, y, rw, 0.72, fill=TILE2, name=f"Heavy {t}")
+        tx(s, rx + 0.18, y + 0.04, 3.7, 0.64, [[(t, {"bold": True, "size": 15})], [(sub, {"size": 11, "color": MUTED})]],
            size=14, anchor=MSO_ANCHOR.MIDDLE)
-        tx(s, rx + 3.2, y + 0.08, rw - 3.38, 0.74, [[(f"{a:.2f} → ", {"color": MUTED}),
-                                                     (f"{b:.2f}", {"bold": True, "color": NEON})]],
-           size=20, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
-    tile(s, rx, 4.4, rw, 0.9, fill=NEON, paras=[[("Chosen by structure, never by task name.",
-                                                  {"bold": True, "size": 15, "color": INK})],
-                                                 [("Same command on every task; nothing else changes.",
-                                                   {"size": 12, "color": INK})]],
+        tx(s, rx + 3.7, y + 0.04, rw - 3.88, 0.64, [[(f"{a:.2f} → ", {"color": MUTED}),
+                                                     (num(b), {"bold": True, "color": NEON})]],
+           size=19, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
+    tile(s, rx, 4.68, rw, 0.62, fill=NEON, paras=[[("Chosen by structure and evidence, never by task name.",
+                                                   {"bold": True, "size": 14, "color": INK})]],
          anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
     tx(s, 0.5, 5.48, 12.33, 0.3, "WHAT WE SAY HONESTLY", size=11, bold=True, color=NEON)
     honest = ["The LLM never picked a big fine-tune itself; this stage does",
-              "Text rule confirmed on one task (headlines) only",
+              "Big text model confirmed on one task (headlines) only",
               "Needs a 24 GB GPU and a budget of ~400 min",
-              "Stacking adds nothing at 100 classes; the gate refuses it"]
+              "A failed probe may skip a helpful model; a second probe now checks"]
     ww = (12.33 - 3 * 0.15) / 4
     for i, t in enumerate(honest):
         tile(s, 0.5 + i * (ww + 0.15), 5.8, ww, 0.9, fill=TILE, paras=t, size=12, color=TEXT,

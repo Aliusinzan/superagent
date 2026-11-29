@@ -1,4 +1,4 @@
-# Mock Q&A bank (DRAFT, s48; for the 30-minute session in which members question each other)
+# Mock Q&A bank (updated s82, Nov 30, numbers from the s81/s82 final-run simulations; for the 30-minute session in which members question each other)
 
 Rules for the session (spec 6.7): each member answers on modules they did **not** build; one member redraws the main
 loop from memory at the start. The "anchor" column says where to check an answer; the answers are short on purpose:
@@ -8,7 +8,7 @@ the person answering must be able to say them without notes and point to the cod
 
 | Question | Short answer | Anchor |
 |---|---|---|
-| Walk through what happens from the command to `predictions.csv`. | load -> parse check -> structure -> profile -> seal -> folds -> floor -> search -> select -> package -> verify; every stage writes a record and is skipped on resume. | `cli.py` `_main_run` |
+| Walk through what happens from the command to `predictions.csv`. | load -> parse check -> weights -> structure -> profile -> seal -> folds -> floor -> heavy stage -> search -> select -> package -> verify; every stage writes a record and is skipped on resume. | `cli.py` `_main_run` |
 | How does the agent know which model family to try on an unseen task? | From data structure and profile only (modality, pairs, groups, entity keys, text length, size); the menu lists admissible families and refuses the rest with a reason. Never from names. | `structure.py`, `menu.py`, `tests/test_hygiene.py` |
 | What does the LLM decide and what does it not? | It proposes features, experiments and code. It does not pick the final model, see test labels, or change the gate. | `planner.py`, `selection.py` |
 | Why have a floor at all? | A valid submission within minutes whatever happens; it is also the incumbent every hypothesis must beat and the fallback of selection. | `evaluate.route_floor` |
@@ -19,14 +19,15 @@ the person answering must be able to say them without notes and point to the cod
 
 | Question | Short answer | Anchor |
 |---|---|---|
-| What is the heavy stage and when does it run? | After the floor, before the search (`hybrid+` and ladder). Two text columns -> DeBERTa-v3-large fine-tune (difference, then cross), stacked with the floor; images -> DINOv2-B then DINOv2-L fine-tunes. At most half the budget; other routes skip it. | `ladder.heavy_rungs`, `heavy_planner`; `cli.py` heavy stage |
-| How does it choose without task names? | Trigger = the floor's route (from data structure). Each rung must have its weights cached, fit the VRAM estimate and fit the time left on this machine; then the same paired gate. | `ladder.heavy_rungs`, `menu.admit` |
+| What is the heavy stage and when does it run? | After the floor, before the search (`hybrid+` and ladder), and only if a cheap probe beats the floor by > 1 paired SE (evidence gate; a failed frozen probe gets a second, small fine-tune probe). Two text columns -> DeBERTa-v3-large fine-tune (difference, then cross), stacked with the floor; one text column -> single-text DeBERTa-v3-large fine-tune; images -> DINOv2-B then DINOv2-L fine-tunes; tables -> none. At most half the budget. | `ladder.heavy_rungs`, `heavy_planner`; `cli.py` heavy stage |
+| How does it choose without task names? | Trigger = the floor's route (from data structure), then evidence: the probe must beat the floor by > 1 paired SE. Each rung must have its weights cached, fit the VRAM estimate and fit the time left on this machine; then the same paired gate. | `ladder.heavy_stage`, `planner_heavy/gate.json`, `menu.admit` |
+| Why a probe before the big models? | A big fine-tune costs ~80 min. Headlines s81: probe 70.56 vs floor 68.17 (+2.4, ~6 SE) -> escalate. Practice p03 s81: probe 0.19 below the floor -> skipped, the ladder's small fine-tune shipped 89.16. Spends the budget only where the data shows the signal. | `ladder.heavy_stage` |
 | Why DeBERTa and DINOv2? | Literature: DeBERTa-v3 (He et al., 2021) is a standard pair-classification encoder (GLUE MNLI/QQP), used as a cross-encoder; the low image learning rate follows LP-FT (Kumar et al., 2022). Then confirmed empirically: images on four practice sets (p09-p12), text on headlines + its held-out val. | `report_outline.md` section 2 |
 | Is it LoRA? | No: full fine-tunes (all weights). LoRA was considered (s75b) and not built; it mainly saves memory, which the 4090 did not need. | `pipelines/finetune.py` |
 | Why not let the LLM pick it? | It was on the menu, but the planner never chose it (s76: stopped after 11.9 of 240 min), so it became a stage the agent always tries when structure fits. Reported openly. | `DEVELOPMENT.md` s76-s79c |
 | What hardware does it need? | DeBERTa cross ~16 GB, DINOv2-L ~17-18 GB -> rented RTX 4090 (24 GB); the professor accepts numbers from any hardware. On a smaller GPU only the rungs that fit are admitted. | `bench/hardware.json`, `menu.py` VRAM guard |
-| What did it gain? | Pre-freeze: headlines 73.69 -> 76.76 (holdout 77.84); p12 images 76.68 -> 82.95. [V1] | s79c, s79d |
-| Its weak points? | Text rule confirmed on one task only; covers text pairs and images only; needs a budget of ~400 min for the strongest rungs (time estimates are cautious); its stack adds nothing at 100 classes (the gate refuses it). | `report_outline.md` section 6 |
+| What did it gain? | Headlines floor 68.17 -> shipped ____ (s82, Speaker 4 fills in; s81 heavy stack x03 alone 76.67, DeBERTa diff 75.90, cross 75.07); p12 images ladder alone 76.68 -> 82.95 (s79d). | s81, s82, s79d |
+| Its weak points? | Big text model confirmed on one task only; a failed probe may skip a model that would help (p03 case; a second probe now checks); needs a budget of ~400 min for the strongest rungs (time estimates are cautious); its stack adds nothing at 100 classes (the gate refuses it). | `report_outline.md` section 6 |
 
 ## Validation and selection
 
@@ -59,13 +60,15 @@ the person answering must be able to say them without notes and point to the cod
 | What happens if the API goes down for 10 minutes? | The ladder runs meanwhile; the planner is retried after `outage_retry_min` (fault case 7, recovered in 10.9 min on gpu2). | `faults/` case 7 |
 | What if the process is killed? | Heartbeat goes stale; the watchdog restarts the same command at most 3 times; the run resumes from `state.json` with LLM replies replayed from cache. | `watchdog.py` |
 | Can a human restart the unseen-task run? | No (TA Q5). Only the watchdog's automatic restarts. | runbook |
+| Has a final-style run ever failed? | Yes, once: s81 headlines filled the 194 GB disk (each stack pickled copies of its DeBERTa members, ~3 GB each) and shipped nothing. Fixed the same night: stacks store references to their members, and a full disk now stops only the search; selection and packaging still run. The rerun (s82) is the reported one. | `stack.resolve`, `cli.prune_models` |
+| Why did coupon stop at 105 rounds? | Round cap max(30, 15 per budget hour): 15 x 7 h = 105. It keeps a stuck planner from burning the budget; 105 rounds cost CNY 8.46. | `planner.py` round cap |
 
-## Results (fill after the v1.0 runs)
+## Results
 
 | Question | Short answer | Anchor |
 |---|---|---|
-| Which part of the agent contributes most? | [V1: from the ablation table] Pre-freeze: structure routing (headlines naive -17.8) and the heavy stage (+3 on headlines); the LLM is within noise of the ladder on the score. | Table 3 |
-| What does the LLM actually add? | On the score, little (within noise of the fixed ladder; CNY 1-2 of 20 per task). Its value: ideas nobody listed (coupon's `match_lookup`, confirmed by the gate) and the written, tested hypotheses that are the autonomy evidence. On an unseen task nobody has written the ladder's features. | `hypotheses.jsonl`, Table 3 |
-| Does CV predict test? | [V1: CV vs test table] | Table 4 |
+| Which part of the agent contributes most? | Structure routing (headlines naive -17.8), then the heavy stage on headlines (DeBERTa: s81 x03 76.67 vs the s69 ladder's 73.00). The LLM is about one SE ahead of the ladder on coupon (full agent +1.15 vs ladder +0.65 over the floor; different code versions) and within noise on headlines. | Table 3 |
+| What does the LLM actually add? | On the score, little (about one SE on coupon, noise on headlines; a full coupon run cost CNY 8.46 of 20). In s81 coupon it ran 105 rounds: 2 confirmed, 105 refuted, the gate doing its job. Its value: ideas nobody listed (coupon's `match_lookup`, confirmed by the gate) and the written, tested hypotheses that are the autonomy evidence. On an unseen task nobody has written the ladder's features. | `hypotheses.jsonl`, Table 3 |
+| Does CV predict test? | On practice sets with test labels (p03, p07, p09) test landed within ~2 points of CV. Released-task test scores come after the model lock. Headlines' unseen checks ran consistently above CV (+1 to +4.6): CV looks cautious there. | Table 4, `DEVELOPMENT.md` s79b |
 | Why did random search beat the ladder on headlines (pre-freeze)? | More experiments (31 vs 7) over the same admissible grid found a better fine-tune config; the gate kept it. It argues for search breadth, not for random over the planner. | `runs/ablation/s31` |
-| Coupon: why not 76.4? | [TEAM: final call on the open target] | `BLOCKED.md` |
+| Coupon: what did it ship and can it go higher? | gbdt with `match_lookup` + coupon x expiration cross, CV 76.66 +- 0.59 (s81), above the old 76.4 target. Averaging five seeds gave no gain (76.49-76.66), so it was not made default. | s81, `DEVELOPMENT.md` s81b |

@@ -22,8 +22,10 @@ How each slide is laid out:
 - **What this means**: the elaboration. Not said aloud; it lets you answer follow-ups instead of reciting.
 - **If they ask**: likely questions, with short answers you can actually say.
 
-**Running example:** the coupon task. Every number is pre-freeze development evidence; **[V1]** marks a number to
-replace with the `v1.0` run before Dec 3.
+**Running example:** the coupon task. Numbers come from the s81 final-run simulation (full agent, `hybrid+`,
+420-minute budget, rented RTX 4090, Nov 29) where one exists, older development runs otherwise (sources in Part 2).
+**The headlines shipped score is a blank (`____`)**: that run (s82) finishes on the morning of Nov 30. **Speaker 4
+writes it on slides 10, 11 and 12 and says it** (see "Filling the blank" under Slide 11).
 
 ---
 
@@ -132,19 +134,22 @@ limit, no internet and a timeout. If it crashes or hangs, it dies alone, and the
 ## Part 2: The running example and the numbers on the slides
 
 The coupon task is a table. Each row describes a situation and the label is yes/no. (Read the first lines of the
-task's README so you can say in one sentence what is being predicted.) The floor model scored **CV 75.51** [V1].
-The LLM's ideas raised that to **CV 76.13** [V1] with a feature called `match_lookup`, and that is the model the agent
-shipped. The rest of the talk is the story of how it got from 75.51 to 76.13 without a human.
+task's README so you can say in one sentence what is being predicted.) The floor model scored **CV 75.51**.
+The LLM's ideas raised that to **CV 76.66 ± 0.59**: a gradient-boosted model on features it proposed itself
+(`match_lookup`, then a coupon × expiration cross), and that is the model the agent shipped. The rest of the talk is
+the story of how it got from 75.51 to 76.66 without a human.
 
-**Every number in the deck, and where it comes from** (all pre-freeze; know the source of any number on your slides):
+**Every number in the deck, and where it comes from** (know the source of any number on your slides):
 
 | Number | Slide | Source |
 |---|---|---|
-| Coupon floor 75.51 ± 0.44, shipped 76.13, gate +0.61 / lower bound +0.49 | 4, 6, 8, 11 | sessions 44b/46 (running example) [V1] |
-| Floor on 5 tasks: coupon 75.51, headlines 68.17, p03 83.58, p05 95.59, p07 76.37 | 4 | s69 ablation (released), s71 Gate 2 (practice) |
-| Ablation gains over the floor: coupon ladder +0.65, random 0.00, full +0.62; headlines ladder +4.83, random +4.69, full +5.52; naive −0.87 / −17.80 | 10 | s69 LLM-free ablation; full agent = coupon s44b/46, headlines s70 base (73.69) [V1] |
-| Benchmark floor → shipped: coupon 75.51 → 76.13, headlines 68.17 → 73.69, p03 83.58 → 85.43, p05 95.59 → 96.23, p07 76.37 → 81.05 | 11 | as above; p03 and p07 are macro-F1, the rest accuracy [V1] |
-| Practice-run cost CNY 0.50 · 0.52 · 1.36 | 9 | s71 Gate 2 (p05, p03, p07) [V1] |
+| Coupon floor 75.51 ± 0.44, shipped 76.66 ± 0.59 | 4, 6, 8, 11 | s81 (full agent, hybrid+ 420, 4090, Nov 29) |
+| Gate example: `match_lookup` +0.61 / lower bound +0.49 | 6 | s44b, the run where the LLM first found `match_lookup` (s81's shipped step, the coupon × expiration cross, passed with +0.55 / lower bound +0.39) |
+| Coupon run: 105 LLM rounds, 2 confirmed / 105 refuted, CNY 8.46 | 9 | s81 (official price; under the 20 cap) |
+| Floor on 5 tasks: coupon 75.51, headlines 68.17, p03 83.58, p05 95.59, p07 76.37 | 4 | s81 (coupon, headlines, p03), s71 Gate 2 (p05, p07) |
+| Ablation gains over the floor: coupon ladder +0.65, random 0.00, full +1.15; headlines ladder +4.83, random +4.69, full **____**; naive −0.87 / −17.80 | 10 | ladder/random/naive: s69 LLM-free ablation (older code, no heavy stage); full agent: coupon s81, headlines s82 |
+| Benchmark floor → shipped: coupon 75.51 → 76.66, headlines 68.17 → **____**, p03 83.58 → 89.16, p05 95.59 → 96.23, p07 76.37 → 81.05 | 11 | coupon s81, headlines s82, p03 s81 (ladder 240), p05/p07 s71 Gate 2; p03 and p07 are macro-F1, the rest accuracy |
+| Heavy stage: headlines probe 70.56 vs floor 68.17 (+2.4, ~6 SE) → DeBERTa; p03 probe 0.19 below the floor → skipped, small fine-tune shipped 89.16; p12 64.99 → 82.95 | 12 | s82 / s81, s81 p03, s79d p12 |
 
 Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the second decimal.
 
@@ -260,7 +265,7 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
 **On the slide**
 - Tabular → LightGBM · Text → TF-IDF + logistic regression · Image → frozen DINOv2 + logistic regression
 - **0** LLM calls · **< 1 min** to the first `predictions.csv`
-- Coupon floor **75.51** (CV accuracy ± 0.44) [V1]
+- Coupon floor **75.51** (CV accuracy ± 0.44)
 - "API down? Key revoked? GPU out of memory? The floor still ships."
 - Chart: **expected floor on every benchmark task**: coupon 75.51 · headlines 68.17 · p03 83.58 · p05 95.59 ·
   p07 76.37
@@ -333,7 +338,7 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
 5. **Paired gate**: same 5 folds; pessimistic lower bound of the gain must be > 0
 6. **Written down**: confirmed / refuted / inconclusive, fed into the next round
 
-Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, CV 75.51 → 76.13 [V1] ·
+Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed** · shipped CV 75.51 → 76.66 ·
 `entity_rate` refuted, never retried
 
 **Say this** (~94 words)
@@ -341,7 +346,8 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
 > where the current best model fails. It proposes twice, in two blind calls, each a hypothesis with a predicted
 > gain. The menu admits or refuses each proposal and says why. The winner runs in a sandbox. Then the paired gate:
 > on the same five folds, is the gain still above zero when read pessimistically? match_lookup gained 0.61, lower
-> bound plus 0.49: confirmed, CV 76.13. entity_rate made things worse; it was refuted and never retried."
+> bound plus 0.49: confirmed. One more confirmed idea later, coupon shipped at 76.66. entity_rate made things worse;
+> it was refuted and never retried."
 
 **What this means**
 - **Paired gate, step by step:** per fold, new score minus old score → 5 differences → the lower end of an 80%
@@ -412,13 +418,13 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
 - Step 2 **Selection**: the simplest candidate within 1 SE of the best wins
 - Step 3 **Holdout, opened once**: drops > 2 SE below CV? fall back to the floor
 - Simplicity ladder: linear < **gbdt** < embed < finetune < stack
-- "A fixed rule picks the final model, not the LLM": coupon shipped `match_lookup` · gbdt · **CV 76.13** [V1]
+- "A fixed rule picks the final model, not the LLM": coupon shipped `match_lookup` · gbdt · **CV 76.66**
 
 **Say this** (~71 words)
 > "Three steps pick the winner. The stacker combines the best models using only out-of-fold predictions, and it must
 > pass the gate too. Selection takes the simplest model within one standard error of the best: a tie goes to the
 > safer model. Then we open the holdout once; a big drop sends us back to the floor. A fixed rule decides, not the
-> LLM. Coupon shipped match_lookup, a gradient-boosted model, at 76.13."
+> LLM. Coupon shipped match_lookup, a gradient-boosted model, at 76.66."
 
 **What this means**
 - **Stacking**: a committee of models, where a small model learns how much weight each member's vote gets. It
@@ -443,14 +449,14 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
 - **Verify**: `superagent verify` re-hashes every input, checks the output files and the cost ledger. verify ok on
   every Gate 2 and ablation run.
 - **Cost governor** bar: pro model → flash at 75% → planner stops at 90%; caps 16 per attempt · 18 per task under
-  the course's 20 RMB; practice runs cost CNY 0.50 · 0.52 · 1.36 [V1]
+  the course's 20 RMB; a full 420-minute coupon run: 105 LLM rounds, CNY 8.46 (s81)
 - **Resume + faults**: watchdog restarts up to 3×, cached LLM answers replayed (no double billing), 14 injected
   faults
 
 **Say this** (~75 words)
 > "Shipping: a predictions file plus a standalone predict.py with no LLM. We rerun it in a fresh process and diff
-> the output; one mismatch fails the run. Verify re-checks every input hash and the cost ledger. The governor switches to the cheaper model at 75% and stops the planner at 90%. Practice
-> runs cost under 1.40 yuan each. And if the process is killed, it resumes and replays cached answers, tested
+> the output; one mismatch fails the run. Verify re-checks every input hash and the cost ledger. The governor switches to the cheaper model at 75% and stops the planner at 90%. A full
+> seven-hour coupon run, 105 LLM rounds, cost 8.46 yuan of the 20. And if the process is killed, it resumes and replays cached answers, tested
 > against 14 injected faults."
 
 **What this means**
@@ -481,69 +487,85 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
 #### Slide 10: What each part adds: the ablation (0:35)
 
 **On the slide**
-- Two charts, gain in CV points over each task's own floor [V1]:
-  coupon (floor 75.51): fixed ladder +0.65 · random search 0.00 · full agent (LLM) +0.62;
-  headlines (floor 68.17): ladder +4.83 · random +4.69 · full agent +5.52
+- Two charts, gain in CV points over each task's own floor:
+  coupon (floor 75.51): fixed ladder +0.65 · random search 0.00 · full agent (LLM) +1.15;
+  headlines (floor 68.17): ladder +4.83 · random +4.69 · full agent **____** (bar empty until filled)
 - Naive baseline (no structure routing): coupon −0.87 · headlines −17.80
 - "Structure routing matters" · "Breadth matters: random ran 31 experiments vs the ladder's 7 and nearly tied it"
 
-**Say this** (~70 words)
-> "The ablation switches parts off and measures the gain over the floor. On headlines, the full agent gains five and
-> a half points, and structure routing matters most: without it the floor falls by almost eighteen. On coupon, the
-> full agent and the LLM-free ladder are tied within noise; the LLM's value there is that it invented match_lookup
-> itself. And random search nearly tied the ladder: breadth of search matters."
+**Say this** (~75 words)
+> "The ablation switches parts off and measures the gain over the floor. Structure routing matters most: without it
+> the headlines floor falls by almost eighteen points. On coupon the full agent gains 1.15, against 0.65 for the
+> fixed ladder; the LLM found match_lookup itself. On headlines the full agent gains [GAIN] points. And random search
+> nearly tied the ladder: breadth of search matters."
 
 **What this means**
-- **Read the bars as "gain over this task's floor"**: each comparison stays within one task and one protocol, which
-  is fairer than comparing raw scores across runs.
-- **Be honest about coupon**: +0.65 vs +0.62 is a tie (SE ≈ 0.4–0.5). The ladder is a hand-written list; the
-  LLM had no list and *found* a feature (`match_lookup`) nobody wrote for it. That is the autonomy point.
+- **Read the bars as "gain over this task's floor"**: each comparison stays within one task, which is fairer than
+  comparing raw scores across runs.
+- **Be honest about coupon**: +1.15 vs +0.65 is about one standard error (SE ≈ 0.4–0.6), so call it "ahead, not
+  proven". And the arms come from different code: ladder, random and naive are the s69 LLM-free ablation (older
+  code, one seed); the full agent is the s81 final-run simulation. The ladder is a hand-written list; the LLM had no
+  list and *found* a feature (`match_lookup`) nobody wrote for it. That is the autonomy point.
+- **Headlines**: the full-agent bar now includes the heavy stage (DeBERTa, slide 12), which the s69 ladder arm did
+  not have. So most of the headlines gap over the ladder is the heavy stage, not the LLM. Say that if asked.
 - **Naive** = the first floor with plain stratified folds and library defaults. On headlines (text pairs) grouping
   pairs correctly is worth 17.8 points, far more than any model choice.
-- **Random search**: 31 experiments in the time the ladder ran 7. In an earlier pre-freeze run (s32) it even beat
-  the ladder, 74.93 vs 73.42; in s69 it was 72.86 vs 73.00. Lesson: search breadth matters.
-- Sources: arms from the s69 LLM-free ablation (one seed); full agent from coupon s44b/46 and headlines s70.
-- **[V1] This slide's story will change.** These arms predate the heavy stage (slide 12). With it, the LLM-free
-  ladder alone reached 76.76 on headlines, above the 73.69 "full agent" bar here. The v1.0 ablation rerun replaces
-  every bar; expect the LLM's advantage on the *score* to be small. Say it plainly: its value is the features it
-  invents (coupon's `match_lookup`) and the written, tested hypotheses, which is the autonomy evidence.
+- **Random search**: 31 experiments in the time the ladder ran 7. In an earlier run (s32) it even beat the ladder,
+  74.93 vs 73.42; in s69 it was 72.86 vs 73.00. Lesson: search breadth matters.
+- **The LLM inside the search, honestly**: on coupon s81 it ran 105 rounds; 2 ideas were confirmed and 105 refuted
+  (the gate's job). On headlines s81 its ~25 experiments were nearly all re-stacks of the heavy models, within noise.
 
 **If they ask**
 - *"Why did random search beat your ladder in one run?"* → "More experiments, 31 against 7, over the same allowed
   choices, found a better fine-tune setting, and the gate kept it. It argues for search breadth, not for random
   over the planner."
-- *"So does the LLM help at all?"* → "On the score, a little: it's within noise of the fixed ladder on both tasks.
-  Where it clearly helps is ideas nobody wrote down for it: on coupon it found the winning feature itself, and the
-  paired gate confirmed it. And every decision it makes is a written, tested hypothesis, which is the autonomy we're
-  graded on."
+- *"So does the LLM help at all?"* → "On the score, a little: about one standard error on coupon. Where it clearly
+  helps is ideas nobody wrote down for it: on coupon it found the winning feature itself, and the paired gate
+  confirmed it. And every decision it makes is a written, tested hypothesis, which is the autonomy we're graded on."
 - *"Then why use an LLM?"* → "Because on an unseen task nobody has written the ladder's features. The fixed ladder
-  can only try what we listed; the LLM can propose what the data suggests. It costs about CNY 1–2 per task of the 20."
+  can only try what we listed; the LLM can propose what the data suggests. A full coupon run cost 8.46 yuan of the
+  20."
 
 
 #### Slide 11: Benchmark: every task beats its floor (0:25)
 
 **On the slide**
-- Chart: points gained over the floor by the shipped model: coupon +0.62 · headlines +5.52 · p03 +1.85 ·
-  p05 +0.64 · p07 +4.68 [V1]
-- Table, floor → shipped: coupon 75.51 → 76.13 · headlines 68.17 → 73.69 · p03 text 83.58 → 85.43 ·
+- Chart: points gained over the floor by the shipped model: coupon +1.15 · headlines **____** · p03 +5.58 ·
+  p05 +0.64 · p07 +4.68
+- Table, floor → shipped: coupon 75.51 → 76.66 · headlines 68.17 → **____** · p03 text 83.58 → 89.16 ·
   p05 image 95.59 → 96.23 · p07 tabular 76.37 → 81.05
-- "Gate 2: exit 0 + verify ok, standalone predictions identical"
+- "Every run: exit 0 + verify ok, standalone predictions identical"
 
-**Say this** (~52 words)
+**Say this** (~55 words)
 > "Across five tasks, two released and three practice sets, one per modality, the shipped model beats its own
-> floor every time: about half a point on coupon and images, almost two on practice text, nearly five on practice
-> tabular, and five and a half on headlines. Every run exited cleanly and passed verify."
+> floor every time: about one point on coupon, half a point on images, five and a half on practice text, nearly
+> five on practice tabular, and [GAIN] on headlines, at [SCORE]. Every run exited cleanly and passed verify."
+
+**Filling the blank (Speaker 4 owns this)**
+- The headlines run (s82) ends on the morning of Nov 30. Read `final` → shipped experiment and its CV from the run
+  (the team lead posts it in the group chat).
+- **[SCORE]** = the shipped CV, two decimals. **[GAIN]** = [SCORE] − 68.17. Write [SCORE] in the three `____` spots on
+  slide 11 (table), slide 12 (headlines row) and the full-agent bar label on slide 10, and say [GAIN] on slides 10
+  and 11. Expect roughly 76.5–77.5 (s81 reached 76.83 before its disk filled; s80c shipped 77.25), but say only the
+  real number.
+- If it is not in by the talk: say "the headlines run finishes today; the earlier full run shipped 77.25" and leave
+  the blank.
 
 **What this means**
 - These are CV scores, not test scores: released-task test labels are read only after the model lock.
 - The gains are smallest where the floor is already strong (p05 images at 95.6%) and largest where structure and
-  fine-tuning help (headlines, p07). That's the expected pattern, not a weakness.
+  fine-tuning help (headlines, p03, p07). That's the expected pattern, not a weakness.
+- **p03 +5.58** comes from a small fine-tuned text encoder (bge-small), which the ladder reached after the heavy
+  stage's probe said "no" to the large models (slide 12).
+- Sources: coupon s81 and headlines s82 (full agent, hybrid+ 420, 4090); p03 s81 (LLM-free ladder, 240 min); p05
+  and p07 s71 Gate 2 (older code).
 - Practice sets show generality: one per modality, none of them seen during design. (Careful: this holds for p03,
   p05 and p07 on this slide. The harder image sets p09–p12 were used to *design* the image heavy rung, so never
   present them as unseen evidence.)
 
 **If they ask**
-- *"What's your test score?"* → "Each final set is scored once, after the model lock. [Read the V1 results.]"
+- *"What's your test score?"* → "Each final set is scored once, after the model lock. We report it in the
+  final report."
 
 
 #### Slide 12: Going big when the data calls for it (0:35)
@@ -552,26 +574,33 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
 - **Two text columns** → DeBERTa-v3-large, fine-tuned (difference + cross, stacked with the floor) · DeBERTaV3,
   He et al. 2021
 - **Images** → DINOv2-B, then DINOv2-L, fine-tuned at a low backbone learning rate · LP-FT, Kumar et al. 2022
-- "Admitted only if the weights are cached, it fits this GPU and the time left; then the same paired gate"
-- Before → after the heavy stage (pre-freeze CV) [V1]: headlines **73.69 → 76.76** · practice p12 (100-class
-  images) **76.68 → 82.95**
-- "Chosen by structure, never by task name"
-- Four "honestly" tiles: the LLM never picked a big fine-tune itself · text rule confirmed on one task · needs a
-  24 GB GPU and ~400 min · stacking adds nothing at 100 classes
+- "Evidence first: a cheap probe must beat the floor by > 1 SE; then weights cached, fits this GPU and the time
+  left; then the same paired gate"
+- Floor → shipped (CV): headlines (probe +2.4 over the floor → DeBERTa) **68.17 → ____** · practice p12 (100-class
+  images → DINOv2-B) **64.99 → 82.95** · practice p03 (probe below the floor → large models skipped) **83.58 → 89.16**
+- "Chosen by structure and evidence, never by task name"
+- Four "honestly" tiles: the LLM never picked a big fine-tune itself · big text model confirmed on one task · needs
+  a 24 GB GPU and ~400 min · a failed probe may skip a helpful model; a second probe now checks
 
-**Say this** (~75 words)
-> "One part we added late: the heavy stage. Right after the floor, if the data has two text columns or images, the
-> agent fine-tunes a big pretrained model, DeBERTa for text and DINOv2 for images, both standard choices in the
-> literature. It's chosen by structure, never by name, and it still has to pass the same paired gate. On headlines
-> that took us from 73.7 to 76.8. Honestly: the LLM never chose these models itself, so we made it a fixed stage."
+**Say this** (~80 words)
+> "One part we added late: the heavy stage. Right after the floor, the agent first runs a cheap probe. Only if it
+> beats the floor by more than one standard error does it fine-tune a big pretrained model, DeBERTa for text and
+> DINOv2 for images. On headlines the probe won by six standard errors, so it went big and shipped [SCORE]. On
+> practice text the probe lost, so it skipped the big models and still reached 89.2. Chosen by structure and
+> evidence, never by name."
 
 **What this means**
 - **Why it exists:** in s76 the LLM planner had a large fine-tune on its menu but never chose it. It stopped after
   12 of 240 minutes. The probes had shown a large fine-tune was worth about +3 on headlines, so we made it a stage
-  the agent always tries when the structure fits, instead of hoping the LLM would pick it.
+  the agent tries when the structure fits, instead of hoping the LLM would pick it.
+- **Why the probe (the evidence gate, added Nov 29):** a big fine-tune costs ~80 minutes of the budget. A cheap
+  probe (the route's frozen-encoder rung, ~1 minute) must beat the floor by more than one paired standard error
+  first. Headlines s81: probe 70.56 vs floor 68.17, +2.4 at SE 0.41 → escalate; DeBERTa diff 75.90, cross 75.07,
+  their stack 76.67. Practice p03 s81: probe 0.19 *below* the floor → skipped; the ladder's small fine-tune shipped
+  89.16. Since then a failed frozen probe gets a second probe (a small fine-tune) before the stage gives up.
 - **How it chooses (no task names):**
-  - **The trigger** is the floor's route, which comes from data structure. A text-pair floor (two text columns)
-    gets DeBERTa; an image floor gets DINOv2.
+  - **The trigger** is the floor's route, which comes from data structure. Two text columns get DeBERTa (pair
+    modes); one text column gets a single-text DeBERTa fine-tune; images get DINOv2; tables get no heavy stage.
   - **Each rung must pass three checks** on *this* machine: weights downloaded, the VRAM estimate fits the GPU, and
     the time estimate fits the time left.
   - **Its time share** is at most half the run budget, so the LLM's search always keeps the other half.
@@ -594,9 +623,9 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed**, 
   - **DeBERTa cross** needs about 16 GB and **DINOv2-L** about 17–18 GB, so both need the rented RTX 4090 (24 GB).
     The professor accepts numbers from any hardware.
   - **On a smaller GPU** the menu admits only the rungs that fit, and the run is still valid.
-- **Numbers:** both before → after pairs come from LLM-free ladder runs on the 4090 (s79c, s79d). Headlines holdout
-  77.84. On p12 the stage's own stack scored 78.25, below its best member at 82.95; the gate refused it, so nothing
-  worse shipped. [V1: replace with the v1.0 runs.]
+- **Numbers:** headlines = s82 full agent (hybrid+ 420, 4090; [SCORE] written in by hand), p03 = s81 LLM-free
+  ladder (240 min), p12 = s79d LLM-free ladder (360 min; ladder alone 76.68). On p12 the stage's own stack scored
+  78.25, below its best member at 82.95; the gate refused it, so nothing worse shipped.
 
 **If they ask**
 - *"Isn't that hard coding?"* → "Hard coding would be 'if headlines, use DeBERTa'. This fires on any task with two
@@ -681,14 +710,12 @@ presented that part. Slide 13 shows this split on screen.
 
 More questions with short answers are in `mock_qa.md`.
 
-**Newer pre-freeze evidence (for Q&A only; not on the slides):** later end-to-end runs shipped headlines
-**CV 75.29 ± 0.49** (session 77b, a large fine-tune) and coupon **CV 76.42 ± 0.45** (session 78). A stack of the
-shipped model with fine-tuned DeBERTa-v3-large reached **CV 76.95** on headlines averaged over three seeds
-(session 78k). That is now built in as the heavy stage (slide 12): an end-to-end run shipped headlines **CV 76.76 ±
-0.49, holdout 77.84** (s79c), and on the hardest image practice set p12 the DINOv2-B fine-tune shipped **82.95**
-(ladder alone 76.68; s79d). A final-run simulation with the LLM (`hybrid+`, budget 420) was started on Nov 29. If
-asked "is that your best?": "Those are newer development runs; the frozen v1.0 numbers replace everything before
-submission."
+**Other runs (for Q&A only; not on the slides):** headlines with the heavy stage: LLM-free ladder run **CV 76.76 ±
+0.49, holdout 77.84** (s79c); full agent on the previous code **CV 77.25 ± 0.27** (s80c, verified); s81 reached
+**76.83 ± 0.46** before its disk filled (fixed: stacks no longer copy their members' models). Coupon earlier full
+runs: 76.13 (s44b/46), 76.42 (s78); seed averaging on s81's coupon model gave no gain (76.49–76.66 over five seeds).
+Code is frozen as `v1.0` on Dec 1. If asked "is that your best?": "These are final-run simulations on the code we
+submit; the frozen v1.0 runs are what we report."
 
 ---
 
@@ -700,11 +727,11 @@ submission."
 | 2 | Each speaker performs their slides with a stopwatch against the per-slide targets | 1, 2, 3, 4 |
 | 3 | Cross-questioning: each speaker is asked 5 questions on **another** speaker's leg (their backup leg) | all |
 | 4 | Full run-through with the deck, aim at 7:15, then 10 minutes of Q&A from `mock_qa.md` | all |
-| 5 | Swap in [V1] numbers (Part 2 table + `DATA` in `build_slides_4p.py`), rebuild, one last timed run | all |
+| 5 | Speaker 4 writes the headlines [SCORE] into slides 10–12 (or `BLANK` in `build_slides_4p.py`, rebuild); one last timed run | all |
 
 **Checklist before Dec 3**
 - [ ] Names in Part 0 and `SPEAKERS` in `build_slides_4p.py`; rebuild the deck.
-- [ ] Replace every **[V1]** number with the `v1.0` runs (Part 2 table + `DATA`), rebuild:
+- [ ] Headlines [SCORE] in (Speaker 4): by hand in the pptx, or set `BLANK` in `build_slides_4p.py` and rebuild:
       `uv run --no-project --with python-pptx python docs/deliverables/build_slides_4p.py`
 - [ ] One sentence on what coupon predicts (from its README) into Part 2.
 - [ ] Timed run-through: total ≤ 7:30, each speaker within ±10 s of 1:50.
