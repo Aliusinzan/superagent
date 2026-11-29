@@ -28,6 +28,33 @@ Key components to describe (half a paragraph each): menu of admissible families 
 planner's hypothesis record (`hypotheses.jsonl`), the cost governor (pro -> flash at 75%, planner stop at 90% of
 max(task, attempt) fraction), the sandboxed executor (Job Object memory cap, network guard), codegen gates.
 
+**Heavy stage (s79c/s79d, notes from s80).** Before the search (`hybrid+` and ladder), `ladder.heavy_rungs` adds large
+full fine-tunes chosen by data structure and by what the menu admits on this machine (weights cached, VRAM guard
+with batch fit, time check), never by task identity. Its time line is 0.5 x 0.8 of the run budget, so the search
+always keeps at least half. It ends with one stack over the best finished experiments.
+- Text pair route (floor `pair_tfidf`, >= 2 text columns): DeBERTa-v3-large difference (each side encoded
+  separately, scored on the difference, so the order of the pair is respected), then cross (joined pair at twice the
+  length), stacked with the floor; e5-large-v2 difference if neither fits.
+- Image route (floor `embed_image`): DINOv2-B (lr 2e-5), then DINOv2-L (lr 1e-5), full fine-tunes.
+- Literature basis (cite both): DeBERTa-v3 (He et al., 2021, *DeBERTaV3*) is a standard strong encoder for
+  sentence-pair classification (GLUE pair tasks such as MNLI / QQP), and the cross mode is the usual cross-encoder
+  for pair classification. The low backbone learning rate on the image rung follows LP-FT (Kumar et al., 2022,
+  *Fine-Tuning can Distort Pretrained Features*): a high learning rate with a new random head distorts pretrained
+  features. Note: these are full fine-tunes, not LoRA (LoRA was considered in s75b and not built).
+- How each choice was made, stated honestly: image = literature prior, then confirmed on four practice sets
+  (p09-p12), none of them graded. Text pair = literature-plausible candidates (e5-large, bge-large, Qwen3-0.6B,
+  DeBERTa-v3-large) compared on headlines and the winner kept, checked on headlines' held-out val (s79v, stack
+  val 81.28); there is no second pair-text set (see section 6).
+
+**Menu vs hard coding (expected Q&A; generality is graded).** The menu is the action space (the admissible
+families, encoders and feature ops), the same for every task, like the model zoo of an AutoML system. Hard coding
+would be a choice keyed to a particular task ("if headlines, use DeBERTa"); the code never routes on task, dataset
+or file names, and a hygiene test enforces it. Keep three things apart in the text: (1) the **action space** (menu);
+(2) the **policy** that chooses from it (LLM planner, fixed ladder, random); (3) the **evidence** that the policy
+matters (the ablation arms in Table 3, which compare policies on the same menu). The grey areas go in section 6:
+the ladder's fixed order is a written default recipe, the heavy stage's text model came from released-task
+evidence, and the menu bounds what the agent can try (the codegen hatch exists but stayed restricted after K2).
+
 ## 3. The feedback loop, one annotated decision trace per modality (2 pages) [TEAM picks, GEN extracts]
 
 For each trace: the state the planner saw (leaderboard + diagnostics), its hypothesis text, the experiment run, the
@@ -81,7 +108,29 @@ reconciliation against the platform usage page (Gate 5: within 5%).
 - Planner failures seen and fixed: refused-config loops, duplicate proposals, early empty-round stop (s41-s44).
 - Rubric annotation (4.5) built but enabled only if K9 passes; K2 codegen count; anything unbuilt at the freeze.
 - Windows sandbox is weaker than Linux (firewall rule pending admin install).
-- Hardware: RTX 3070 16 GB main, RTX 3060 12 GB second device.
+- Hardware: development on a CPU-only main device, RTX 3060 12 GB (gpu2), RTX 3070 16 GB (secondary); heavy
+  probes and the final runs on a rented RTX 4090 24 GB (professor: numbers from any hardware accepted, 2026-11-27).
+  DeBERTa cross (~16 GB) and DINOv2-L (~17-18 GB) are admitted only on the 4090; on smaller GPUs the menu falls back
+  to smaller rungs.
+
+Notes from the s80 review (pre-freeze; replace numbers with [V1]):
+- **The LLM adds little to the score.** On the same code the LLM-free ladder and `hybrid+` are within noise
+  (coupon 76.16 vs 76.16-76.22; headlines 73.00 vs 73.54-73.69, run-to-run spread ~0.7). Spend is ~CNY 1-2 per task
+  of RMB 20. Spending more (s70: more rejections allowed, rubric on, codegen cap 6) gave no gain. Codegen was never
+  proposed in any run. Where the LLM did help: tabular feature engineering (coupon schema step +0.65 over the
+  floor) and the hypothesis record itself (the autonomy evidence). Likely causes: a fixed menu, a cautious
+  planner, the 30-round cap (`planner.MAX_ROUNDS`; check in the v1.0 runs whether it ended the search with budget
+  left).
+- **The biggest gain did not come from the LLM.** Headlines +3 points (73.69 -> 76.76, holdout 77.84) came from the
+  heavy stage, built because the LLM never picked a large fine-tune unaided (s76: stopped after 11.9 of 240 min).
+- **Heavy text rule validated on one task.** Structural trigger, literature-standard model, but the final pick and
+  its confirmation are from headlines only; no second pair-text set was available.
+- **Heavy stage covers two routes only** (text pairs, images). Single-text and tabular tasks get no extra stage.
+- **Stacking hurts on many classes.** On p12 (100 classes) the heavy stack scored 78.25 vs its best member 82.95
+  (probe: 85.41 vs 88.37); the gate refuted it, so nothing worse shipped, but the stacker adds nothing there.
+- **Time estimates are cautious.** DINOv2-L estimated 128.6 min vs ~34 actual (refused at budget 360); DeBERTa
+  72/75 estimated vs ~43/50. Consequence: the strongest rungs need budgets >= ~390-400, which is why the final runs
+  use large budgets.
 
 ## 7. Reproducibility (0.5 page) [GEN + TEAM]
 

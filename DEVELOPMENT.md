@@ -1654,3 +1654,6 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 ## 2026-11-29 10:29 +08:00 - s80b: final-run simulation started on the 4090
 - tmux `s80` runs `~/sa/s80/s80_chain.sh` at 5fc4928: pytest full suite, then hybrid+ --budget-min 420 --watchdog on headlines, coupon, p12, each followed by verify; runs/s80/<task>. Current (old) key; SA_LLM_PROXY via VPN. gpu2 kept free (user).
 - ETA ~22:30 Nov 29 to ~09:30 Nov 30. Expected CNY 3-5 official.
+
+## 2026-11-29 - s80: review notes into the report outline (user)
+- `docs/deliverables/report_outline.md`: section 2 heavy stage (routes, literature basis DeBERTaV3 He et al. 2021 + LP-FT Kumar et al. 2022, full FT not LoRA, how each choice was made), menu vs hard coding framing (action space / policy / evidence); section 6 hardware updated (4090) + s80 limitations (LLM adds little to the score, biggest gain from heavy stage, text rule validated on one task, two routes only, stacking hurts at 100 classes, cautious time estimates).
