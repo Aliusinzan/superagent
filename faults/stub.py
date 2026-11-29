@@ -2,6 +2,9 @@
 
 Behaviour is a list of phases; each request is answered by the first phase whose condition holds:
     {"until_s": 600, "status": 503}           every request in the first 600 s after the first request gets 503
+    {"until_s": 20, "min_fails": 4, "status": 503}   ... and on past 20 s until at least 4 requests other than the
+                                               load parse check got it (one whole call with its client retries
+                                               fails in the search, however fast the stages before it ran; s81)
     {"after_requests": 2, "status": 401}       every request after the first 2 gets HTTP 401
 otherwise the next scripted reply (`script`), then `default`.
 
@@ -92,8 +95,10 @@ class StubAPI:
                 self.t_first = time.time()
             age = time.time() - self.t_first
             for ph in self.phases:
-                if "until_s" in ph and age < ph["until_s"]:
-                    return ph["status"], None
+                if "until_s" in ph:
+                    fails = sum(1 for r in self.log if r["status"] == ph["status"] and r.get("kind") != "parse_check")
+                    if age < ph["until_s"] or fails < ph.get("min_fails", 0):
+                        return ph["status"], None
                 if "after_requests" in ph and n >= ph["after_requests"]:
                     return ph["status"], None
             if k in FIXED:

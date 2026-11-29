@@ -250,7 +250,7 @@ def case7(out: Path, mode: str) -> dict:
     c = Case(7, "API server errors (outage)", out, mode)
     task = tabular_task(c.dir / "task", c.m["n_train"], c.m["n_test"])
     stub = StubAPI(script=[proposal(config=GBDT, gain=0.3), proposal(config=LINEAR, gain=0.1)],
-                   phases=[{"until_s": c.m["outage_s"], "status": 503}])
+                   phases=[{"until_s": c.m["outage_s"], "min_fails": 4, "status": 503}])
     try:
         code = c.run_cli(task, "hybrid+", stub, llm={"outage_retry_min": c.m["outage_retry_min"]})
     finally:
