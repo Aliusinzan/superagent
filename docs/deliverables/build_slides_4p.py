@@ -1,6 +1,6 @@
-"""Build the 4-speaker final-presentation deck (green-and-black tiles) from presentation_4speakers.md.
+"""Build the 4-speaker final-presentation deck (pastel blue-and-purple tiles) from presentation_4speakers.md.
 
-Run:  uv run --no-project --with python-pptx python docs/deliverables/build_slides_4p.py
+Run:  uv run --no-project --with python-pptx --with "lxml<6.2" python docs/deliverables/build_slides_4p.py
 Writes docs/deliverables/SuperAgent_presentation_4speakers.pptx.
 Numbers: s81 (code 3e09804, hybrid+ 420 on the 4090) where new; headlines shipped score left blank (s82 running).
 """
@@ -25,16 +25,17 @@ OUT = Path(__file__).with_name("SuperAgent_presentation_4speakers.pptx")
 SPEAKERS = {"1": "Speaker 1", "2": "Speaker 2", "3": "Speaker 3", "4": "Speaker 4"}
 
 # ---------------------------------------------------------------- palette
-BG = "0A0E0B"      # near-black canvas
-TILE = "13231A"    # default tile
-TILE2 = "1A3123"   # raised tile
-LINE = "2A4A35"    # hairlines / grid
-DEEP = "0F5132"    # deep green
-GREEN = "1F9D55"   # mid green
-NEON = "39E075"    # accent green
-TEXT = "EEF5F0"
-MUTED = "93AC9C"
-INK = "06120A"     # text on neon
+BG = "F7F6FD"      # pale lavender canvas (pastel blue-and-purple theme, user 2026-11-30)
+TILE = "E8EEFB"    # pastel blue tile
+TILE2 = "EFE8FA"   # pastel lilac tile (raised)
+LINE = "C8CCEB"    # hairlines / grid
+DEEP = "AFC4EE"    # soft blue (chart bars, fills with dark text)
+GREEN = "5E86D6"   # periwinkle blue (fills with white text)
+NEON = "7E62CF"    # accent purple (accent text, highlighted fills)
+TEXT = "232644"    # dark navy text
+MUTED = "5F6385"
+INK = "FFFFFF"     # text on accent fills
+LOCK = "D9D6E6"    # locked / unavailable tile
 HEAD, BODY, MONO = "Calibri", "Calibri", "Consolas"
 
 # ---------------------------------------------------------------- numbers (BLANK = headlines s82, filled in by Speaker 4)
@@ -55,6 +56,10 @@ DATA = dict(
         ("Practice p05", "image · accuracy", 95.59, 96.23),
         ("Practice p07", "tabular · macro-F1", 76.37, 81.05),
     ],
+    decision=dict(gain=2.39, gain_se=5.8,                                # s83 headlines, planner_heavy/decision.json
+                  proposal="DeBERTa-v3-large difference + e5-large difference (132.1 of 286.6 min)",
+                  objection="both are difference models, so redundant; the cross-encoder still fits (146.6 min)",
+                  verdict="Revised to DeBERTa difference + cross: the pair our 3-seed check found best"),
     # heavy stage, evidence-gated: (task, what the gate did, floor, shipped); s81/s82 headlines, s81 p03, s79d p12
     heavy=[
         ("Headlines", "probe +2.4 over floor → DeBERTa-v3-large", 68.17, BLANK),
@@ -373,14 +378,14 @@ def s3(prs):
     for r in range(5):
         y = 2.95 + r * 0.55
         tx(s, lx, y, 0.5, 0.42, f"R{r + 1}", size=12, color=MUTED, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-        tile(s, bx, y, hw, 0.42, fill="2B2F2C", name="Holdout locked")
+        tile(s, bx, y, hw, 0.42, fill=LOCK, name="Holdout locked")
         for f in range(5):
             val = f == r
             tile(s, bx + hw + gg + f * (fw + gg), y, fw, 0.42, fill=NEON if val else DEEP,
                  paras="validate" if val else None, size=10, bold=True, color=INK,
                  align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, margin=0)
     ly = 5.8
-    for i, (lab, col) in enumerate([("train", DEEP), ("validate", NEON), ("holdout: opened once", "2B2F2C")]):
+    for i, (lab, col) in enumerate([("train", DEEP), ("validate", NEON), ("holdout: opened once", LOCK)]):
         x = bx + i * 1.45
         tile(s, x, ly + 0.07, 0.22, 0.22, fill=col)
         tx(s, x + 0.3, ly, 1.3 if i < 2 else 2.0, 0.36, lab, size=12, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
@@ -689,41 +694,44 @@ def s11(prs):
 
 def s12(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "Going big when the data calls for it", 12)
-    routes = [("TWO TEXT COLUMNS", "DeBERTa-v3-large, fine-tuned",
-               "difference + cross, stacked with the floor · DeBERTaV3, He et al. 2021"),
-              ("IMAGES", "DINOv2-B, then DINOv2-L, fine-tuned",
-               "low backbone learning rate · LP-FT, Kumar et al. 2022")]
-    for i, (k, hd, body) in enumerate(routes):
-        tile(s, 0.5, 1.85 + i * 1.32, 6.0, 1.18, fill=TILE, paras=[
-            [(k, {"size": 11, "bold": True, "color": NEON})],
-            [(hd, {"size": 18, "bold": True})],
-            [(body, {"size": 12, "color": MUTED})]], spacing=2, margin=0.18, name=f"Heavy route {i + 1}")
-    tile(s, 0.5, 4.5, 6.0, 0.8, fill=TILE2, line=GREEN, paras=[
-        [("Evidence first: ", {"bold": True}),
-         ("a cheap probe must beat the floor by > 1 SE; then weights cached, fits this GPU and the time left; "
-          "then the same paired gate.", {"color": MUTED})]], size=12, anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
+    header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "Going big: the agent decides, then argues with itself", 12)
+    steps = [("1 · MEASURE", "Cheap probe vs the floor", "same folds; must win by > 1 standard error"),
+             ("2 · PROPOSE", "LLM call 1", "sees only numbers: scores, gain in SE, minutes left, every big model "
+                                            "the menu admits here with time + memory estimates"),
+             ("3 · CHALLENGE", "LLM call 2: devil's advocate", "strongest case against; may overturn ONLY by "
+                                                               "citing a number from the facts"),
+             ("4 · JUDGE", "Paired gate", "every big model must still beat the incumbent")]
+    for i, (k, hd, body) in enumerate(steps):
+        y = 1.8 + i * 0.93
+        hot = i == 2
+        tile(s, 0.5, y, 6.0, 0.83, fill=NEON if hot else TILE, paras=[
+            [(k + "   ", {"size": 11, "bold": True, "color": INK if hot else NEON}),
+             (hd, {"size": 15, "bold": True, "color": INK if hot else TEXT})],
+            [(body, {"size": 11, "color": INK if hot else MUTED})]], spacing=1, margin=0.14, name=f"Decide {k}")
     rx, rw = 6.83, 6.0
-    tx(s, rx, 1.85, rw, 0.35, "Floor  →  shipped (CV %)", size=13, bold=True, color=MUTED)
-    for i, (t, sub, a, b) in enumerate(DATA["heavy"]):
-        y = 2.25 + i * 0.8
-        tile(s, rx, y, rw, 0.72, fill=TILE2, name=f"Heavy {t}")
-        tx(s, rx + 0.18, y + 0.04, 3.7, 0.64, [[(t, {"bold": True, "size": 15})], [(sub, {"size": 11, "color": MUTED})]],
-           size=14, anchor=MSO_ANCHOR.MIDDLE)
-        tx(s, rx + 3.7, y + 0.04, rw - 3.88, 0.64, [[(f"{a:.2f} → ", {"color": MUTED}),
-                                                     (num(b), {"bold": True, "color": NEON})]],
-           size=19, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
-    tile(s, rx, 4.68, rw, 0.62, fill=NEON, paras=[[("Chosen by structure and evidence, never by task name.",
-                                                   {"bold": True, "size": 14, "color": INK})]],
-         anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
+    d = DATA["decision"]
+    tile(s, rx, 1.8, rw, 3.62, fill=TILE2, line=NEON, name="Replay card")
+    tx(s, rx + 0.22, 1.9, rw - 0.4, 0.3, "THE REAL DECISION IN THE HEADLINES RUN (s83)", size=11, bold=True, color=NEON)
+    rows = [("Probe", f"+{d['gain']:.2f} points = {d['gain_se']:.1f} SE over the floor"),
+            ("LLM proposes", d["proposal"]),
+            ("Devil's advocate", d["objection"]),
+            ("Verdict", d["verdict"])]
+    for (k, v), y in zip(rows, (2.22, 2.72, 3.37, 4.02)):
+        tx(s, rx + 0.22, y, 1.75, 0.6, k, size=12, bold=True, color=NEON if k == "Verdict" else TEXT)
+        tx(s, rx + 1.95, y, rw - 2.15, 0.6, v, size=12, color=TEXT if k == "Verdict" else MUTED,
+           bold=k == "Verdict")
+    tile(s, rx, 4.55, rw, 0.0 + 0.75, fill=NEON, paras=[[("Headlines  ", {"bold": True, "size": 14, "color": INK}),
+                                                    ("floor 68.17  →  shipped ", {"size": 14, "color": INK}),
+                                                    (num(DATA["bench"][1][3]), {"bold": True, "size": 18, "color": INK})]],
+         anchor=MSO_ANCHOR.MIDDLE, margin=0.2, name="Headlines result")
     tx(s, 0.5, 5.48, 12.33, 0.3, "WHAT WE SAY HONESTLY", size=11, bold=True, color=NEON)
-    honest = ["The LLM never picked a big fine-tune itself; this stage does",
-              "Big text model confirmed on one task (headlines) only",
-              "Needs a 24 GB GPU and a budget of ~400 min",
-              "A failed probe may skip a helpful model; a second probe now checks"]
+    honest = ["The fixed rule runs only when the LLM is unavailable",
+              "The critic is only as good as its facts: 2 early replays were misled, both fixed",
+              "The big-model shortlist was informed by a released task",
+              "Built Nov 30; the full run on this design is s83"]
     ww = (12.33 - 3 * 0.15) / 4
-    for i, t in enumerate(honest):
-        tile(s, 0.5 + i * (ww + 0.15), 5.8, ww, 0.9, fill=TILE, paras=t, size=12, color=TEXT,
+    for i, t_ in enumerate(honest):
+        tile(s, 0.5 + i * (ww + 0.15), 5.8, ww, 0.9, fill=TILE, paras=t_, size=12, color=TEXT,
              anchor=MSO_ANCHOR.MIDDLE, margin=0.12)
     strip(s, "4")
     notes(s, "12")
@@ -780,7 +788,7 @@ def s_backup(prs):
           "enforces it.", {"color": MUTED})]], size=14, anchor=MSO_ANCHOR.MIDDLE, margin=0.2)
     tx(s, 0.5, 5.3, 12.33, 0.3, "THE GREY AREAS, SAID OPENLY", size=11, bold=True, color=NEON)
     grey = ["The ladder's order is a default recipe we wrote",
-            "The heavy text model was picked on a released task",
+            "The large-model shortlist was informed by a released task",
             "The agent can't invent a method off the menu"]
     gw = (12.33 - 2 * 0.15) / 3
     for i, t in enumerate(grey):

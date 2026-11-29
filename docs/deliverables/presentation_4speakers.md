@@ -568,36 +568,47 @@ Result card: `match_lookup` **+0.61**, lower bound +0.49 > 0 → **confirmed** �
   final report."
 
 
-#### Slide 12: Going big when the data calls for it (0:35)
+#### Slide 12: Going big: the agent decides, then argues with itself (0:35)
 
 **On the slide**
-- **Two text columns** → DeBERTa-v3-large, fine-tuned (difference + cross, stacked with the floor) · DeBERTaV3,
-  He et al. 2021
-- **Images** → DINOv2-B, then DINOv2-L, fine-tuned at a low backbone learning rate · LP-FT, Kumar et al. 2022
-- "Evidence first: a cheap probe must beat the floor by > 1 SE; then weights cached, fits this GPU and the time
-  left; then the same paired gate"
-- Floor → shipped (CV): headlines (probe +2.4 over the floor → DeBERTa) **68.17 → ____** · practice p12 (100-class
-  images → DINOv2-B) **64.99 → 82.95** · practice p03 (probe below the floor → large models skipped) **83.58 → 89.16**
-- "Chosen by structure and evidence, never by task name"
-- Four "honestly" tiles: the LLM never picked a big fine-tune itself · big text model confirmed on one task · needs
-  a 24 GB GPU and ~400 min · a failed probe may skip a helpful model; a second probe now checks
+- Left, four steps: **Measure** (cheap probe vs the floor, same folds, must win by > 1 standard error) →
+  **Propose** (LLM call 1 sees only numbers: scores, gain in SE, minutes left, every big model the menu admits here
+  with time and memory estimates) → **Challenge** (LLM call 2, devil's advocate: strongest case against; may overturn
+  ONLY by citing a number from the facts) → **Judge** (paired gate)
+- Right, "The real decision in the headlines run (s83)": probe +2.39 points = 5.8 SE · LLM proposes DeBERTa-v3-large
+  difference + e5-large difference (132.1 of 286.6 min) · devil's advocate: "both are difference models, so
+  redundant; the cross-encoder still fits (146.6 min)" · **Revised to DeBERTa difference + cross**, the pair our
+  three-seed check found best
+- Result bar: headlines floor 68.17 → shipped **____** (s83)
+- Four "honestly" tiles: the fixed rule runs only when the LLM is unavailable · the critic is only as good as its
+  facts (2 early replays misled, both fixed) · the big-model shortlist was informed by a released task · built
+  Nov 30, the full run is s83
 
-**Say this** (~80 words)
-> "One part we added late: the heavy stage. Right after the floor, the agent first runs a cheap probe. Only if it
-> beats the floor by more than one standard error does it fine-tune a big pretrained model, DeBERTa for text and
-> DINOv2 for images. On headlines the probe won by six standard errors, so it went big and shipped [SCORE]. On
-> practice text the probe lost, so it skipped the big models and still reached 89.2. Chosen by structure and
-> evidence, never by name."
+**Say this** (~85 words)
+> "Going big is now the agent's own decision. First it measures: a cheap model must beat the floor by more than one
+> standard error. Then the LLM proposes, from numbers only, which big models are worth the time, or none. A second
+> call plays devil's advocate and may overturn the decision, but only by citing a number. On headlines the probe won
+> by 5.8 standard errors. The LLM picked two similar models; the critic pointed out the redundancy and swapped one
+> for a cross-encoder, the combination our own tests found best. It shipped [SCORE]."
 
 **What this means**
-- **Why it exists:** in s76 the LLM planner had a large fine-tune on its menu but never chose it. It stopped after
-  12 of 240 minutes. The probes had shown a large fine-tune was worth about +3 on headlines, so we made it a stage
-  the agent tries when the structure fits, instead of hoping the LLM would pick it.
-- **Why the probe (the evidence gate, added Nov 29):** a big fine-tune costs ~80 minutes of the budget. A cheap
-  probe (the route's frozen-encoder rung, ~1 minute) must beat the floor by more than one paired standard error
-  first. Headlines s81: probe 70.56 vs floor 68.17, +2.4 at SE 0.41 → escalate; DeBERTa diff 75.90, cross 75.07,
-  their stack 76.67. Practice p03 s81: probe 0.19 *below* the floor → skipped; the ladder's small fine-tune shipped
-  89.16. Since then a failed frozen probe gets a second probe (a small fine-tune) before the stage gives up.
+- **Why we changed it (Nov 30):** until then a fixed stage ran DeBERTa whenever the data had two text columns. That
+  worked, but it was our rule, not the agent's choice, and the rubric grades autonomy. The logs show the LLM does
+  choose large fine-tunes when it has time: in s77b it tried six fine-tune setups by itself and shipped a bge-large
+  fine-tune. So the decision is now the LLM's, from measured evidence.
+- **Why a devil's advocate, and why it must cite a number:** research on self-correction finds that a model
+  criticising itself without new evidence often talks itself out of a right answer (Huang et al., ICLR 2024), while
+  critique grounded in reliable external facts helps (Kamoi et al., TACL 2024). Debate between model instances
+  (Du et al., ICML 2024; Liang et al., EMNLP 2024) and devil's advocacy in human decision making (Schweiger et al.,
+  1986) are the inspiration. Our rule ties the critic to the measured facts.
+- **What the replays taught us, honestly:** in the first replay our facts showed the gate's threshold ("1.0") and
+  both calls read it as the measured strength; the critic cancelled the big models. In the second, the critic cut
+  one model because our time estimates are cautious (DeBERTa estimated 72 min, actually 40). Both were fixed in the
+  facts the LLM sees. The record of each decision (`planner_heavy/decision.json`) is exactly the autonomy evidence
+  examiners look for.
+- **Without the LLM** (API down, ladder strategy) the old fixed rule runs, so a run never depends on the API.
+- **Earlier results under the fixed rule:** practice p12 (100-class images) DINOv2-B fine-tune 64.99 → 82.95; p03
+  probe failed, big models skipped, small fine-tune 89.16.
 - **How it chooses (no task names):**
   - **The trigger** is the floor's route, which comes from data structure. Two text columns get DeBERTa (pair
     modes); one text column gets a single-text DeBERTa fine-tune; images get DINOv2; tables get no heavy stage.

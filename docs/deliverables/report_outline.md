@@ -46,6 +46,48 @@ always keeps at least half. It ends with one stack over the best finished experi
   DeBERTa-v3-large) compared on headlines and the winner kept, checked on headlines' held-out val (s79v, stack
   val 81.28); there is no second pair-text set (see section 6).
 
+**The LLM decides the heavy stage (s82b; replaces the fixed rule in `hybrid+`).** A fixed "two text columns ->
+DeBERTa" rule read as hard coding, and the logs showed the LLM does choose large fine-tunes when it has the time
+(s77b: 6 fine-tune configs of its own, shipped a bge-large fine-tune, CV 75.29). So the stage is now a decision of the
+agent, in three steps (`superagent/heavy_decision.py`, `ladder.llm_heavy_decision`):
+1. **Measure (evidence gate).** A cheap probe of the route's kind (frozen encoder, then a small fine-tune) must beat
+   the floor on the run's own folds by > 1 paired standard error. Headlines s81: +2.39 points at se 0.41 (5.8 se).
+2. **Propose (LLM call 1).** The LLM sees only numbers and structure: floor and probe CV, the gain in standard
+   errors, the minutes left for the stage, and every large fine-tune the menu admits on this machine with its time
+   and VRAM estimate (pair text: DeBERTa-v3-large / e5-large-v2 / bge-large difference, DeBERTa cross; single text:
+   the three fine-tunes; images: DINOv2-B / L; tables: none). It answers escalate or not, which options (<= 2), why.
+3. **Challenge (LLM call 2, devil's advocate).** A second call sees the same facts and the decision, must make the
+   strongest case against it, and may overturn it **only by citing a specific number from the facts**. The final
+   decision, both replies and the reason go to `planner_heavy/decision.json`; the chosen rungs carry the reason
+   into `hypotheses.jsonl`. The paired gate still judges every result. Without an LLM (ladder strategy, outage,
+   refusal) the old fixed rule runs, so the run never depends on the API.
+- **Replays on the real s81 headlines evidence (live, deepseek; table for section 3).** (a) Our facts first showed
+  the gate's threshold as `n_se: 1.0`; both calls read it as the measured strength and the critic overturned the
+  escalation, citing it. Fixed: the facts state the gain in standard errors (5.8) and the threshold separately.
+  (b) Budget 420 (168 min left): proposer DeBERTa diff + cross; the critic cut it to diff only, citing the cautious
+  time estimates (146.6 of 168 min; actual s81 times 40.4 / 39.1 vs estimated 71.6 / 75.0). Fixed by stating the
+  measured estimate ratio (52-70 %) in the facts, not by changing the estimator (a global recalibration broke the
+  gpu2 calibration test). (c) Budget 720 (288 min left): proposer diff + cross; the critic objected (small absolute
+  gain, half the stage's time) and upheld. Lesson for the report: the critic is only as good as the facts it is
+  given, and the record shows each decision's reasoning, which is the autonomy evidence.
+- **Literature basis for the two-call design** (cite; check exact venues before submission):
+  - Devil's advocacy as a decision procedure: Schweiger, Sandberg & Ragan (1986), *Group approaches for improving
+    strategic decision making: a comparative analysis of dialectical inquiry, devil's advocacy, and consensus*,
+    Academy of Management Journal 29(1). Structured critique of a proposal improves decision quality over consensus.
+  - Debate between model instances: Irving, Christiano & Amodei (2018), *AI safety via debate*, arXiv:1805.00899;
+    Du et al. (2024), *Improving Factuality and Reasoning in Language Models through Multiagent Debate*, ICML;
+    Liang et al. (2024), *Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate*,
+    EMNLP (a "devil" debater counters the "degeneration of thought" of a single model reflecting on itself).
+  - Self-critique and refinement: Madaan et al. (2023), *Self-Refine*, NeurIPS; Shinn et al. (2023), *Reflexion*,
+    NeurIPS.
+  - Why the critic must cite evidence: Huang et al. (2024), *Large Language Models Cannot Self-Correct Reasoning
+    Yet*, ICLR (intrinsic self-correction without external feedback often turns right answers wrong); Kamoi et al.
+    (2024), *When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs*, TACL
+    (self-correction works with reliable external feedback); Sharma et al. (2024), *Towards Understanding
+    Sycophancy in Language Models*, ICLR (models change answers under pushback). Our rule (overturn only with a
+    number from the measured facts) grounds the critique in external evidence, which is the condition under which
+    this literature finds self-correction helps. One critique round only (debate gains come at a cost per round).
+
 **Menu vs hard coding (expected Q&A; generality is graded).** The menu is the action space (the admissible
 families, encoders and feature ops), the same for every task, like the model zoo of an AutoML system. Hard coding
 would be a choice keyed to a particular task ("if headlines, use DeBERTa"); the code never routes on task, dataset
@@ -121,11 +163,17 @@ Notes from the s80 review (pre-freeze; replace numbers with [V1]):
   floor) and the hypothesis record itself (the autonomy evidence). Likely causes: a fixed menu, a cautious
   planner, the 30-round cap (`planner.MAX_ROUNDS`; check in the v1.0 runs whether it ended the search with budget
   left).
-- **The biggest gain did not come from the LLM.** Headlines +3 points (73.69 -> 76.76, holdout 77.84) came from the
-  heavy stage, built because the LLM never picked a large fine-tune unaided (s76: stopped after 11.9 of 240 min).
-- **Heavy text rule validated on one task.** Structural trigger, literature-standard model, but the final pick and
-  its confirmation are from headlines only; no second pair-text set was available.
-- **Heavy stage covers two routes only** (text pairs, images). Single-text and tabular tasks get no extra stage.
+- **The biggest gain came from large fine-tunes, decided late.** Headlines +3 points came from DeBERTa fine-tunes.
+  Until s82b a fixed stage ran them (the LLM had stopped early in s76; after the stop guard it picked a bge-large
+  fine-tune itself in s77b). Since s82b the LLM decides the escalation from measured evidence, with a
+  devil's-advocate check; the fixed rule remains only as the no-LLM fallback. Evidence for the new decision step:
+  the s83 runs plus three live replays (section 2); a single task with a strong probe signal, so its behaviour on a
+  marginal probe is untested on real data.
+- **The critic depends on the facts.** Two of three replays were overturned by facts that misled (a threshold read as
+  a measurement; cautious time estimates read as tight). Both fixed in the facts, but other misreadings are possible.
+- **Heavy text candidates were shortlisted on headlines.** The menu's large text encoders are literature-standard,
+  but which ones to offer was informed by released-task probes; no second pair-text set was available.
+- **Heavy stage covers text and image routes** (pairs, single text, images). Tabular tasks get no extra stage.
 - **Stacking hurts on many classes.** On p12 (100 classes) the heavy stack scored 78.25 vs its best member 82.95
   (probe: 85.41 vs 88.37); the gate refuted it, so nothing worse shipped, but the stacker adds nothing there.
 - **Time estimates are cautious.** DINOv2-L estimated 128.6 min vs ~34 actual (refused at budget 360); DeBERTa
