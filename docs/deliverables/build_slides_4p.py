@@ -1,4 +1,4 @@
-"""Build the 4-speaker final-presentation deck (pastel blue-and-purple tiles) from presentation_4speakers.md.
+"""Build the 4-speaker final-presentation deck (black tiles with neon purple and blue) from presentation_4speakers.md.
 
 Run:  uv run --no-project --with python-pptx --with "lxml<6.2" python docs/deliverables/build_slides_4p.py
 Writes docs/deliverables/SuperAgent_presentation_4speakers.pptx.
@@ -25,17 +25,17 @@ OUT = Path(__file__).with_name("SuperAgent_presentation_4speakers.pptx")
 SPEAKERS = {"1": "Speaker 1", "2": "Speaker 2", "3": "Speaker 3", "4": "Speaker 4"}
 
 # ---------------------------------------------------------------- palette
-BG = "F7F6FD"      # pale lavender canvas (pastel blue-and-purple theme, user 2026-11-30)
-TILE = "E8EEFB"    # pastel blue tile
-TILE2 = "EFE8FA"   # pastel lilac tile (raised)
-LINE = "C8CCEB"    # hairlines / grid
-DEEP = "AFC4EE"    # soft blue (chart bars, fills with dark text)
-GREEN = "5E86D6"   # periwinkle blue (fills with white text)
-NEON = "7E62CF"    # accent purple (accent text, highlighted fills)
-TEXT = "232644"    # dark navy text
-MUTED = "5F6385"
-INK = "FFFFFF"     # text on accent fills
-LOCK = "D9D6E6"    # locked / unavailable tile
+BG = "07070C"      # near-black canvas (minimalist black + neon purple / blue, user 2026-11-30)
+TILE = "11111B"    # default tile
+TILE2 = "18162B"   # raised tile, faint violet
+LINE = "2C2A4A"    # hairlines / grid
+DEEP = "1E2A66"    # deep blue (chart bars, fills with light text)
+GREEN = "2F9BFF"   # neon blue (fills with dark text)
+NEON = "B26BFF"    # neon purple (accent text, highlighted fills)
+TEXT = "EDEBFA"    # near-white text
+MUTED = "9A97B8"
+INK = "07070C"     # text on neon fills
+LOCK = "2A2838"    # locked / unavailable tile
 HEAD, BODY, MONO = "Calibri", "Calibri", "Consolas"
 
 # ---------------------------------------------------------------- numbers (BLANK = headlines s82, filled in by Speaker 4)
