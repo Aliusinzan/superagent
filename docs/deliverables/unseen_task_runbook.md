@@ -18,7 +18,7 @@ off-peak rows, no cache discount). Run on the **main device alone**; gpu2 stands
 ## Budget rule (decide before the day, not on it)
 
 `--budget-min` is the only per-run choice, and it follows a fixed rule written here before the task is seen:
-**`--budget-min 600`** (10 h). Basis: 24 h window minus download/placement (~0.5 h), up to three watchdog restarts that
+**`--budget-min 900`** (15 h; set by the user 2026-11-30, was 600; the released tasks' final runs use 720). Basis: 24 h window minus download/placement (~0.5 h), up to three watchdog restarts that
 continue the same clock (`t_start`), select + package + `verify` (~0.5 h), and a large margin for a slow
 submission portal. Practice ladders at `--budget-min 90` took 3-20 min on gpu2 (s46), live `hybrid+` runs stopped
 on their own in 11-20 min of 60 (s42/s44b), so the budget is a ceiling, not an expected duration. Cost caps
@@ -43,7 +43,7 @@ at the freeze; then it is not changed.**
 
 ```
 cd C:\superagent
-.venv\Scripts\superagent run C:\sa_data\tasks\<unseen> --out C:\superagent\runs\unseen --budget-min 600 --watchdog
+.venv\Scripts\superagent run C:\sa_data\tasks\<unseen> --out C:\superagent\runs\unseen --budget-min 900 --watchdog
 ```
 
 `--watchdog` schedules `superagent watchdog <run>` every 10 minutes: a heartbeat older than 5 minutes means the run
