@@ -340,3 +340,34 @@ def test_atomic_write_retries_a_briefly_locked_target(tmp_path, monkeypatch):
     monkeypatch.setattr(S.os, "replace", lambda a, b: (_ for _ in ()).throw(PermissionError(5, "denied")))
     with pytest.raises(PermissionError):
         S.atomic_write_json(tmp_path / "other.json", {})
+
+
+def test_restart_restores_the_runs_settings_but_never_the_key(tmp_path, monkeypatch):
+    """s83: a cron restart starts in a fresh environment and lost SA_LLM_BASE_URL (the run went on without the LLM)."""
+    monkeypatch.setenv("SA_LLM_BASE_URL", "https://example.invalid/api")
+    monkeypatch.setenv("SA_LLM_PROXY", "socks5://127.0.0.1:1080")
+    monkeypatch.setenv("SA_LLM_API_KEY", "secret-should-not-be-stored")
+    monkeypatch.delenv(W.RESTART_ENV, raising=False)
+    run = tmp_path / "r"
+    run.mkdir()
+    W.write_watch(run, ["python", "-m", "superagent", "run"], str(tmp_path), schedule=False)
+    w = json.loads((run / "watch.json").read_text(encoding="utf-8"))
+    assert w["env"]["SA_LLM_BASE_URL"] == "https://example.invalid/api" and "SA_LLM_API_KEY" not in w["env"]
+    assert "secret-should-not-be-stored" not in (run / "watch.json").read_text(encoding="utf-8")
+    (run / "heartbeat.json").write_text(json.dumps({"pid": _dead_pid(), "ts": time.time(), "status": "running"}),
+                                        encoding="utf-8")
+    monkeypatch.delenv("SA_LLM_BASE_URL")          # the scheduler's fresh environment
+    monkeypatch.delenv("SA_LLM_PROXY")
+    seen = {}
+
+    def fake_spawn(cmd, cwd, log):
+        seen.update({k: os.environ.get(k) for k in ("SA_LLM_BASE_URL", "SA_LLM_PROXY")})
+        return _dead_pid()
+
+    assert W.check(run, spawn=fake_spawn)["action"] == "restarted"
+    assert seen == {"SA_LLM_BASE_URL": "https://example.invalid/api", "SA_LLM_PROXY": "socks5://127.0.0.1:1080"}
+    # a watchdog restart rewriting watch.json keeps the recorded settings
+    monkeypatch.setenv(W.RESTART_ENV, "1")
+    monkeypatch.delenv("SA_LLM_BASE_URL")
+    W.write_watch(run, ["python"], str(tmp_path), schedule=False)
+    assert json.loads((run / "watch.json").read_text(encoding="utf-8"))["env"]["SA_LLM_BASE_URL"].startswith("https")

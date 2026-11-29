@@ -15,8 +15,10 @@ A manual start of the same command resets the restart count; a restart issued by
 
 Scheduling (`--watchdog` on `superagent run`, or `superagent watchdog <run> --install`): Windows Task Scheduler
 entry every 10 minutes running `<run>/watchdog.cmd`; elsewhere a crontab line. The run removes the entry when it
-finishes. Environment variables the run needs (e.g. the API key) must be set for the user account, not only in
-the shell that started the run, because the scheduler starts a fresh environment.
+finishes. The scheduler starts a fresh environment, so the run records its non-secret settings (KEEP_ENV: LLM
+endpoint, proxy, profile, ledger and model-cache paths) in watch.json and a restart restores them (s83: a cron
+restart lost SA_LLM_BASE_URL and continued without the LLM). The API key is never written there: it comes from the
+key file, or must be set for the user account.
 
 `run_lock()` refuses to start a second process on a run folder whose heartbeat is alive.
 """
@@ -38,6 +40,9 @@ STALE_S = 300.0          # a heartbeat older than 5 minutes means the runner is 
 EVERY_MIN = 10
 MAX_RESTARTS = 3
 RESTART_ENV = "SA_WATCHDOG_RESTART"
+# non-secret settings a restart needs (never the API key: that stays in the key file / the user's environment)
+KEEP_ENV = ("SA_LLM_BASE_URL", "SA_LLM_PROXY", "SA_LLM_PROFILE", "SA_LEDGER_ROOT", "SA_TASK_ID", "SA_DATA_TASKS",
+            "HF_ENDPOINT", "HF_HOME", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "CUDA_VISIBLE_DEVICES")
 
 
 class AlreadyRunning(RuntimeError):
@@ -130,7 +135,9 @@ def write_watch(run_dir: Path, cmd: list[str], cwd: str, *, schedule: bool, ever
          "restarts": prev.get("restarts", []) if restarted else [],
          "schedule": (prev.get("schedule") if restarted else None) or (schedule_name(run_dir) if schedule else None),
          "every_min": int(every_min), "updated": time.strftime("%Y-%m-%dT%H:%M:%S"),
-         "created": prev.get("created") or time.time(), "gave_up": False}
+         "created": prev.get("created") or time.time(), "gave_up": False,
+         "env": {**(prev.get("env") or {} if restarted else {}),
+                 **{k: os.environ[k] for k in KEEP_ENV if os.environ.get(k)}}}
     atomic_write_json(run_dir / "watch.json", w)
     return w
 
@@ -205,6 +212,9 @@ def check(run_dir: Path, *, stale_s: float = STALE_S, now: float | None = None, 
         if w.get("schedule"):
             uninstall(run_dir, w["schedule"])
         return {"action": "gave_up", "reason": why, "restarts": used}
+    for k, v in (w.get("env") or {}).items():   # the scheduler's fresh environment lacks the run's settings
+        if k in KEEP_ENV and not os.environ.get(k):
+            os.environ[k] = str(v)
     pid = spawn(w["cmd"], w["cwd"], run_dir / "run.log")
     w.setdefault("restarts", []).append({"ts": now, "pid": pid, "reason": why,
                                          "iso": time.strftime("%Y-%m-%dT%H:%M:%S")})
