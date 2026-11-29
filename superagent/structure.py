@@ -109,6 +109,48 @@ def _tabular_twins(tr: pd.DataFrame, cols: list[str]) -> list[dict]:
     return [p for (a, b), p in cand.items() if degree[a] == 1 and degree[b] == 1]
 
 
+FLIP_ROWS = 6000         # rows the flip test fits on (sampled, seed 0)
+FLIP_Z = 3.0             # swapped-input accuracy vs flipped labels must differ from 0.5 by this many binomial SEs
+
+
+def flip_test(a: pd.Series, b: pd.Series, y: np.ndarray, seed: int = 0) -> dict:
+    """Swap test for a text pair with no swapped duplicates (s81, review: balance alone is not evidence). Fit an
+    order-aware model, [TF-IDF(a), TF-IDF(b)] -> logistic, on 75% of the rows, then score the held-out rows with the
+    sides swapped. Antisymmetric data flip the prediction (accuracy against 1-y wins); symmetric data keep it
+    (accuracy against y wins). The predictions are binary, so the two accuracies sum to 1: the verdict is a
+    binomial z-test of the flipped-label accuracy against 0.5 (|z| > FLIP_Z), and the unswapped held-out accuracy
+    must itself beat 0.5 by FLIP_Z (no learned signal = nothing to judge by = inconclusive)."""
+    from scipy.sparse import hstack
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    rng = np.random.default_rng(seed)
+    idx = rng.permutation(len(y))[:FLIP_ROWS]
+    a, b, y = a.to_numpy()[idx], b.to_numpy()[idx], np.asarray(y)[idx].astype(int)
+    k = int(0.75 * len(y))
+    if k < 50 or len(np.unique(y[:k])) < 2:
+        return {"verdict": "inconclusive", "reason": "too few rows"}
+    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=50_000, sublinear_tf=True)
+    vec.fit(np.concatenate([a[:k], b[:k]]))
+    X = lambda u, v: hstack([vec.transform(u), vec.transform(v)]).tocsr()  # noqa: E731
+    clf = LogisticRegression(C=1.0, max_iter=2000).fit(X(a[:k], b[:k]), y[:k])
+    same_order = float((clf.predict(X(a[k:], b[k:])) == y[k:]).mean())
+    p = clf.predict(X(b[k:], a[k:]))
+    acc_flip, acc_keep = float((p == 1 - y[k:]).mean()), float((p == y[k:]).mean())
+    se = 0.5 / np.sqrt(len(y) - k)
+    z, z_signal = (acc_flip - 0.5) / se, (same_order - 0.5) / se
+    if z_signal <= FLIP_Z:
+        verdict = "inconclusive"
+    elif z > FLIP_Z:
+        verdict = "antisymmetric"
+    elif z < -FLIP_Z:
+        verdict = "symmetric"
+    else:
+        verdict = "inconclusive"
+    return {"verdict": verdict, "swapped_acc_vs_flipped_label": round(acc_flip, 4),
+            "swapped_acc_vs_same_label": round(acc_keep, 4), "heldout_acc": round(same_order, 4),
+            "z_flip": round(float(z), 2), "z_signal": round(float(z_signal), 2), "rows": int(len(y)), "z": FLIP_Z}
+
+
 def detect_antisymmetry(lt: LoadedTask, pairs: list[dict]) -> dict | None:
     if not pairs or lt.spec.n_classes != 2:
         return None
@@ -122,9 +164,24 @@ def detect_antisymmetry(lt: LoadedTask, pairs: list[dict]) -> dict | None:
     swapped = [(k, v) for k, v in key.items() if k[0] != k[1] and (k[1], k[0]) in key]  # self-pairs cannot flip
     flips = sum(1 for k, v in swapped if key[(k[1], k[0])] != v)
     balanced = abs(share - 0.5) < 0.1
-    return {"pair": [p["a"], p["b"]], "positive_share": round(share, 4), "balanced": balanced,
-            "swapped_rows": len(swapped), "swapped_flip_rate": round(flips / len(swapped), 3) if swapped else None,
-            "antisymmetric": bool(balanced and (not swapped or flips / len(swapped) >= 0.8))}
+    rec = {"pair": [p["a"], p["b"]], "positive_share": round(share, 4), "balanced": balanced,
+           "swapped_rows": len(swapped), "swapped_flip_rate": round(flips / len(swapped), 3) if swapped else None}
+    if swapped:
+        return {**rec, "evidence": "swapped_rows", "antisymmetric": bool(balanced and flips / len(swapped) >= 0.8)}
+    if not balanced:
+        return {**rec, "evidence": "unbalanced", "antisymmetric": False}
+    # no swapped duplicates: balance alone is no evidence (s81). Text pairs get the swap test; an inconclusive test
+    # (or a non-text pair) no longer assumes antisymmetry: the task takes the generic route (all columns as text)
+    ft = None
+    if p["kind"] == "text":
+        try:
+            ft = flip_test(a, b, tr[TARGET_COL].to_numpy())
+        except Exception as e:  # noqa: BLE001 - a failed test must not stop the run
+            ft = {"verdict": "inconclusive", "reason": f"{type(e).__name__}: {str(e)[:200]}"}
+    if ft and ft["verdict"] != "inconclusive":
+        return {**rec, "evidence": "flip_test", "flip_test": ft, "antisymmetric": ft["verdict"] == "antisymmetric"}
+    return {**rec, "evidence": "unverified (no swapped rows, flip test inconclusive or not applicable)",
+            "flip_test": ft, "antisymmetric": False}
 
 
 def _components(edges_a: np.ndarray, edges_b: np.ndarray) -> np.ndarray:

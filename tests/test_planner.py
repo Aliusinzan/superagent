@@ -264,3 +264,11 @@ def test_repo_config_min_stop_share():
     from pathlib import Path
     cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text(encoding="utf-8"))
     assert cfg["planner"]["min_stop_share"] == 0.5
+
+
+def test_round_cap_scales_with_budget():
+    """s81: hybrid+ round cap = max(30, 15 per budget hour); s80c headlines hit 30 rounds with ~5 h left."""
+    from superagent.planner import MAX_ROUNDS, round_cap
+    assert round_cap(60) == MAX_ROUNDS == 30 and round_cap(5) == 30
+    assert round_cap(240) == 60 and round_cap(420) == 105 and round_cap(600) == 150
+    assert round_cap(420, per_hour=0) == 30

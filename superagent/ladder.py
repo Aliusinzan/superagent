@@ -87,6 +87,21 @@ def _image_rungs(floor_model: str) -> list[tuple[str, dict]]:
 HEAVY_PAIR_ENCODER = "microsoft/deberta-v3-large"
 HEAVY_PAIR_FALLBACK = "intfloat/e5-large-v2"   # used only when no DeBERTa rung is admitted here
 HEAVY_IMAGE = [("facebook/dinov2-base", 2e-5), ("facebook/dinov2-large", 1e-5)]
+# s81 (user 2026-11-29): the single-text route gets a heavy rung too: the pair route's encoder fine-tuned on the
+# text as a classifier (e5-large only when no DeBERTa rung is admitted here). Tables get none (slow trees were tried
+# and dropped: expected gain ~0 over the ladder's GBDTs; TabPFN is not built, TA Q1).
+HEAVY_TEXT_ENCODER = HEAVY_PAIR_ENCODER
+HEAVY_TEXT_FALLBACK = HEAVY_PAIR_FALLBACK
+
+# Evidence gate (s81, review 2026-11-29: "the heavy stage is a fixed recipe run before the LLM"). The large rungs
+# are no longer an unconditional opening move: a cheap probe of the same kind runs first (the route's frozen-encoder
+# ladder rung, so the ladder never repeats it), and the stage escalates to the large fine-tunes only when the probe
+# beats the floor on the run's own folds by more than GATE_SE paired standard errors. Otherwise the stage is
+# skipped and the reason logged; the search starts with that time unspent.
+GATE_SE = 1.0
+PROBE_SUBDIR = "planner_probe"
+PROBE_EXP_PREFIX = "g"
+PROBE_HYP_PREFIX = "hg"
 HEAVY_SHARE = 0.5
 HEAVY_SUBDIR = "planner_heavy"
 HEAVY_EXP_PREFIX = "x"
@@ -102,10 +117,21 @@ def _pow2_len(tokens: int, lo: int = 32, hi: int = 256) -> int:
     return min(n, hi)
 
 
+def _heavy_text_cfg(model: str, max_len: int) -> dict:
+    return {"family": "finetune_text", "model": model, "max_len": max_len, "batch_size": 16, "grad_accum": 1,
+            "epochs": 3, "lr": 2e-5, "precision": "bf16", "max_steps": 3000}
+
+
 def _heavy_pair_cfg(a: str, b: str, model: str, mode: str, max_len: int) -> dict:
     return {"family": "pairwise", "mode": mode, "a": a, "b": b,
             "base": {"family": "finetune_text", "model": model, "max_len": max_len, "batch_size": 16,
                      "grad_accum": 1, "epochs": 3, "lr": 2e-5, "precision": "bf16", "max_steps": 3000}}
+
+
+def _model_ok(raw: dict) -> bool:
+    """Weights check for a heavy rung: encoder rungs need their weights cached here; tree rungs need none."""
+    m = raw.get("model") or (raw.get("base") or {}).get("model")
+    return _cached(m) if m else True
 
 
 def heavy_rungs(spec, structure: dict, floor_cfg: dict, profile: dict | None = None,
@@ -114,8 +140,19 @@ def heavy_rungs(spec, structure: dict, floor_cfg: dict, profile: dict | None = N
     Pair text: DeBERTa-v3-large difference, then cross (joined pair at twice the length); if neither is admitted,
     e5-large-v2 difference. Image (floor embed_image): DINOv2-B then DINOv2-L full fine-tunes at a low backbone lr
     (s79: lr 1e-4 was the worst config on all four sets; B at 2e-5 beat the ladder by > 1 SE on 2 of 4 hard sets
-    and helped in a stack on a third; L at 1e-5 was best on both sets it ran, at ~17 GB). Other routes: none."""
-    ok = admit_fn or (lambda raw: _cached(raw.get("model") or raw["base"]["model"]))
+    and helped in a stack on a third; L at 1e-5 was best on both sets it ran, at ~17 GB). Single text (floor
+    tfidf_linear): DeBERTa-v3-large fine-tune (e5-large-v2 if not admitted), length from the token p95. Tables
+    Other routes (tables, image_cnn): none. Whether they run at all is decided by the evidence gate (heavy_stage)."""
+    ok = admit_fn or _model_ok
+    fam = floor_cfg.get("family")
+    if fam == "tfidf_linear":
+        tt = (profile or {}).get("text_truncation") or {}
+        n = _pow2_len(tt.get("tokens_p95") or 128, lo=64, hi=512)
+        for what, model in (("ft_deberta_large", HEAVY_TEXT_ENCODER), ("ft_e5_large", HEAVY_TEXT_FALLBACK)):
+            cfg = _heavy_text_cfg(model, n)
+            if ok(cfg):
+                return [{**cfg, "name": f"heavy_1_text_{what}"}]
+        return []
     if floor_cfg.get("family") == "embed_image":
         cands = [(f"finetune_{_short(m)}_lr{lr:g}", {"family": "finetune_image", "model": m, "lr": lr,
                                                       "augment": "standard"}) for m, lr in HEAVY_IMAGE]
@@ -134,6 +171,62 @@ def heavy_rungs(spec, structure: dict, floor_cfg: dict, profile: dict | None = N
         fb = ("pair_diff_ft_e5_large", _heavy_pair_cfg(a, b, HEAVY_PAIR_FALLBACK, "difference", side))
         rungs = [fb] if ok(fb[1]) else []
     return [{**cfg, "name": f"heavy_{k}_{what}"} for k, (what, cfg) in enumerate(rungs, 1)]
+
+
+def heavy_probe(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> dict | None:
+    """The cheap sibling of the route's heavy rungs: its frozen-encoder ladder rung (pair: difference over the frozen
+    text encoder; single text: frozen text embeddings; image: the first frozen-encoder image rung). Same config and
+    name as in the ladder, so the ladder skips it later. None for routes without heavy rungs."""
+    fam = floor_cfg.get("family")
+    for r in default_ladder(spec, structure, floor_cfg, profile):
+        if fam == "pair_tfidf" and r.get("family") == "pairwise" and r["base"]["family"] == "embed_linear":
+            return r
+        if fam == "tfidf_linear" and r.get("family") == "embed_linear":
+            return r
+        if fam == "embed_image" and r.get("family") == "embed_image":
+            return r
+    return None
+
+
+def escalation_gate(run_dir: Path, probe_exp: str | None, base_exp: str = "floor", sign: float = 1.0,
+                    n_se: float = GATE_SE) -> dict:
+    """Escalate only when the probe beats the base on the same folds: paired fold differences (sign-adjusted so
+    positive = better), pass when mean > n_se x their standard error. Missing or failed probe -> no escalation."""
+    import numpy as np
+    rec = {"probe": probe_exp, "base": base_exp, "n_se": n_se, "escalate": False}
+    if not probe_exp:
+        return {**rec, "reason": "no probe result (refused, failed or out of time)"}
+    try:
+        cv = {e: json.loads((Path(run_dir) / "exps" / e / "cv.json").read_text(encoding="utf-8"))
+              for e in (probe_exp, base_exp)}
+    except (OSError, json.JSONDecodeError) as e:
+        return {**rec, "reason": f"cv missing: {type(e).__name__}"}
+    a, b = (np.asarray(cv[e].get("fold_scores") or [], dtype=float) for e in (probe_exp, base_exp))
+    if len(a) >= 2 and len(a) == len(b):
+        d = sign * (a - b)
+        gain, se = float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d)))
+        basis = "paired folds"
+    else:
+        gain = sign * (float(cv[probe_exp]["mean"]) - float(cv[base_exp]["mean"]))
+        se = float(np.hypot(float(cv[probe_exp].get("se") or 0), float(cv[base_exp].get("se") or 0)))
+        basis = "means (fold scores unavailable)"
+    esc = bool(gain > 0 and gain > n_se * se)
+    why = (f"probe {probe_exp} beats {base_exp} by {gain:+.4f} ({basis}, se {se:.4f}): "
+           + ("escalate to the large fine-tunes" if esc else f"not > {n_se:g} se, large fine-tunes skipped"))
+    return {**rec, "gain": round(gain, 6), "se": round(se, 6), "basis": basis, "escalate": esc, "reason": why}
+
+
+def _exp_by_name(run_dir: Path, name: str) -> str | None:
+    """Finished (status ok) experiment whose config carries `name`, if any (resume and probe lookup)."""
+    for d in sorted((Path(run_dir) / "exps").glob("*")):
+        try:
+            cfg = json.loads((d / "config.json").read_text(encoding="utf-8"))
+            res = json.loads((d / "result.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if cfg.get("name") == name and res.get("status") == "ok" and (d / "cv.json").exists():
+            return d.name
+    return None
 
 
 def default_ladder(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> list[dict]:
@@ -216,7 +309,7 @@ class LadderProposer:
     ledger = None  # no money is spent
 
     def __init__(self, run_dir: Path, rungs: list[dict], metric_sign: float, subdir: str = SUBDIR,
-                 stack_name: str = "ladder_stack"):
+                 stack_name: str | None = "ladder_stack"):
         self.run_dir = Path(run_dir)
         self.rungs = list(rungs)
         self.sign = float(metric_sign)
@@ -261,7 +354,7 @@ class LadderProposer:
         for r in self.rungs:
             if r["name"] not in self.used:
                 return r
-        if self.stack_name not in self.used:
+        if self.stack_name and self.stack_name not in self.used:
             members = [e for e, _ in self._finished()][:STACK_MAX_MEMBERS]
             if len(members) >= 2:
                 cfg = {"family": "stack", "members": members, "name": self.stack_name}
@@ -341,7 +434,7 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
     prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
 
     def ok(raw: dict) -> bool:
-        if not _cached(raw.get("model") or raw["base"]["model"]):
+        if not _model_ok(raw):
             return False
         try:
             admit(raw, spec, profile=prof)   # no run_dir: a dry check, the planner admits (and logs) for real
@@ -360,3 +453,54 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
     pl.source = "heavy"
     prop.planner = pl
     return pl
+
+
+
+def heavy_stage(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
+                timeout_s: float, log=print, **kw) -> dict | None:
+    """The gated heavy stage (s81). None when the route has no admitted heavy rung. Otherwise: run the probe (its own
+    one-slot planner, no stack), apply escalation_gate against the floor, and run the heavy planner only when the
+    gate passes. Returns {"probe": brief, "gate": record, "heavy": summary or None, "incumbent": ...}; the gate record
+    is also written to planner_heavy/gate.json (the evidence for the decision)."""
+    from .metrics import get_metric
+    from .planner import Planner
+    from .task import TaskSpec
+
+    run_dir = Path(run_dir)
+    hp = heavy_planner(run_dir, floor_cfg, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
+                       timeout_s=timeout_s, **kw)
+    if hp is None:
+        return None
+    spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+    st_path, pr_path = run_dir / "structure.json", run_dir / "profile.json"
+    structure = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
+    prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
+    sign = get_metric(spec.metric).sign
+    out: dict = {"probe": None, "heavy": None, "incumbent": incumbent}
+    probe = heavy_probe(spec, structure, floor_cfg, prof)
+    probe_exp = _exp_by_name(run_dir, probe["name"]) if probe else None
+    if probe and probe_exp is None:
+        log(f"heavy: probe {probe['name']} first (evidence gate, > {GATE_SE:g} paired se over the floor)")
+        prop = LadderProposer(run_dir, [probe], sign, subdir=PROBE_SUBDIR, stack_name=None)
+        pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=HEAVY_SHARE * t_budget_min, t_start=t_start,
+                     max_rounds=3, diagnostics=False, timeout_s=timeout_s, slots=("A",), max_rejections=10_000,
+                     max_empty_rounds=10_000, subdir=PROBE_SUBDIR, exp_prefix=PROBE_EXP_PREFIX,
+                     hyp_prefix=PROBE_HYP_PREFIX, **kw)
+        pl.source = "probe"
+        prop.planner = pl
+        s = pl.run()
+        out["probe"] = {"rounds": s["rounds"], "stop_reason": s["stop_reason"], "incumbent": s["incumbent"]}
+        out["incumbent"] = s["incumbent"]
+        probe_exp = _exp_by_name(run_dir, probe["name"])
+    gate = escalation_gate(run_dir, probe_exp, "floor", sign)
+    out["gate"] = gate
+    (run_dir / HEAVY_SUBDIR).mkdir(parents=True, exist_ok=True)
+    (run_dir / HEAVY_SUBDIR / "gate.json").write_text(json.dumps(gate, indent=2), encoding="utf-8")
+    log(f"heavy: gate: {gate['reason']}")
+    if gate["escalate"]:
+        log(f"heavy: {len(hp.llm.rungs)} rung(s): {[r['name'] for r in hp.llm.rungs]}")
+        hp.incumbent = out["incumbent"]
+        s = hp.run()
+        out["heavy"] = s
+        out["incumbent"] = s["incumbent"]
+    return out

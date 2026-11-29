@@ -61,7 +61,14 @@ EARLY_SHARE = 0.5         # ... or twice that many while less than this share of
 MIN_STOP_SHARE = 0.5      # hybrid+ default: no LLM stop and no non-confirmed stop before this share of the budget
 EMPTY_ROUNDS = 3          # rounds in a row with nothing run (all proposals refused / skipped) end the loop
 TIME_FRACTION = 0.80      # stop at 80% of the time budget
-MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same)
+MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same); the hybrid+ floor of the cap
+ROUNDS_PER_HOUR = 15      # hybrid+ (s81, user 2026-11-29): cap = max(MAX_ROUNDS, this x budget hours)
+
+
+def round_cap(budget_min: float, per_hour: float = ROUNDS_PER_HOUR) -> int:
+    """Round limit scaled with the time budget: s80c headlines hit 30 rounds after ~100 of 420 minutes
+    (CNY ~0.07 per round). Time (80% line), the cost governor and the stop rules still end the loop first."""
+    return max(MAX_ROUNDS, int(round(per_hour * float(budget_min) / 60.0)))
 QUEUE_MAX = 3
 MIN_MINUTES = 0.1         # floor on the time estimate in gain per minute
 SLOTS = ("A", "B")

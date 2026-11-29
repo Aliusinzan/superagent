@@ -49,6 +49,7 @@ planner:
   codegen_max: 3             # codegen rounds per run while restricted
   max_rejections: 4          # hybrid+: non-confirmed rounds in a row that end the search (doubled in the first half of the budget)
   min_stop_share: 0.5        # hybrid+: LLM `stop` answers and the non-confirmed stop are held back until this share of the budget is used (s77/s78; code default planner.MIN_STOP_SHARE)
+  rounds_per_hour: 15        # hybrid+: round cap = max(30, this x budget hours) (s81; 420 min -> 105)
   schema: true               # 2.8 schema engineer before the analyst (superagent/schema.py)
 
 rubric:                      # 4.5 rubric annotation of text rows (superagent/rubric.py; TA Q4 allowed 2026-11-20)

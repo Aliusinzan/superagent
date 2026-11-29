@@ -41,8 +41,8 @@ def needed(spec, switches: dict) -> list[str]:
         out += [IMAGE_FLOOR_ENCODER, *IMAGE_RUNG_ENCODERS, IMAGE_FINETUNE_ENCODER, *(m for m, _ in HEAVY_IMAGE)]
     if spec.text_cols:
         out.append(TEXT_RUNG_ENCODER)
-    if len(spec.text_cols or []) >= 2:   # two text columns can form a pair: the heavy pair rungs' encoder (s79c)
-        out.append(HEAVY_PAIR_ENCODER)
+    if len(spec.text_cols or []) >= 2 or getattr(spec, "modality", None) == "text":
+        out.append(HEAVY_PAIR_ENCODER)   # heavy pair rungs (s79c) and the single-text heavy rung (s81)
     return list(dict.fromkeys(out))
 
 

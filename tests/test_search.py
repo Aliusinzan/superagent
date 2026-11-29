@@ -100,15 +100,101 @@ def test_heavy_rungs_by_route_and_admission():
     small_gpu = heavy_rungs(_spec(["img"]), {}, {"family": "embed_image"}, prof,
                             admit_fn=lambda raw: raw["model"] != "facebook/dinov2-large")
     assert [r["model"] for r in small_gpu] == ["facebook/dinov2-base"]
-    for fam in ("gbdt", "tfidf_linear", "image_cnn", "mixed_gbdt"):
-        assert heavy_rungs(_spec(["l", "r"]), {}, {"family": fam}, prof, admit_fn=allow) == []
+    assert heavy_rungs(_spec(["l", "r"]), {}, {"family": "image_cnn"}, prof, admit_fn=allow) == []
+
+
+def test_heavy_rungs_single_text_and_tables():
+    """s81: single text -> one DeBERTa-v3-large fine-tune (e5-large if not admitted), length from the token p95;
+    tables get no heavy rungs (slow trees dropped). Column names never matter."""
+    from superagent.ladder import HEAVY_TEXT_ENCODER, HEAVY_TEXT_FALLBACK, _model_ok, heavy_rungs
+    allow = lambda raw: True  # noqa: E731
+    prof = {"text_truncation": {"tokens_p95": 90}}
+    t = heavy_rungs(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"}, prof, admit_fn=allow)
+    assert [(r["family"], r["model"], r["max_len"]) for r in t] == [("finetune_text", HEAVY_TEXT_ENCODER, 256)]
+    assert heavy_rungs(_spec(["body"], ["body"]), {}, {"family": "tfidf_linear"}, prof, admit_fn=allow) == t
+    fb = heavy_rungs(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"}, prof,
+                     admit_fn=lambda raw: raw["model"] != HEAVY_TEXT_ENCODER)
+    assert [r["model"] for r in fb] == [HEAVY_TEXT_FALLBACK]
+    assert heavy_rungs(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"}, {}, admit_fn=allow)[0]["max_len"] == 256
+    assert heavy_rungs(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"}, prof, admit_fn=lambda r: False) == []
+    for fam in ("gbdt", "mixed_gbdt"):
+        assert heavy_rungs(_spec(["p", "q"]), {}, {"family": fam}, {}, admit_fn=allow) == []
+    assert _model_ok({"family": "gbdt"}) is True                                   # trees need no weights
+
+
+def test_heavy_probe_is_the_routes_frozen_ladder_rung():
+    """s81 evidence gate: the probe is the route's cheap frozen-encoder ladder rung (same name: the ladder skips it)."""
+    from superagent.ladder import heavy_probe
+    pair = {"family": "pair_tfidf", "a": "l", "b": "r"}
+    pr = heavy_probe(_spec(["l", "r"], ["l", "r"]), {}, pair)
+    assert pr["family"] == "pairwise" and pr["mode"] == "difference" and pr["base"]["family"] == "embed_linear"
+    assert pr in default_ladder(_spec(["l", "r"], ["l", "r"]), {}, pair)
+    assert heavy_probe(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})["family"] == "embed_linear"
+    assert heavy_probe(_spec(["img"]), {}, {"family": "embed_image"})["family"] == "embed_image"
+    assert heavy_probe(_spec(["p"]), {}, {"family": "gbdt"}) is None
+
+
+def _cv(run, exp, folds):
+    d = run / "exps" / exp
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "cv.json").write_text(json.dumps({"fold_scores": folds, "mean": float(np.mean(folds)), "se": 0.01,
+                                           "metric": "accuracy"}), encoding="utf-8")
+
+
+def test_escalation_gate_paired_folds(tmp_path):
+    from superagent.ladder import escalation_gate
+    run = tmp_path
+    _cv(run, "floor", [0.68, 0.67, 0.69, 0.68, 0.68])
+    _cv(run, "clear", [0.70, 0.70, 0.71, 0.70, 0.71])        # +2.4 points on every fold
+    _cv(run, "noise", [0.69, 0.66, 0.70, 0.67, 0.68])        # +0 on average
+    _cv(run, "worse", [0.60, 0.61, 0.60, 0.62, 0.61])
+    g = escalation_gate(run, "clear")
+    assert g["escalate"] and g["basis"] == "paired folds" and g["gain"] > 0.02 and "escalate" in g["reason"]
+    assert not escalation_gate(run, "noise")["escalate"]
+    assert not escalation_gate(run, "worse")["escalate"]
+    assert escalation_gate(run, "worse", sign=-1.0)["escalate"]   # lower-is-better metric
+    assert not escalation_gate(run, None)["escalate"] and not escalation_gate(run, "missing")["escalate"]
+
+
+def test_heavy_stage_runs_heavy_only_when_the_probe_passes(tmp_path, monkeypatch):
+    """The large rungs run after a passing probe and are skipped (reason logged, gate.json written) otherwise."""
+    import superagent.ladder as L
+    ran = []
+
+    class FakeHeavy:
+        llm = SimpleNamespace(rungs=[{"name": "heavy_1_x"}])
+        incumbent = "floor"
+
+        def run(self):
+            ran.append(self.incumbent)
+            return {"rounds": 1, "stop_reason": "done", "incumbent": self.incumbent, "minutes_used": 0.1,
+                    "hypotheses": []}
+
+    monkeypatch.setattr(L, "heavy_planner", lambda *a, **k: FakeHeavy())
+    for probe, expect in (({"family": "gbdt", "n_estimators": 150, "num_leaves": 8, "name": "probe_trees"}, True),
+                          ({"family": "linear", "name": "probe_dup_of_floor"}, False)):
+        run = _run_dir(tmp_path / probe["name"], n=400)       # interaction task: trees beat the linear floor
+        monkeypatch.setattr(L, "heavy_probe", lambda *a, _p=probe, **k: dict(_p))
+        out = L.heavy_stage(run, {"family": "linear"}, incumbent="floor", t_budget_min=60, t_start=None,
+                            timeout_s=300, log=lambda m: None)
+        gate = json.loads((run / "planner_heavy" / "gate.json").read_text(encoding="utf-8"))
+        assert gate["escalate"] is expect and out["gate"] == gate
+        assert (out["heavy"] is not None) is expect
+        assert any(h["id"].startswith("hg") for h in read_jsonl(run / "hypotheses.jsonl")) is expect  # dup: refused
+        # resume: the probe is found by name and not re-run
+        n_exps = len(list((run / "exps").glob("*")))
+        L.heavy_stage(run, {"family": "linear"}, incumbent="floor", t_budget_min=60, t_start=None, timeout_s=300,
+                      log=lambda m: None)
+        assert len(list((run / "exps").glob("*"))) == n_exps
+    assert len(ran) == 2                    # escalated case only, once per call (the fake has no resume state)
 
 
 def test_heavy_planner_none_off_route_and_stack_name(tmp_path):
     from superagent.ladder import HEAVY_STACK, heavy_planner
     run = _run_dir(tmp_path, n=400)
-    assert heavy_planner(run, {"family": "gbdt"}, incumbent="floor", t_budget_min=60, t_start=0,
-                         timeout_s=60) is None
+    for fam in ("gbdt", "image_cnn"):
+        assert heavy_planner(run, {"family": fam}, incumbent="floor", t_budget_min=60, t_start=0,
+                             timeout_s=60) is None
     run_experiment(run, "x01", {"family": "linear", "name": "heavy_1_a"}, timeout_s=300)
     p = LadderProposer(run, [{"family": "linear", "name": "heavy_1_a"}], 1.0, subdir="planner_heavy",
                        stack_name=HEAVY_STACK)

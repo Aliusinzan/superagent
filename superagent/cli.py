@@ -136,7 +136,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
            budget_min: float, timeout_s: float, attempt: str, diagnostics: bool = True) -> dict:
     """The search stage. Never raises for an LLM problem: it falls through to the ladder, then to the floor."""
     from .ladder import ladder_planner
-    from .planner import MAX_REJECTIONS, MIN_STOP_SHARE, Planner
+    from .planner import MAX_REJECTIONS, MIN_STOP_SHARE, ROUNDS_PER_HOUR, Planner, round_cap
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
@@ -226,18 +226,17 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
             out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
 
     if strategy in ("hybrid+", "ladder"):
-        # heavy stage (s79c): structure-chosen large fine-tunes the menu admits on this machine, before the search,
-        # within ladder.HEAVY_SHARE of the budget; nothing to run for most routes (out["heavy"] stays None)
+        # heavy stage (s79c; evidence-gated s81): a cheap probe of the route's kind first; the large fine-tunes the
+        # menu admits on this machine run only when the probe beats the floor on the run's own folds (ladder.
+        # escalation_gate), within ladder.HEAVY_SHARE of the budget; no heavy rungs for most routes (stays None)
         try:
-            from .ladder import heavy_planner
-            hp = heavy_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
-                               t_start=t_start, timeout_s=timeout_s)
-            if hp is not None:
-                _log(f"heavy: {len(hp.llm.rungs)} rung(s): {[r['name'] for r in hp.llm.rungs]}")
-                hp.incumbent = _better_exp(run_dir, hp.incumbent, out["incumbent"])
-                s = hp.run()
-                out["heavy"] = brief(s)
-                out["incumbent"] = s["incumbent"]
+            from .ladder import heavy_stage
+            hs = heavy_stage(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
+                             t_start=t_start, timeout_s=timeout_s, log=_log)
+            if hs is not None:
+                out["heavy"] = {"probe": hs["probe"], "gate": hs["gate"],
+                                **(brief(hs["heavy"]) if hs["heavy"] else {"skipped": hs["gate"]["reason"]})}
+                out["incumbent"] = _better_exp(run_dir, out["incumbent"], hs["incumbent"])
                 _log(f"heavy: {json.dumps(out['heavy'])}")
         except Exception as e:  # noqa: BLE001 - the search still runs
             out["heavy"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
@@ -287,7 +286,9 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                     pl = Planner(run_dir, client, incumbent=out["incumbent"], t_budget_min=budget_min,
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb,
                                  max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)),
-                                 min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", MIN_STOP_SHARE)))
+                                 min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", MIN_STOP_SHARE)),
+                                 max_rounds=round_cap(budget_min, float((cfg.get("planner") or {}).get(
+                                     "rounds_per_hour", ROUNDS_PER_HOUR))))
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
                     outage, schema_now = None, False
                     if "schema" not in out and (cfg.get("planner") or {}).get("schema", True):
