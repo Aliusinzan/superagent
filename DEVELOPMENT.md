@@ -1650,3 +1650,7 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - Hand-copied files diffed vs main before reset: identical except the s79e build_llm `setting()` change in cli.py (unused by the ladder e2e runs) -> s79c/s79d results stand for the committed code. Checkout ff 5aca0eb -> 5fc4928 via incremental bundle; `uv sync --frozen --extra dev`; socksio imports.
 - ~/sa_env.sh: SA_LLM_BASE_URL + SA_LLM_PROXY=socks5://127.0.0.1:1080 (backup sa_env.sh.bak_s80). VPN logged in by user (tmux vpn).
 - OLD key (user): `llm_smoke.py --list-models` 19 models (DeepSeek-V4-Pro, V4.1-Flash priced); `--profile deepseek` pass 1 live pro + flash json ok, pass 2 replays CNY 0; ledger CNY 0.000637 official; summary runs/llm_smoke/deepseek/20261129-102221/summary.json on the 4090. New key not yet placed.
+
+## 2026-11-29 10:29 +08:00 - s80b: final-run simulation started on the 4090
+- tmux `s80` runs `~/sa/s80/s80_chain.sh` at 5fc4928: pytest full suite, then hybrid+ --budget-min 420 --watchdog on headlines, coupon, p12, each followed by verify; runs/s80/<task>. Current (old) key; SA_LLM_PROXY via VPN. gpu2 kept free (user).
+- ETA ~22:30 Nov 29 to ~09:30 Nov 30. Expected CNY 3-5 official.
