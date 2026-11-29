@@ -1,7 +1,7 @@
-# PLAN.md â€” build queue (deadline Dec 3, 23:59 Beijing; freeze `v1.0` Nov 30)
+# PLAN.md â€” build queue (deadline Dec 3, 23:59 Beijing; freeze `v1.0` Dec 1 23:59)
 
 Spec for every module (interface, design choices, acceptance test): `docs/SuperAgent â€” Tiered Build Strategy.md`, sections 4â€“10.
-**Deadline confirmed by the TA (2026-11-17): Dec 3, 2026, 23:59 Beijing time.** Re-planned 2026-11-17 (user): the candidate freeze moves from Nov 27 to **Nov 30, 18:00**; the extra days go to Tier 2B (pretrained-encoder runners, now allowed) and Tier 3 hardening. Submit Dec 3 by 18:00 Beijing (six hours of margin). Time budgets stay flexible (see "Time budget policy").
+**Deadline confirmed by the TA (2026-11-17): Dec 3, 2026, 23:59 Beijing time.** Re-planned 2026-11-17 (user): the candidate freeze moves from Nov 27 to **Nov 30, 18:00**; **Moved again 2026-11-29 (user): freeze `v1.0` Dec 1, 23:59 +08:00** (presentation Nov 30 uses pre-freeze numbers). The extra days go to Tier 2B (pretrained-encoder runners, now allowed) and Tier 3 hardening. Submit Dec 3 by 18:00 Beijing (six hours of margin). Time budgets stay flexible (see "Time budget policy").
 
 ## Current status (update at the end of every session)
 

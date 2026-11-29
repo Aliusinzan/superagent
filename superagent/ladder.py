@@ -98,10 +98,17 @@ HEAVY_TEXT_FALLBACK = HEAVY_PAIR_FALLBACK
 # ladder rung, so the ladder never repeats it), and the stage escalates to the large fine-tunes only when the probe
 # beats the floor on the run's own folds by more than GATE_SE paired standard errors. Otherwise the stage is
 # skipped and the reason logged; the search starts with that time unspent.
+# s81b (review 2026-11-29, "Problem D"; seen on p03: frozen probe -0.186 vs the floor, yet the ladder's small
+# fine-tune then beat the floor by +5.6 points): a frozen encoder does not predict what fine-tuning gains. When the
+# frozen probe fails, the route's small fine-tune ladder rung runs as a second probe (same name as in the ladder,
+# so the ladder skips it later: no time is spent twice), and the stage escalates if that one passes the same gate.
 GATE_SE = 1.0
 PROBE_SUBDIR = "planner_probe"
 PROBE_EXP_PREFIX = "g"
 PROBE_HYP_PREFIX = "hg"
+PROBE_FT_SUBDIR = "planner_probe_ft"
+PROBE_FT_EXP_PREFIX = "f"
+PROBE_FT_HYP_PREFIX = "hf"
 HEAVY_SHARE = 0.5
 HEAVY_SUBDIR = "planner_heavy"
 HEAVY_EXP_PREFIX = "x"
@@ -184,6 +191,21 @@ def heavy_probe(spec, structure: dict, floor_cfg: dict, profile: dict | None = N
         if fam == "tfidf_linear" and r.get("family") == "embed_linear":
             return r
         if fam == "embed_image" and r.get("family") == "embed_image":
+            return r
+    return None
+
+
+def heavy_probe_finetune(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> dict | None:
+    """The second probe (s81b): the route's small fine-tune ladder rung (pair: difference over the fine-tuned small
+    text encoder; single text: its fine-tune; image: the image fine-tune rung). Same config and name as in the
+    ladder. None for routes without heavy rungs."""
+    fam = floor_cfg.get("family")
+    for r in default_ladder(spec, structure, floor_cfg, profile):
+        if fam == "pair_tfidf" and r.get("family") == "pairwise" and r["base"]["family"] == "finetune_text":
+            return r
+        if fam == "tfidf_linear" and r.get("family") == "finetune_text":
+            return r
+        if fam == "embed_image" and r.get("family") == "finetune_image":
             return r
     return None
 
@@ -477,22 +499,37 @@ def heavy_stage(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min:
     prof = json.loads(pr_path.read_text(encoding="utf-8")) if pr_path.exists() else {}
     sign = get_metric(spec.metric).sign
     out: dict = {"probe": None, "heavy": None, "incumbent": incumbent}
-    probe = heavy_probe(spec, structure, floor_cfg, prof)
-    probe_exp = _exp_by_name(run_dir, probe["name"]) if probe else None
-    if probe and probe_exp is None:
-        log(f"heavy: probe {probe['name']} first (evidence gate, > {GATE_SE:g} paired se over the floor)")
-        prop = LadderProposer(run_dir, [probe], sign, subdir=PROBE_SUBDIR, stack_name=None)
-        pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=HEAVY_SHARE * t_budget_min, t_start=t_start,
-                     max_rounds=3, diagnostics=False, timeout_s=timeout_s, slots=("A",), max_rejections=10_000,
-                     max_empty_rounds=10_000, subdir=PROBE_SUBDIR, exp_prefix=PROBE_EXP_PREFIX,
-                     hyp_prefix=PROBE_HYP_PREFIX, **kw)
-        pl.source = "probe"
-        prop.planner = pl
-        s = pl.run()
-        out["probe"] = {"rounds": s["rounds"], "stop_reason": s["stop_reason"], "incumbent": s["incumbent"]}
-        out["incumbent"] = s["incumbent"]
+    tried: list[dict] = []
+    gate: dict = escalation_gate(run_dir, None, "floor", sign)
+    # frozen probe first; if it fails, the small fine-tune (a frozen encoder does not predict fine-tune gains)
+    for kind, fn, subdir, ep, hp_ in (("frozen", heavy_probe, PROBE_SUBDIR, PROBE_EXP_PREFIX, PROBE_HYP_PREFIX),
+                                      ("finetune", heavy_probe_finetune, PROBE_FT_SUBDIR, PROBE_FT_EXP_PREFIX,
+                                       PROBE_FT_HYP_PREFIX)):
+        probe = fn(spec, structure, floor_cfg, prof)
+        if not probe:
+            continue
         probe_exp = _exp_by_name(run_dir, probe["name"])
-    gate = escalation_gate(run_dir, probe_exp, "floor", sign)
+        if probe_exp is None:
+            log(f"heavy: {kind} probe {probe['name']}"
+                + (" first" if not tried else f" (the {tried[-1]['kind']} probe did not pass)")
+                + f" (evidence gate, > {GATE_SE:g} paired se over the floor)")
+            prop = LadderProposer(run_dir, [probe], sign, subdir=subdir, stack_name=None)
+            pl = Planner(run_dir, prop, incumbent=out["incumbent"], t_budget_min=HEAVY_SHARE * t_budget_min,
+                         t_start=t_start, max_rounds=3, diagnostics=False, timeout_s=timeout_s, slots=("A",),
+                         max_rejections=10_000, max_empty_rounds=10_000, subdir=subdir, exp_prefix=ep,
+                         hyp_prefix=hp_, **kw)
+            pl.source = "probe"
+            prop.planner = pl
+            s = pl.run()
+            out["probe"] = {"rounds": s["rounds"], "stop_reason": s["stop_reason"], "incumbent": s["incumbent"]}
+            out["incumbent"] = s["incumbent"]
+            probe_exp = _exp_by_name(run_dir, probe["name"])
+        gate = escalation_gate(run_dir, probe_exp, "floor", sign)
+        tried.append({"kind": kind, "name": probe["name"], **gate})
+        if gate["escalate"]:
+            break
+        log(f"heavy: gate ({kind} probe): {gate['reason']}")
+    gate = {**gate, "probes": tried}
     out["gate"] = gate
     (run_dir / HEAVY_SUBDIR).mkdir(parents=True, exist_ok=True)
     (run_dir / HEAVY_SUBDIR / "gate.json").write_text(json.dumps(gate, indent=2), encoding="utf-8")

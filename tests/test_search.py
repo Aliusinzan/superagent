@@ -134,6 +134,66 @@ def test_heavy_probe_is_the_routes_frozen_ladder_rung():
     assert heavy_probe(_spec(["p"]), {}, {"family": "gbdt"}) is None
 
 
+def test_heavy_probe_finetune_is_the_routes_small_finetune_rung():
+    """s81b: the second probe is the route's small fine-tune ladder rung (same name: the ladder skips it later)."""
+    from superagent.ladder import heavy_probe_finetune
+    pair = {"family": "pair_tfidf", "a": "l", "b": "r"}
+    pr = heavy_probe_finetune(_spec(["l", "r"], ["l", "r"]), {}, pair)
+    assert pr["family"] == "pairwise" and pr["mode"] == "difference" and pr["base"]["family"] == "finetune_text"
+    assert pr in default_ladder(_spec(["l", "r"], ["l", "r"]), {}, pair)
+    t = heavy_probe_finetune(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})
+    assert t["family"] == "finetune_text" and t in default_ladder(_spec(["t"], ["t"]), {}, {"family": "tfidf_linear"})
+    assert heavy_probe_finetune(_spec(["img"]), {}, {"family": "embed_image"})["family"] == "finetune_image"
+    assert heavy_probe_finetune(_spec(["p"]), {}, {"family": "gbdt"}) is None
+
+
+def test_heavy_stage_escalates_on_the_finetune_probe_when_the_frozen_one_fails(tmp_path, monkeypatch):
+    """p03 (s81): frozen probe below the floor, small fine-tune far above it. The fine-tune probe runs second and
+    its pass escalates; gate.json lists both probes. A pass on the frozen probe never runs the second one."""
+    import superagent.ladder as L
+    ran = []
+
+    class FakeHeavy:
+        llm = SimpleNamespace(rungs=[{"name": "heavy_1_x"}])
+        incumbent = "floor"
+
+        def run(self):
+            ran.append(self.incumbent)
+            return {"rounds": 1, "stop_reason": "done", "incumbent": self.incumbent, "minutes_used": 0.1,
+                    "hypotheses": []}
+
+    trees = {"family": "gbdt", "n_estimators": 150, "num_leaves": 8}
+    monkeypatch.setattr(L, "heavy_planner", lambda *a, **k: FakeHeavy())
+    # frozen fails (duplicate of the floor: refused, no result), fine-tune passes
+    run = _run_dir(tmp_path / "second", n=400)
+    monkeypatch.setattr(L, "heavy_probe", lambda *a, **k: {"family": "linear", "name": "probe_dup_of_floor"})
+    monkeypatch.setattr(L, "heavy_probe_finetune", lambda *a, **k: {**trees, "name": "probe_ft_trees"})
+    out = L.heavy_stage(run, {"family": "linear"}, incumbent="floor", t_budget_min=60, t_start=None,
+                        timeout_s=300, log=lambda m: None)
+    gate = json.loads((run / "planner_heavy" / "gate.json").read_text(encoding="utf-8"))
+    assert gate["escalate"] and [p["kind"] for p in gate["probes"]] == ["frozen", "finetune"]
+    assert not gate["probes"][0]["escalate"] and gate["probes"][1]["escalate"]
+    assert out["heavy"] is not None and len(ran) == 1
+    assert any(h["id"].startswith("hf") for h in read_jsonl(run / "hypotheses.jsonl"))
+    # frozen passes -> the fine-tune probe is never run
+    run2 = _run_dir(tmp_path / "first", n=400)
+    monkeypatch.setattr(L, "heavy_probe", lambda *a, **k: {**trees, "name": "probe_trees"})
+    monkeypatch.setattr(L, "heavy_probe_finetune", lambda *a, **k: {"family": "linear", "C": 0.5,
+                                                                   "name": "probe_ft_unused"})
+    out2 = L.heavy_stage(run2, {"family": "linear"}, incumbent="floor", t_budget_min=60, t_start=None,
+                         timeout_s=300, log=lambda m: None)
+    assert out2["gate"]["escalate"] and [p["kind"] for p in out2["gate"]["probes"]] == ["frozen"]
+    assert L._exp_by_name(run2, "probe_ft_unused") is None
+    # both fail -> skipped, both listed
+    run3 = _run_dir(tmp_path / "none", n=400)
+    monkeypatch.setattr(L, "heavy_probe", lambda *a, **k: {"family": "linear", "name": "probe_dup_a"})
+    monkeypatch.setattr(L, "heavy_probe_finetune", lambda *a, **k: {"family": "linear", "name": "probe_dup_b"})
+    out3 = L.heavy_stage(run3, {"family": "linear"}, incumbent="floor", t_budget_min=60, t_start=None,
+                         timeout_s=300, log=lambda m: None)
+    assert not out3["gate"]["escalate"] and out3["heavy"] is None and len(out3["gate"]["probes"]) == 2
+    assert len(ran) == 2
+
+
 def _cv(run, exp, folds):
     d = run / "exps" / exp
     d.mkdir(parents=True, exist_ok=True)
