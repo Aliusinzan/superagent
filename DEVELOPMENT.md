@@ -1644,3 +1644,9 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - Review only, no code change. Tests on main per file: test_search 10, test_weights 5, test_menu_finetune_fit 10, test_menu 31 passed.
 - Findings + ordered next steps in PLAN.md current status (s80). Final budgets deferred (user): dev default 240 unchanged.
 - `.claude/settings.local.json` (gitignored via .gitignore) allows git add/commit/push (user).
+
+## 2026-11-29 ~10:25 +08:00 - s80: 4090 back (new port 32345, new host key confirmed by user), on main, live LLM smoke PASSED
+- 4090 restored into a new container: host key changed (user verified SHA256:3X6nGMHa...OnCQ in the web console); ~/.ssh/config r4090 Port 32381 -> 32345 (backup config.bak_s80). Files survived (sa_repo, hf_home 25 GB, VPN tools, key file); /etc/hosts aigc-api pin was lost -> re-added.
+- Hand-copied files diffed vs main before reset: identical except the s79e build_llm `setting()` change in cli.py (unused by the ladder e2e runs) -> s79c/s79d results stand for the committed code. Checkout ff 5aca0eb -> 5fc4928 via incremental bundle; `uv sync --frozen --extra dev`; socksio imports.
+- ~/sa_env.sh: SA_LLM_BASE_URL + SA_LLM_PROXY=socks5://127.0.0.1:1080 (backup sa_env.sh.bak_s80). VPN logged in by user (tmux vpn).
+- OLD key (user): `llm_smoke.py --list-models` 19 models (DeepSeek-V4-Pro, V4.1-Flash priced); `--profile deepseek` pass 1 live pro + flash json ok, pass 2 replays CNY 0; ledger CNY 0.000637 official; summary runs/llm_smoke/deepseek/20261129-102221/summary.json on the 4090. New key not yet placed.
