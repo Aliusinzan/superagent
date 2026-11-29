@@ -180,6 +180,48 @@ def heavy_rungs(spec, structure: dict, floor_cfg: dict, profile: dict | None = N
     return [{**cfg, "name": f"heavy_{k}_{what}"} for k, (what, cfg) in enumerate(rungs, 1)]
 
 
+HEAVY_TEXT_OPTIONS = [HEAVY_PAIR_ENCODER, HEAVY_PAIR_FALLBACK, "BAAI/bge-large-en-v1.5"]
+
+
+def heavy_options(spec, structure: dict, floor_cfg: dict, profile: dict | None = None,
+                  estimate_fn=None) -> list[dict]:
+    """Every large fine-tune the route allows, for the LLM's decision (s82): [{"id", "what", "cfg", "est_minutes",
+    "est_vram_gb"}]. `estimate_fn(raw) -> estimate dict | None` is the menu on this machine (None = refused or
+    weights missing). The ids are config descriptions (model + mode), never task names."""
+    fam = floor_cfg.get("family")
+    tt = (profile or {}).get("text_truncation") or {}
+    cands: list[tuple[str, str, dict]] = []
+    if fam == "tfidf_linear":
+        n = _pow2_len(tt.get("tokens_p95") or 128, lo=64, hi=512)
+        for m in HEAVY_TEXT_OPTIONS:
+            cands.append((f"text_ft_{_short(m)}", f"full fine-tune of {m} on the text column, {n} tokens",
+                          _heavy_text_cfg(m, n)))
+    elif fam == "embed_image":
+        for m, lr in HEAVY_IMAGE:
+            cands.append((f"finetune_{_short(m)}_lr{lr:g}", f"full fine-tune of {m}, backbone lr {lr:g}",
+                          {"family": "finetune_image", "model": m, "lr": lr, "augment": "standard"}))
+    elif fam == "pair_tfidf":
+        a, b = floor_cfg["a"], floor_cfg["b"]
+        side = _pow2_len(tt.get("tokens_p95_per_column") or 128)
+        joined = _pow2_len(tt.get("tokens_p95") or side, lo=2 * side, hi=512)
+        for m in HEAVY_TEXT_OPTIONS:
+            cands.append((f"pair_diff_ft_{_short(m)}", f"full fine-tune of {m}, each side encoded alone, the "
+                          f"difference scored (swap-antisymmetric), {side} tokens per side",
+                          _heavy_pair_cfg(a, b, m, "difference", side)))
+        m = HEAVY_PAIR_ENCODER
+        cands.append((f"pair_cross_ft_{_short(m)}", f"full fine-tune of {m}, both sides joined in one input "
+                      f"(cross-encoder), {joined} tokens", _heavy_pair_cfg(a, b, m, "cross", joined)))
+    out = []
+    for cid, what, cfg in cands:
+        est = estimate_fn(cfg) if estimate_fn else {}
+        if est is None:
+            continue
+        out.append({"id": cid, "what": what, "cfg": cfg,
+                    "est_minutes": None if est.get("minutes") is None else round(float(est["minutes"]), 1),
+                    "est_vram_gb": None if est.get("vram_gb") is None else round(float(est["vram_gb"]), 1)})
+    return out
+
+
 def heavy_probe(spec, structure: dict, floor_cfg: dict, profile: dict | None = None) -> dict | None:
     """The cheap sibling of the route's heavy rungs: its frozen-encoder ladder rung (pair: difference over the frozen
     text encoder; single text: frozen text embeddings; image: the first frozen-encoder image rung). Same config and
@@ -439,7 +481,7 @@ def ladder_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_m
 
 
 def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
-                  timeout_s: float, **kw):
+                  timeout_s: float, rungs: list[dict] | None = None, **kw):
     """The heavy stage as a Planner (hybrid+ and ladder, before the search), or None when the route has no
     admitted heavy rung. Its time line is HEAVY_SHARE of the run budget (80% of that, as for every planner), so
     the search keeps at least half; the stage ends with one stack over the best finished experiments."""
@@ -464,7 +506,8 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
         except MenuRejected:
             return False
 
-    rungs = heavy_rungs(spec, structure, floor_cfg, prof, admit_fn=ok)
+    if rungs is None:  # the fixed rule; an LLM decision (heavy_decision) passes its chosen rungs instead
+        rungs = heavy_rungs(spec, structure, floor_cfg, prof, admit_fn=ok)
     if not rungs:
         return None
     prop = LadderProposer(run_dir, rungs, get_metric(spec.metric).sign, subdir=HEAVY_SUBDIR, stack_name=HEAVY_STACK)
@@ -479,7 +522,7 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
 
 
 def heavy_stage(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
-                timeout_s: float, log=print, **kw) -> dict | None:
+                timeout_s: float, log=print, llm=None, **kw) -> dict | None:
     """The gated heavy stage (s81). None when the route has no admitted heavy rung. Otherwise: run the probe (its own
     one-slot planner, no stack), apply escalation_gate against the floor, and run the heavy planner only when the
     gate passes. Returns {"probe": brief, "gate": record, "heavy": summary or None, "incumbent": ...}; the gate record
@@ -534,10 +577,80 @@ def heavy_stage(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min:
     (run_dir / HEAVY_SUBDIR).mkdir(parents=True, exist_ok=True)
     (run_dir / HEAVY_SUBDIR / "gate.json").write_text(json.dumps(gate, indent=2), encoding="utf-8")
     log(f"heavy: gate: {gate['reason']}")
-    if gate["escalate"]:
+    if gate["escalate"] and llm is not None:
+        # s82: the agent decides whether and what to escalate (proposer + devil's advocate); the rule is the fallback
+        dec = llm_heavy_decision(run_dir, spec, structure, prof, floor_cfg, gate, llm, t_budget_min=t_budget_min,
+                                 t_start=t_start, log=log)
+        out["decision"] = {k: dec.get(k) for k in ("final", "overturned", "error")}
+        if dec.get("final") is not None:
+            fin = dec["final"]
+            if not fin["escalate"]:
+                log(f"heavy: the LLM decided not to escalate ({fin['reason'][:200]})")
+                return out
+            by_id = {o["id"]: o for o in dec["options"]}
+            chosen = [{**by_id[c]["cfg"], "name": f"heavy_{k}_{c}", "hypothesis": f"{fin['by']}: {fin['reason']}"}
+                      for k, c in enumerate(fin["choose"], 1)]
+            hp = heavy_planner(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=t_budget_min,
+                               t_start=t_start, timeout_s=timeout_s, rungs=chosen, **kw)
+        else:
+            log(f"heavy: LLM decision unavailable ({dec.get('error')}); the fixed rule runs")
+    if gate["escalate"] and hp is not None:
         log(f"heavy: {len(hp.llm.rungs)} rung(s): {[r['name'] for r in hp.llm.rungs]}")
         hp.incumbent = out["incumbent"]
         s = hp.run()
         out["heavy"] = s
         out["incumbent"] = s["incumbent"]
     return out
+
+
+def llm_heavy_decision(run_dir: Path, spec, structure: dict, prof: dict, floor_cfg: dict, gate: dict, llm, *,
+                       t_budget_min: float, t_start: float, log=print) -> dict:
+    """Build the facts (floor + probe scores, gate, time left, admitted options with estimates) and ask the LLM
+    (heavy_decision.decide). Cached in planner_heavy/decision.json, so a resumed run never asks twice."""
+    import time
+
+    from . import heavy_decision as HD
+    from .menu import MenuRejected, admit, load_hardware
+    from .planner import TIME_FRACTION
+
+    hdir = Path(run_dir) / HEAVY_SUBDIR
+    old = HD.load(hdir)
+    if old is not None and old.get("final") is not None:
+        return old
+    hw = load_hardware()
+
+    def est(raw: dict):
+        if not _model_ok(raw):
+            return None
+        try:
+            return admit(raw, spec, hw=hw, profile=prof).estimate
+        except MenuRejected:
+            return None
+
+    opts = heavy_options(spec, structure, floor_cfg, prof, estimate_fn=est)
+    left = TIME_FRACTION * HEAVY_SHARE * t_budget_min - ((time.time() - t_start) / 60.0 if t_start else 0.0)
+
+    def cv(e):
+        try:
+            c = json.loads((Path(run_dir) / "exps" / e / "cv.json").read_text(encoding="utf-8"))
+            r = json.loads((Path(run_dir) / "exps" / e / "result.json").read_text(encoding="utf-8"))
+            return {"cv": round(float(c["mean"]), 4), "se": round(float(c["se"]), 4),
+                    "model": (r.get("config") or {}).get("family")}
+        except (OSError, ValueError, KeyError):
+            return None
+
+    f = HD.facts(spec, gate, cv("floor"), cv(gate["probe"]) if gate.get("probe") else None, opts, left, hw)
+    if not opts:
+        rec = {"facts": f, "final": {"escalate": False, "choose": [], "reason": "no large fine-tune is admitted "
+                                     "on this machine", "by": "menu"}, "options": [], "error": None}
+    else:
+        log(f"heavy: asking the LLM (proposer + devil's advocate) over {len(opts)} option(s): "
+            f"{[o['id'] for o in opts]}")
+        rec = HD.decide(llm, f, opts, left)
+        rec["options"] = [{k: o[k] for k in ("id", "what", "cfg", "est_minutes", "est_vram_gb")} for o in opts]
+    if rec.get("final") is not None:
+        HD.save(hdir, rec)
+        fin = rec["final"]
+        log(f"heavy: decision by {fin['by']}: escalate={fin['escalate']} choose={fin['choose']}"
+            + (" (the devil's advocate overturned the first call)" if rec.get("overturned") else ""))
+    return rec

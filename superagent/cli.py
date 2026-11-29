@@ -225,24 +225,9 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
         except Exception as e:  # noqa: BLE001
             out["ladder"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
 
-    if strategy in ("hybrid+", "ladder"):
-        # heavy stage (s79c; evidence-gated s81): a cheap probe of the route's kind first; the large fine-tunes the
-        # menu admits on this machine run only when the probe beats the floor on the run's own folds (ladder.
-        # escalation_gate), within ladder.HEAVY_SHARE of the budget; no heavy rungs for most routes (stays None)
-        try:
-            from .ladder import heavy_stage
-            hs = heavy_stage(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
-                             t_start=t_start, timeout_s=timeout_s, log=_log)
-            if hs is not None:
-                out["heavy"] = {"probe": hs["probe"], "gate": hs["gate"],
-                                **(brief(hs["heavy"]) if hs["heavy"] else {"skipped": hs["gate"]["reason"]})}
-                out["incumbent"] = _better_exp(run_dir, out["incumbent"], hs["incumbent"])
-                _log(f"heavy: {json.dumps(out['heavy'])}")
-        except Exception as e:  # noqa: BLE001 - the search still runs
-            out["heavy"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
-            _log(f"heavy: failed ({out['heavy']['error'][:160]}); search continues")
-
     use_ladder = strategy == "ladder"
+    client = None
+    # hybrid+: the LLM client exists before the heavy stage (s82: the LLM decides the escalation)
     if strategy == "hybrid+":
         try:
             client, reason = build_llm(cfg, task_dir, run_dir, attempt)
@@ -264,6 +249,24 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                 _log("search: LLM refused at the parse check; default ladder instead")
                 use_ladder = True
                 client = None
+    if strategy in ("hybrid+", "ladder"):
+        # heavy stage (s79c; evidence-gated s81): a cheap probe of the route's kind first; the large fine-tunes the
+        # menu admits on this machine run only when the probe beats the floor on the run's own folds (ladder.
+        # escalation_gate), within ladder.HEAVY_SHARE of the budget; no heavy rungs for most routes (stays None)
+        try:
+            from .ladder import heavy_stage
+            hs = heavy_stage(run_dir, floor_cfg, incumbent=out["incumbent"], t_budget_min=budget_min,
+                             t_start=t_start, timeout_s=timeout_s, log=_log,
+                             llm=client if strategy == "hybrid+" else None)
+            if hs is not None:
+                out["heavy"] = {"probe": hs["probe"], "gate": hs["gate"], "decision": hs.get("decision"),
+                                **(brief(hs["heavy"]) if hs["heavy"] else {"skipped": hs["gate"]["reason"]})}
+                out["incumbent"] = _better_exp(run_dir, out["incumbent"], hs["incumbent"])
+                _log(f"heavy: {json.dumps(out['heavy'])}")
+        except Exception as e:  # noqa: BLE001 - the search still runs
+            out["heavy"] = {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+            _log(f"heavy: failed ({out['heavy']['error'][:160]}); search continues")
+
         if client is not None:
             # An outage (every retry failed with a retryable error) is not the end of the LLM: the ladder runs
             # meanwhile and the planner is asked again after `llm.outage_retry_min`, while time remains.
