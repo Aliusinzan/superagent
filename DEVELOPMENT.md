@@ -1671,3 +1671,4 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - Main tests: test_search + test_cli + test_faults + test_planner 49 passed, 2 skipped, 1 failed `test_fault_case_quick[4]` (PackageError: standalone predict.py failed) - fails also on the stashed tree without this change (pre-existing on main; check on the 4090 suite).
 - 4090: VPN re-logged in by user 12:56; `~/sa/vpn_keepalive.sh` in tmux `keepalive` (curl via SOCKS every 120 s, DOWN lines -> ~/sa/vpn_keepalive.log). deepseek-flash alias re-checked (DeepSeek pricing page + change log): still DeepSeek-V4.1-Flash-1017 (2026-10-17), no newer Flash after Oct 21.
 - p12 dropped from the live-LLM final-run simulation (user).
+- 13:04:30 +08:00: 4090 ff to 553f60b via bundle, uv sync ok; tmux s80c started ~/sa/s80c_chain.sh (suite, llm smoke gate, hybrid+ 420 headlines + coupon). ETA all done ~21:15 Nov 29 to ~05:00 Nov 30.
