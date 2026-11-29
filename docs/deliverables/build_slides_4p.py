@@ -43,7 +43,8 @@ BLANK = None  # headlines shipped score: s82 run still going -> a visible blank 
 DATA = dict(
     coupon_floor=75.51, coupon_floor_se=0.44, coupon_final=76.66, coupon_final_se=0.59,  # s81 hybrid+ 420
     coupon_rounds=105, coupon_cny=8.46,                                   # s81: 105 LLM rounds, CNY official
-    gate_gain=0.61, gate_lb=0.49,                                         # match_lookup paired gate (s44b)
+    gate_gain=0.55, gate_lb=0.39, coupon_before=76.11,                   # s81 h04 coupon x expiration gate
+    schema_gain=0.60, schema_lb=0.35,                                     # s81 sh01 schema bundle gate
     # s69 LLM-free ablation (val pooled) + full agent (coupon s81, headlines s82 hybrid+ 420)
     abl_coupon=dict(naive_d=-0.87, naive=74.65, floor=75.51, ladder=76.16, random=75.51, full=76.66),  # full = s81
     abl_head=dict(naive_d=-17.80, naive=50.37, floor=68.17, ladder=73.00, random=72.86, full=BLANK),  # full = s82 (pending)
@@ -73,10 +74,9 @@ def num(v, nd=2) -> str:
     """A score, or the blank Speaker 4 fills in once the headlines run ships."""
     return "____" if v is None else f"{v:.{nd}f}"
 
-STAGES = ["load", "parse", "structure", "profile", "seal", "folds", "floor", "heavy",
-          "schema", "analyst", "planner", "codegen", "gate",
-          "stack", "select", "package", "verify"]
-LEGS = {"1": range(0, 6), "2": range(6, 11), "3": range(11, 17), "4": range(0, 17), "ALL": range(0, 17)}
+STAGES = ["load", "weights", "structure", "profile", "seal", "folds", "floor", "probe", "big models",
+          "schema", "analyst", "planner", "select", "package", "verify"]   # cli.py stages; search = probe..planner
+LEGS = {"1": range(0, 6), "2": range(6, 11), "3": range(11, 15), "4": range(0, 15), "ALL": range(0, 15)}
 
 
 def rgb(h: str) -> RGBColor:
@@ -271,7 +271,7 @@ def s_cover(prs):
     s = new_slide(prs)
     tx(s, 0.5, 0.9, 6.6, 0.3, "AIAA 3102 · SUPERAGENT · FINAL PRESENTATION", size=12, color=NEON, bold=True)
     tx(s, 0.5, 1.3, 6.6, 2.0, "One command, any classification task", size=44, bold=True, font=HEAD)
-    tx(s, 0.5, 3.15, 6.4, 1.0, [[("A safe answer in minutes, then an LLM that may only replace it by "
+    tx(s, 0.5, 3.15, 6.4, 1.0, [[("A safe floor model in about a minute, then an agent that may only replace it by "
                                   "beating it on the same folds.", {"italic": True})]], size=18, color=MUTED)
     tile(s, 0.5, 4.3, 6.4, 0.62, fill=TILE2, paras=[[("> ", {"color": NEON}),
          ("superagent run <task_dir> --out <run_dir>", {})]], size=16, font=MONO,
@@ -351,7 +351,7 @@ def s3(prs):
     header(s, "SPEAKER 1 · THE IDEA AND THE ARRIVAL", "Looking before leaping", 3)
     cards = [
         ("Structure", "Pairs, groups, ordinal levels, missing-as-signal. Statistics only, never column names."),
-        ("Profile", "A short fact sheet. Leak suspects dropped. The only view of the data the LLM ever gets."),
+        ("Profile", "A short fact sheet. Leak suspects dropped. The LLM never sees individual rows or any test label."),
         ("Seal", "Test labels never enter the run folder. SHA-256 manifest re-checked at the end."),
         ("Folds", "5 folds + a locked 10% holdout. Repeating groups stay inside one fold."),
     ]
@@ -397,7 +397,7 @@ def s3(prs):
 
 def s4(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 2 · THE SAFETY NET AND THE THINKING LOOP", "The floor: a valid answer, guaranteed", 4)
+    header(s, "SPEAKER 2 · THE SAFETY NET AND GOING BIG", "The floor: a valid answer, guaranteed", 4)
     mods = [("TABULAR", "LightGBM"), ("TEXT", "TF-IDF + logistic regression"),
             ("IMAGE", "Frozen DINOv2 + logistic regression")]
     for i, (k, v) in enumerate(mods):
@@ -408,8 +408,8 @@ def s4(prs):
     tile(s, 0.5, 5.05, 2.1, 1.35, fill=TILE2, paras=[[("0", {"size": 36, "bold": True, "color": NEON})],
                                                      [("LLM calls", {"size": 13, "color": MUTED})]],
          anchor=MSO_ANCHOR.MIDDLE, margin=0.2)
-    tile(s, 2.7, 5.05, 2.1, 1.35, fill=TILE2, paras=[[("< 1 min", {"size": 30, "bold": True, "color": NEON})],
-                                                     [("to the first predictions.csv", {"size": 13, "color": MUTED})]],
+    tile(s, 2.7, 5.05, 2.1, 1.35, fill=TILE2, paras=[[("~1 min", {"size": 30, "bold": True, "color": NEON})],
+                                                     [("to train it (headlines: 0.9 min)", {"size": 13, "color": MUTED})]],
          anchor=MSO_ANCHOR.MIDDLE, margin=0.2)
     tile(s, 5.15, 1.85, 3.05, 2.45, fill=NEON, paras=[
         [("COUPON FLOOR", {"size": 12, "bold": True, "color": INK})],
@@ -418,7 +418,7 @@ def s4(prs):
         anchor=MSO_ANCHOR.MIDDLE, margin=0.22, name="Coupon floor stat")
     tile(s, 5.15, 4.5, 3.05, 1.9, fill=TILE, paras=[
         [("API down? Key revoked? GPU out of memory?", {"size": 15, "bold": True})],
-        [("The floor still ships, and reruns on CPU if it must. Later stages can only replace it.",
+        [("The floor is always a candidate, and reruns on CPU if it must. Later stages can only replace it.",
           {"size": 14, "color": MUTED})]], spacing=6, margin=0.2)
     cats = [b[0] for b in DATA["bench"]]
     vals = [b[2] for b in DATA["bench"]]
@@ -432,7 +432,7 @@ def s4(prs):
 
 def s5(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 2 · THE SAFETY NET AND THE THINKING LOOP", "Before the first round", 5)
+    header(s, "SPEAKER 2 · THE SAFETY NET AND GOING BIG", "Before the first round", 6)
     # schema engineer
     x1, x2, w, y, h = 0.5, 6.83, 6.0, 1.85, 3.35
     tile(s, x1, y, w, h, fill=TILE, name="Schema engineer card")
@@ -469,17 +469,18 @@ def s5(prs):
        size=13, color=MUTED)
     # callout
     tile(s, 0.5, 5.45, 12.33, 0.95, fill=None, line=NEON, paras=[[
-        ("Coupon:  ", {"bold": True, "color": NEON}),
-        ("the schema engineer flagged ", {}), ("lookup_candidates", {"font": MONO, "color": NEON}),
-        (", the seed of the winning ", {}), ("match_lookup", {"font": MONO, "color": NEON}), (" idea.", {})]],
+        ("Coupon (s81):  ", {"bold": True, "color": NEON}),
+        ("the schema engineer proposed ", {}), ("match_lookup", {"font": MONO, "color": NEON}),
+        (f" itself; the kept bundle beat the floor by +{DATA['schema_gain']:.2f} (lower bound "
+         f"+{DATA['schema_lb']:.2f}): confirmed.", {})]],
         size=17, anchor=MSO_ANCHOR.MIDDLE, margin=0.25, name="Coupon callout")
     strip(s, "2")
-    notes(s, "5")
+    notes(s, "6")
 
 
 def s6(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 2 · THE SAFETY NET AND THE THINKING LOOP", "One round of the planner", 6)
+    header(s, "SPEAKER 3 · THE THINKING LOOP, CHOOSING, SHIPPING", "One round of the planner", 7)
     w, h = 2.45, 1.75
     xs = [0.5, 3.35, 6.2]
     yt, yb = 1.85, 4.4
@@ -507,24 +508,28 @@ def s6(prs):
     # result card
     rx, rw = 9.0, 3.83
     tile(s, rx, yt, rw, 2.95, fill=TILE2, line=NEON, name="Gate result card")
-    tx(s, rx + 0.25, yt + 0.18, rw - 0.5, 0.35, "COUPON · match_lookup", size=12, bold=True, color=NEON)
+    tx(s, rx + 0.25, yt + 0.18, rw - 0.5, 0.35, "COUPON (s81) · coupon × expiration", size=12, bold=True, color=NEON)
     tx(s, rx + 0.25, yt + 0.5, rw - 0.5, 0.9, f"+{DATA['gate_gain']:.2f}", size=54, bold=True, color=NEON)
     tx(s, rx + 0.25, yt + 1.45, rw - 0.5, 1.4, [
         [("lower bound ", {"color": MUTED}), (f"+{DATA['gate_lb']:.2f} > 0", {"bold": True})],
         [("→ CONFIRMED", {"bold": True, "color": NEON})],
-        [("CV ", {"color": MUTED}), (f"{DATA['coupon_floor']:.2f} → {DATA['coupon_final']:.2f}", {"bold": True})]],
+        [("CV ", {"color": MUTED}), (f"{DATA['coupon_before']:.2f} → {DATA['coupon_final']:.2f}", {"bold": True})]],
        size=16, spacing=4)
     tile(s, rx, 5.0, rw, 1.15, fill=TILE, paras=[
-        [("entity_rate", {"font": MONO, "bold": True, "color": MUTED}), ("  ·  refuted", {"color": MUTED})],
-        [("made things worse; the planner saw it and never retried it", {"size": 13, "color": MUTED})]],
+        [("105 of 107 ideas refuted", {"bold": True, "color": TEXT})],
+        [("this one came from the diagnostics: weakest slice expiration = 2h (accuracy 0.741)",
+          {"size": 12, "color": MUTED})]],
         size=15, anchor=MSO_ANCHOR.MIDDLE, margin=0.2, name="Refuted card")
-    strip(s, "2")
-    notes(s, "6")
+    tx(s, 0.5, 6.38, 12.33, 0.4, [[("Also on the menu: ", {"bold": True, "color": NEON}),
+        ("codegen, the LLM writing one feature function behind six gates (at most 3 per run); proposed 0 times in "
+         "the s81 and s83 runs. Backup B2.", {"color": MUTED})]], size=11)
+    strip(s, "3")
+    notes(s, "7")
 
 
 def s7(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 3 · SAFE CODE, CHOOSING, SHIPPING", "When the menu isn't enough: codegen", 7)
+    header(s, "BACKUP B2 · SHOW ONLY IF ASKED", "Codegen: the LLM may write code, behind six gates", "B2")
     gates = [("Parse", "no open / eval"), ("Imports", "allow-list only"), ("Dry run", "2% of rows, ≤ 60 s"),
              ("Shape + rows", "row-independent, no peeking"), ("Full CV", "same 5 folds"),
              ("Paired gate", "beat the incumbent")]
@@ -558,15 +563,16 @@ def s7(prs):
         tile(s, x, 4.2, cw, 2.2, fill=TILE2 if i == 0 else TILE, paras=paras, size=15, spacing=6, margin=0.22,
              name=f"Codegen {hd}")
     strip(s, "3")
-    notes(s, "7")
+    notes(s, "B2")
 
 
 def s8(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 3 · SAFE CODE, CHOOSING, SHIPPING", "Picking the winner", 8)
-    steps = [("Stacker", "combines the best models' honest out-of-fold predictions; must pass the gate too"),
+    header(s, "SPEAKER 3 · THE THINKING LOOP, CHOOSING, SHIPPING", "Picking the winner", 8)
+    steps = [("Candidates", "the floor + every gate-confirmed experiment (stacks too: built during the search, "
+                             "gated like any other)"),
              ("Selection", "the simplest candidate within 1 SE of the best score wins"),
-             ("Holdout, opened once", "drops > 2 SE below CV? fall back to the floor")]
+             ("Holdout, opened once", "drops > 2 SE below CV and the floor does as well? ship the floor")]
     sw, sg = 3.7, 0.615
     for i, (hd, body) in enumerate(steps):
         x = 0.5 + i * (sw + sg)
@@ -588,9 +594,9 @@ def s8(prs):
              paras=f, size=13, bold=True, font=MONO, color=INK if hot else TEXT, align=PP_ALIGN.CENTER,
              anchor=MSO_ANCHOR.TOP, margin=0.08, name=f"Family {f}")
     tile(s, 7.75, 4.2, 5.08, 2.2, fill=TILE2, line=NEON, paras=[
-        [("A fixed rule picks the final model, not the LLM", {"bold": True, "size": 18})],
-        [("Coupon shipped  ", {"color": MUTED}), ("match_lookup", {"font": MONO, "color": NEON}),
-         ("  ·  gbdt", {"color": MUTED})],
+        [("A rule set before the run picks the final model: the LLM proposes, the evidence decides",
+          {"bold": True, "size": 16})],
+        [("Coupon shipped  ", {"color": MUTED}), ("gbdt + match_lookup + coupon × expiration", {"color": NEON})],
         [(f"CV {DATA['coupon_final']:.2f}", {"bold": True, "size": 30, "color": NEON})]],
         size=15, spacing=6, margin=0.25, anchor=MSO_ANCHOR.MIDDLE, name="Winner card")
     strip(s, "3")
@@ -599,7 +605,7 @@ def s8(prs):
 
 def s9(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 3 · SAFE CODE, CHOOSING, SHIPPING", "Shipping it, and why you can trust it", 9)
+    header(s, "SPEAKER 3 · THE THINKING LOOP, CHOOSING, SHIPPING", "Shipping it, and why you can trust it", 9)
     w, h = 6.0, 2.15
     pos = [(0.5, 1.85), (6.83, 1.85), (0.5, 4.25), (6.83, 4.25)]
     tile(s, *pos[0], w, h, fill=TILE, paras=[
@@ -645,7 +651,7 @@ def s9(prs):
 
 def s10(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "What each part adds: the ablation", 10)
+    header(s, "SPEAKER 4 · THE EVIDENCE", "What each part adds: the ablation", 10)
     for i, (key, name) in enumerate([("abl_coupon", "Coupon"), ("abl_head", "Headlines")]):
         a = DATA[key]
         vals = [None if a[k] is None else round(a[k] - a["floor"], 2) for k in ("ladder", "random", "full")]
@@ -664,6 +670,8 @@ def s10(prs):
     tile(s, 6.83, 5.8, 6.0, 0.62, fill=None, line=GREEN, paras=[[("Breadth matters: ", {"bold": True}),
          ("random search ran 31 experiments vs the ladder's 7 and nearly tied it", {"color": MUTED})]],
          size=13, anchor=MSO_ANCHOR.MIDDLE, margin=0.18)
+    tx(s, 0.5, 6.47, 12.33, 0.3, "Ladder, random and naive arms: s69 ablation on older code (no big-model stage). "
+       "Full agent: coupon s81, headlines s83.", size=10, color=MUTED)
     strip(s, "4")
     c, hd = DATA["abl_coupon"], DATA["abl_head"]
     notes(s, "10")
@@ -671,7 +679,7 @@ def s10(prs):
 
 def s11(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "Benchmark: every task beats its floor", 11)
+    header(s, "SPEAKER 4 · THE EVIDENCE", "Benchmark: every task beats its floor", 11)
     b = DATA["bench"]
     gains = [None if f is None else round(f - fl, 2) for _, _, fl, f in b]
     tile(s, 0.5, 1.85, 7.9, 4.55, fill=TILE, name="Benchmark chart tile")
@@ -694,7 +702,7 @@ def s11(prs):
 
 def s12(prs):
     s = new_slide(prs)
-    header(s, "SPEAKER 4 · THE EVIDENCE AND GOING BIG", "Going big: the agent decides, then argues with itself", 12)
+    header(s, "SPEAKER 2 · THE SAFETY NET AND GOING BIG", "Going big: the agent decides, then argues with itself", 5)
     steps = [("1 · MEASURE", "Cheap probe vs the floor", "same folds; must win by > 1 standard error"),
              ("2 · PROPOSE", "LLM call 1", "sees only numbers: scores, gain in SE, minutes left, every big model "
                                             "the menu admits here with time + memory estimates"),
@@ -725,7 +733,7 @@ def s12(prs):
                                                     (num(DATA["bench"][1][3]), {"bold": True, "size": 18, "color": INK})]],
          anchor=MSO_ANCHOR.MIDDLE, margin=0.2, name="Headlines result")
     tx(s, 0.5, 5.48, 12.33, 0.3, "WHAT WE SAY HONESTLY", size=11, bold=True, color=NEON)
-    honest = ["The fixed rule runs only when the LLM is unavailable",
+    honest = ["Without an LLM (outage or LLM-free mode) a fixed rule runs instead",
               "The critic is only as good as its facts: 2 early replays were misled, both fixed",
               "The big-model shortlist was informed by a released task",
               "Built Nov 30; the full run on this design is s83"]
@@ -733,8 +741,8 @@ def s12(prs):
     for i, t_ in enumerate(honest):
         tile(s, 0.5 + i * (ww + 0.15), 5.8, ww, 0.9, fill=TILE, paras=t_, size=12, color=TEXT,
              anchor=MSO_ANCHOR.MIDDLE, margin=0.12)
-    strip(s, "4")
-    notes(s, "12")
+    strip(s, "2")
+    notes(s, "5")
 
 
 def s_close(prs):
@@ -743,9 +751,9 @@ def s_close(prs):
     tx(s, 0.5, 1.3, 12.33, 1.6, ["A folder in. A verified file out.", "Every decision written down."], size=40,
        bold=True, font=HEAD)
     owners = [("1", "The idea + arrival", "the idea · formats · README parsing · leakage · test labels · folds"),
-              ("2", "Safety net + thinking loop", "the floor · schema engineer · hypotheses · diagnostics · menu · paired gate"),
-              ("3", "Safe code, choosing, shipping", "codegen safety · LLM outages · final pick · CV overfitting · cost · resume"),
-              ("4", "Evidence + going big", "ablation · benchmark · heavy stage · generality · hard coding? · limitations")]
+              ("2", "Safety net + going big", "the floor · probe · big-model decision · devil's advocate · schema engineer · analyst"),
+              ("3", "Thinking loop, choosing, shipping", "planner · menu · paired gate · codegen · final pick · cost · resume"),
+              ("4", "The evidence", "ablation · benchmark · what the LLM adds · generality · hard coding? · limitations")]
     gap = 0.22
     cw = (12.33 - 3 * gap) / 4
     for i, (k, hd, body) in enumerate(owners):
@@ -759,7 +767,7 @@ def s_close(prs):
                                                    [(body, {"size": 13, "color": MUTED})]], spacing=6, margin=0.18)
     tx(s, 0.5, 6.35, 12.33, 0.4, "Thank you. Questions?", size=18, bold=True, color=NEON)
     strip(s, "ALL")
-    notes(s, "13")
+    notes(s, "12")
 
 
 def s_backup(prs):
@@ -810,7 +818,7 @@ def s_roadmap(prs):
         ("6", "Floor + models", "pipelines/ · menu.py · encoders.py"),
         ("7", "LLM + cost", "llm.py · ledger.py · prices.yaml"),
         ("8", "Warm-up calls", "schema.py · analyst.py"),
-        ("9", "Planner + gate", "planner.py · diagnostics.py · ladder.py"),
+        ("9", "Planner + gate", "planner.py · heavy_decision.py · ladder.py"),
         ("10", "Codegen + sandbox", "codegen.py · sandbox.py · executor.py"),
         ("11", "Pick + ship", "stack.py · selection.py · package.py"),
         ("12", "Faults + evidence", "faults/ · ablation.py · runs/"),
@@ -840,12 +848,12 @@ def s_roadmap(prs):
 
 def main():
     NOTES.update(load_notes())
-    missing = [k for k in [str(i) for i in range(1, 14)] + ["B1", "R1"] if k not in NOTES]
+    missing = [k for k in [str(i) for i in range(1, 13)] + ["B1", "B2", "R1"] if k not in NOTES]
     assert not missing, f"guide has no section for slides {missing}"
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
     prs.core_properties.title = "SuperAgent: the journey of a task (4 speakers)"
-    for fn in (s_cover, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s_close, s_backup, s_roadmap):
+    for fn in (s_cover, s2, s3, s4, s12, s5, s6, s8, s9, s10, s11, s_close, s_backup, s7, s_roadmap):
         fn(prs)
     prs.save(OUT)
     print(OUT)

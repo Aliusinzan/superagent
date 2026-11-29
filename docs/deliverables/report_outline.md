@@ -102,9 +102,13 @@ evidence, and the menu bounds what the agent can try (the codegen hatch exists b
 For each trace: the state the planner saw (leaderboard + diagnostics), its hypothesis text, the experiment run, the
 paired-gate result (mean diff, SE, lower bound), confirmed / refuted, and what the next round did with it.
 
-- Tabular (coupon, s44b, development evidence): the schema hint `lookup_candidates` led the planner to
-  `match_lookup`; h02 confirmed +0.61 (lower +0.49) -> p02 gbdt CV 76.13 +/- 0.32 shipped (floor 75.51); entity_rate
-  + lookup refuted (-0.65, -0.24). [V1: replace with the v1.0 run's trace]
+- Tabular (coupon, s81, hybrid+ 420): the schema engineer proposed `match_lookup` (plus `time` and `Bar` orderings);
+  the kept bundle sh01 confirmed +0.60 (lower +0.35) -> s02 CV 76.11; the planner read the diagnostics (weakest
+  slice expiration = 2h, accuracy 0.741) and proposed coupon x expiration (h04): +0.55 (lower +0.39) -> p04 gbdt
+  CV 76.66 +/- 0.59 shipped (floor 75.51). 107 hypotheses: 2 confirmed, 105 refuted (entity-rate variants refuted
+  3 times: h02, h06, h10); stopped on the 105-round cap. [replace with the s83 / v1.0 coupon trace when it lands]
+- Big-model decision (headlines, s83): probe +2.39 (5.8 SE) -> proposer DeBERTa diff + e5 diff -> devil's advocate
+  revised to DeBERTa diff + cross (`planner_heavy/decision.json`). [shipped CV from s83]
 - Text pair (headlines, s44b): pairwise difference embed +2.39 confirmed, stacks +1.47 / +0.43 / +0.61 -> stack CV
   73.41 shipped (floor 68.17). Include the failure that preceded it (s42: 0 confirmed, planner proposed refused
   configs; fixed by feeding refusal reasons and admissible families back). [V1]
