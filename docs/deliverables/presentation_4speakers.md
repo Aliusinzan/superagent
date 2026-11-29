@@ -370,7 +370,7 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
   - **DeBERTa cross** needs about 16 GB and **DINOv2-L** about 17–18 GB, so both need the rented RTX 4090 (24 GB).
     The professor accepts numbers from any hardware.
   - **On a smaller GPU** the menu admits only the rungs that fit, and the run is still valid.
-- **Numbers:** headlines = s82 full agent (hybrid+ 420, 4090; [SCORE] written in by hand), p03 = s81 LLM-free
+- **Numbers:** headlines = s83 full agent (hybrid+ 720, 4090; [SCORE] when it lands), p03 = s81 LLM-free
   ladder (240 min), p12 = s79d LLM-free ladder (360 min; ladder alone 76.68). On p12 the stage's own stack scored
   78.25, below its best member at 82.95; the gate refused it, so nothing worse shipped.
 
@@ -600,14 +600,15 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 > floor every time: about one point on coupon, half a point on images, five and a half on practice text, nearly
 > five on practice tabular, and [GAIN] on headlines, at [SCORE]. Every run exited cleanly and passed verify."
 
-**Filling the blank (Speaker 4 owns this)**
-- The headlines run (s82) ends on the morning of Nov 30. Read `final` → shipped experiment and its CV from the run
-  (the team lead posts it in the group chat).
-- **[SCORE]** = the shipped CV, two decimals. **[GAIN]** = [SCORE] − 68.17. Write [SCORE] in the three `____` spots on
-  slide 11 (table), slide 5 (headlines result bar) and the full-agent bar label on slide 10, and say [GAIN] on slides 10
-  and 11. Expect roughly 76.5–77.5 (s81 reached 76.83 before its disk filled; s80c shipped 77.25), but say only the
-  real number.
-- If it is not in by the talk: say "the headlines run finishes today; the earlier full run shipped 77.25" and leave
+**Filling the blank (the headlines score)**
+- The headlines run (s83) ends on Nov 30 (about 08:00-14:30). The team lead posts the shipped CV in the group chat,
+  and the deck is rebuilt with it (`BLANK` in `build_slides_4p.py`), so the slides show it; nobody edits charts by
+  hand.
+- **[SCORE]** = the shipped CV, two decimals; **[GAIN]** = [SCORE] − 68.17.
+- **Speaker 2** says [SCORE] on slide 5 (end of "Say this"). **Speaker 4** says [GAIN] on slides 10 and 11.
+- Expect roughly 76.5–77.5 (the earlier fixed-rule runs: s81 reached 76.83 before its disk filled, s80c shipped
+  77.25), but say only the real number.
+- If it is not in by the talk: say "the headlines run finishes today; an earlier full run shipped 77.25" and leave
   the blank.
 
 **What this means**
@@ -748,11 +749,11 @@ submit; the frozen v1.0 runs are what we report."
 | 2 | Each speaker performs their slides with a stopwatch against the per-slide targets | 1, 2, 3, 4 |
 | 3 | Cross-questioning: each speaker is asked 5 questions on **another** speaker's leg (their backup leg) | all |
 | 4 | Full run-through with the deck, aim at 7:15, then 10 minutes of Q&A from `mock_qa.md` | all |
-| 5 | Speaker 4 writes the headlines [SCORE] into slides 10–12 (or `BLANK` in `build_slides_4p.py`, rebuild); one last timed run | all |
+| 5 | Deck rebuilt with the headlines [SCORE] (`BLANK` in `build_slides_4p.py`; slides 5, 10, 11); one last timed run | all |
 
 **Checklist before Dec 3**
 - [ ] Names in Part 0 and `SPEAKERS` in `build_slides_4p.py`; rebuild the deck.
-- [ ] Headlines [SCORE] in (Speaker 4): by hand in the pptx, or set `BLANK` in `build_slides_4p.py` and rebuild:
+- [ ] Headlines [SCORE] in: set `BLANK` in `build_slides_4p.py` and rebuild (slides 5, 10, 11):
       `uv run --no-project --with python-pptx python docs/deliverables/build_slides_4p.py`
 - [ ] One sentence on what coupon predicts (from its README) into Part 2.
 - [ ] Timed run-through: total ≤ 7:30, each speaker within ±10 s of 1:50.
@@ -841,7 +842,7 @@ read**, **prompts to give an AI assistant** (Claude, ChatGPT, Copilot, or any as
 
 #### Topic 5: Structure, profile, seal and folds (60 min)
 - **Learn:** structure detectors (pairs, groups, ordinal levels, missing-as-signal) use statistics only; the profile
-  is the only view of the data the LLM gets; leak suspects are dropped; the seal fingerprints every input and keeps
+  is the LLM's summary of the data (it never sees individual rows or test labels); leak suspects are dropped; the seal fingerprints every input and keeps
   test labels out; grouped folds keep an entity in one fold.
 - **Read:** `superagent/structure.py`, `superagent/profile.py`, `superagent/seal.py`, `superagent/folds.py`,
   `superagent/hygiene.py` (what may leave the machine in a prompt).
