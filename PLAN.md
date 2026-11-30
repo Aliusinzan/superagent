@@ -5,6 +5,13 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
+**Session 88 CLOSED (2026-12-01 ~00:30 +08:00): 4090 back (port 32317); PLAN 4b fixed (d0ea427); validation runs QUEUED on the 4090; full suite RUNNING on secondary.** Open targets: none. Code d0ea427 (origin + gpu2ts + secondary + 4090).
+- **4b DONE (d0ea427):** CatBoost's cost is CTR work per tree on categorical columns (~15-45 ms/tree at any row count; boosting is already Plain). Fix: each backend rung's timeout = min(timeout, `ladder.BACKEND_SHARE` 0.25 x budget / n_rungs). Schema-before-planner test passes (46 s). Fault case 11 not looked at (passes on gpu2).
+- **4090 chain s88** (tmux `s88`, `~/sa/s88_chain.sh`, STATUS `~/sa/s88/STATUS`, logs `~/sa/s88/{coupon,p07}.log`, runs `~/sa_repo/runs/s88/<task>`): waits (smoke every 2 min, up to 3 h) for the **user's VPN login in `tmux attach -t vpn`**, then coupon hybrid+ 240 -> p07 hybrid+ 240 (uploaded to `~/sa_data/practice/tasks/p07`), each + verify. Keepalive in tmux `keepalive`. After the reboot the `/etc/hosts` API pin was re-added.
+- **Suite (d0ea427) on secondary:** log `C:\sa_runs_s84\suite3.log` (ends `EXIT n`), started 00:24, ETA ~01:30.
+- **ETA** (from the VPN login, ~00:45): coupon done ~02:50-05:10, p07 done ~05:00-09:30 Dec 1 (basis: min_stop_share holds >= 120 of 240 min, max 240 + ~10-20 package/verify each).
+- **Next session first:** `ssh r4090 cat ~/sa/s88/STATUS`; suite3 `EXIT 0`? Then step 5's read-out (backends stage ran? `planner_backends/` b01/b02/stack + their timeouts, diversity rule fired?, shipped CV vs coupon s83 76.16 / s81 76.66 and p07 Gate 2 0.8105), step 6 (freeze, switch off what hurt), then the pre-freeze list (runbook paths, clean-clone README, report numbers, `v1.0` tag on user go). Freeze Dec 1 23:59.
+
 **Session 84 CLOSED (2026-11-30 ~10:45 +08:00 by the 4090 clock; talk today 16:30): talk materials final; backends stage + diversity rule committed; p03 + full suite RUNNING on the 4090.** Open targets: none. Code 4f83f50 (origin + gpu2ts; the 4090's `~/sa_repo` is at 64829cc on purpose, see below).
 
 **In flight on the 4090 (do not pull into `~/sa_repo` until p03 is done: a lazy import mid-run would mix code):**
