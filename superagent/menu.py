@@ -144,6 +144,15 @@ class Knobs(BaseModel):
         return False
 
 
+# Filled in when a gbdt / mixed_gbdt proposal omits them (the field defaults 100 / 0.1 suit LightGBM only). Same
+# tree counts and rates as ladder.BACKEND_SETTINGS, which the backend stage runs.
+BACKEND_DEFAULTS = {
+    "lightgbm": {},
+    "xgboost": {"n_estimators": 800, "learning_rate": 0.03},
+    "catboost": {"n_estimators": 1500, "learning_rate": 0.05},
+}
+
+
 class _GBDTParams(Knobs):
     backend: Literal["lightgbm", "xgboost", "catboost"] = "lightgbm"
     device: Literal["cpu", "gpu"] = "cpu"
@@ -156,6 +165,18 @@ class _GBDTParams(Knobs):
     reg_lambda: float = Field(0.0, ge=0, le=1000)
     encoding: Literal["native", "ordinal", "onehot"] = "native"
     drop_cols: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _backend_defaults(cls, data):
+        """Tree count and learning rate the proposal left out come from its backend (BACKEND_DEFAULTS), not the
+        LightGBM-sized 100 / 0.1 (s83 coupon: CatBoost got 100 trees at lr 0.1 -> 0.719, refuted)."""
+        if isinstance(data, dict):
+            d = BACKEND_DEFAULTS.get(data.get("backend") or "lightgbm", {})
+            missing = {k: v for k, v in d.items() if data.get(k) is None}
+            if missing:
+                data = {**data, **missing}
+        return data
 
     @model_validator(mode="after")
     def _device(self):

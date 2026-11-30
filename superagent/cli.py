@@ -290,6 +290,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                                  max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)),
                                  min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", MIN_STOP_SHARE)),
                                  diversity_rounds=int((cfg.get("planner") or {}).get("diversity_rounds", DIVERSITY_ROUNDS)),
+                                 min_detectable=bool((cfg.get("planner") or {}).get("min_detectable", False)),
                                  max_rounds=round_cap(budget_min, float((cfg.get("planner") or {}).get(
                                      "rounds_per_hour", ROUNDS_PER_HOUR))))
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])

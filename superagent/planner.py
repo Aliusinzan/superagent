@@ -52,8 +52,9 @@ from typing import Any, Literal
 
 import numpy as np
 from pydantic import BaseModel, Field, model_validator
+from scipy import stats
 
-from .evaluate import paired_gate
+from .evaluate import GATE_CONFIDENCE, paired_gate
 from .ledger import BudgetExceeded
 from .metrics import get_metric
 from .state import append_jsonl, atomic_write_json, read_jsonl
@@ -69,6 +70,9 @@ MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the sa
 ROUNDS_PER_HOUR = 15      # hybrid+ (s81, user 2026-11-29): cap = max(MAX_ROUNDS, this x budget hours)
 DIVERSITY_ROUNDS = 8      # hybrid+ (s84): this many non-confirmed runs in a row of one model kind -> that kind is
                           # refused until a run of another kind (s83 coupon: 180 of 184 experiments were LightGBM variants)
+DETECTABLE_WINDOW = 5     # hybrid+ (s85): the gate's detectable gain = t(GATE_CONFIDENCE, n-1) x median paired se of
+DETECTABLE_MIN = 2        # the last DETECTABLE_WINDOW gated runs (needs DETECTABLE_MIN of them); proposals predicting
+                          # less are refused (stage `detectable`). s83 headlines: stack C sweeps predicted +0.0002.
 
 
 def model_kind(cfg: dict | None) -> str:
@@ -227,6 +231,12 @@ def menu_digest(switches: dict | None = None, spec=None, profile: dict | None = 
             fields.append(s)
         desc = "" if fam else " ".join((d.get("description") or "").split())
         lines.append(f"{head}: " + "; ".join(fields) + (f"  -- {desc}" if desc else ""))
+        if fam in ("gbdt", "mixed_gbdt"):
+            from .menu import BACKEND_DEFAULTS
+            per = "; ".join(f"{b} {v['n_estimators']} trees, lr {v['learning_rate']}"
+                            for b, v in BACKEND_DEFAULTS.items() if v)
+            lines.append(f"  ({fam}: n_estimators / learning_rate left out -> backend defaults: {per}; "
+                         "lightgbm uses the field defaults)")
     if spec is not None:
         from .menu import usable_encoders
         enc = usable_encoders(spec)
@@ -250,7 +260,7 @@ class Planner:
                  hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
                  role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = "",
                  max_empty_rounds: int = EMPTY_ROUNDS, fallback=None, min_stop_share: float = 0.0,
-                 diversity_rounds: int = 0):
+                 diversity_rounds: int = 0, min_detectable: bool = False):
         """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
         after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
         (a hard line below the caps). prompt_note: appended to the system prompt. fallback: an object with
@@ -261,6 +271,7 @@ class Planner:
         self.run_dir = Path(run_dir)
         self.min_stop_share = float(min_stop_share)
         self.diversity_rounds = int(diversity_rounds)  # 0 = off (ladder, heavy and other fixed proposers)
+        self.min_detectable = bool(min_detectable)  # False = off (fixed proposers predict no gain)
         self.role = role
         self.whitelist = whitelist
         self.cost_stop_cny = cost_stop_cny
@@ -434,9 +445,30 @@ class Planner:
                 f"the last {self.diversity_rounds} runs were all {blocked} and none beat the incumbent: {blocked} "
                 "configs are refused until a run of another kind. Propose a different family or backend (a stack "
                 "of diverse finished runs counts as another kind).")}
+        det = self.detectable_gain()
+        if det is not None:
+            state["gate"] = {"detectable_gain": round(det, 5), "rule": (
+                f"the paired gate can only confirm a gain of about {det:.4f} or more (t x the paired se of recent "
+                "runs). Proposals whose predicted_gain is below it are refused: propose changes big enough to "
+                "show, not fine sweeps of one knob.")}
         if self.diagnostics:
             state["incumbent_diagnostics"] = self._diagnostics_text()
         return state
+
+    def detectable_gain(self) -> float | None:
+        """Smallest gain the paired gate is likely to confirm, from the recent runs' paired se; None when the rule
+        is off, too few runs were gated, or their spread was zero."""
+        if not self.min_detectable:
+            return None
+        recent = [a for a in self.attempts if a.get("gate_se") is not None and (a.get("gate_n") or 0) >= 2]
+        recent = recent[-DETECTABLE_WINDOW:]
+        if len(recent) < DETECTABLE_MIN:
+            return None
+        se = float(np.median([float(a["gate_se"]) for a in recent]))
+        if not np.isfinite(se) or se <= 0:
+            return None
+        n = min(int(a["gate_n"]) for a in recent)
+        return float(stats.t.ppf(GATE_CONFIDENCE, n - 1) * se)
 
     def _hints(self, lb: list[dict]) -> dict:
         """What the menu will admit for this task's data and structure (menu.admissible_hints), plus the finished
@@ -539,6 +571,12 @@ class Planner:
             reason = (f"diversity: the last {self.diversity_rounds} runs were all {blocked} with no confirmed gain; "
                       "propose another family or backend first")
             self.failed.append({"config": prop.config, "stage": "diversity", "reason": reason, "round": round_no})
+            return reason
+        det = self.detectable_gain() if slot != "fallback" else None
+        if det is not None and float(prop.predicted_gain) < det:
+            reason = (f"detectable: predicted_gain {float(prop.predicted_gain):.5f} < {det:.5f}, the smallest gain "
+                      "the paired gate can confirm here; propose a bigger change")
+            self.failed.append({"config": prop.config, "stage": "detectable", "reason": reason, "round": round_no})
             return reason
         why = self.whitelist(adm.runner) if self.whitelist is not None else None
         if why:
@@ -748,7 +786,8 @@ class Planner:
                          cv=res["cv"]["mean"], se=res["cv"]["se"])
             attempt.update(outcome=status, cv=round(res["cv"]["mean"], 5),
                            observed_gain=round(gate["mean_diff"], 5), gate_lower=round(gate["lower"], 5)
-                           if np.isfinite(gate["lower"]) else None)
+                           if np.isfinite(gate["lower"]) else None,
+                           gate_se=float(gate["se"]) if np.isfinite(gate["se"]) else None, gate_n=gate["n_pairs"])
             if status == "confirmed":
                 self.incumbent = exp_id
                 self.rejections = 0

@@ -51,6 +51,7 @@ planner:
   min_stop_share: 0.5        # hybrid+: LLM `stop` answers and the non-confirmed stop are held back until this share of the budget is used (s77/s78; code default planner.MIN_STOP_SHARE)
   diversity_rounds: 8        # hybrid+ (s84): this many non-confirmed runs in a row of one model kind (family, + backend for gbdt) -> that kind refused until another kind runs; 0 = off
   backend_stage: true        # hybrid+ (s84): a gbdt incumbent after the schema stage is rerun on the other two GBDT backends + one stack (no LLM)
+  min_detectable: true       # hybrid+ (s85): refuse LLM proposals whose predicted_gain is below the gain the paired gate can detect (t x median paired se of the last 5 gated runs); false = off
   rounds_per_hour: 15        # hybrid+: round cap = max(30, this x budget hours) (s81; 420 min -> 105)
   schema: true               # 2.8 schema engineer before the analyst (superagent/schema.py)
 
