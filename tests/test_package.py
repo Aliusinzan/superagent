@@ -57,3 +57,56 @@ def test_standalone_predicts_from_a_native_npy_test_file(tmp_path):
     out = tmp_path / "pred_npy.csv"
     assert predict_file(sol, raw, out) == 50
     assert out.read_bytes() == (run / "final" / "predictions.csv").read_bytes()
+
+
+def _packaged(tmp_path):
+    run, _ = _run_dir(tmp_path)
+    (run / "manifest.json").write_text(json.dumps({"test_rows": 50}), encoding="utf-8")
+    assert run_experiment(run, "floor", {"family": "gbdt", "encoding": "onehot"}, timeout_s=300)["status"] == "ok"
+    return run
+
+
+def test_standalone_check_retries_after_freeing_the_gpu(tmp_path, monkeypatch):
+    """s83 headlines: the first standalone predict.py failed (run process still held the GPU) and the floor
+    shipped. Now a failed first attempt is retried after _free_gpu, and the error is kept."""
+    import superagent.package as pk
+    run = _packaged(tmp_path)
+    real, calls, freed = pk._run_predict, [], []
+    monkeypatch.setattr(pk, "_free_gpu", lambda: freed.append(1))
+
+    def flaky(sol, test_path, out, timeout_s, env):
+        calls.append(env)
+        if len(calls) == 1:
+            import subprocess
+            return subprocess.CompletedProcess([], 1, "", "Traceback ...\ntorch.OutOfMemoryError: CUDA out of memory")
+        return real(sol, test_path, out, timeout_s, env)
+    monkeypatch.setattr(pk, "_run_predict", flaky)
+    info = package(run, "floor")
+    assert info["standalone_identical"] and info["standalone_attempt"] == "gpu_retry" and freed
+    assert "CUDA out of memory" in info["standalone_errors"][0] and calls == [None, None]
+
+
+def test_standalone_check_falls_back_to_cpu_and_reports_the_end_of_the_error(tmp_path, monkeypatch):
+    import subprocess
+    import superagent.package as pk
+    run = _packaged(tmp_path)
+    real = pk._run_predict
+    monkeypatch.setattr(pk, "_free_gpu", lambda: None)
+
+    def gpu_broken(sol, test_path, out, timeout_s, env):
+        if env is None:
+            return subprocess.CompletedProcess([], 1, "", "x" * 5000 + "\nRuntimeError: CUDA error: the real cause")
+        assert env == {"CUDA_VISIBLE_DEVICES": ""}
+        return real(sol, test_path, out, timeout_s, env)
+    monkeypatch.setattr(pk, "_run_predict", gpu_broken)
+    info = package(run, "floor")
+    assert info["standalone_attempt"] == "cpu"   # CPU-only host: identical; GPU host: agreement >= 0.99
+    assert info["standalone_identical"] or info["standalone_cpu_agreement"] >= pk.CPU_MIN_AGREEMENT
+    assert "CPU fallback" in (run / "final" / "run_report.md").read_text(encoding="utf-8")
+
+    def all_broken(sol, test_path, out, timeout_s, env):
+        return subprocess.CompletedProcess([], 1, "", "x" * 5000 + "\nRuntimeError: the real cause")
+    monkeypatch.setattr(pk, "_run_predict", all_broken)
+    with pytest.raises(PackageError) as e:
+        package(run, "floor")
+    assert str(e.value).count("RuntimeError: the real cause") == 3   # the exception line survives, every attempt

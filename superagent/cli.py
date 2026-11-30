@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -864,14 +863,13 @@ def verify_report(run_dir: Path) -> tuple[list[str], dict]:
                 problems.append(f"unknown labels in predictions: {sorted(bad)[:5]}")
 
     with tempfile.TemporaryDirectory(prefix="sa_verify_") as td:
-        out = Path(td) / "pred.csv"
-        proc = subprocess.run([sys.executable, "-I", str(sol / "predict.py"),
-                               str((run_dir / "sealed" / "test_X.parquet")), str(out)],
-                              cwd=str(sol), capture_output=True, text=True, encoding="utf-8")
-        if proc.returncode != 0:
-            problems.append(f"standalone predict.py failed: {proc.stderr[-1000:]}")
-        elif out.read_bytes() != pred_path.read_bytes():
-            problems.append("standalone predict.py output differs from final/predictions.csv")
+        # s84: the packager's own check (GPU, GPU retry, CPU with the agreement floor) so verify accepts exactly
+        # what package accepted
+        from .package import PackageError, _standalone_check
+        try:
+            _standalone_check(sol, run_dir / "sealed" / "test_X.parquet", pred_path, Path(td) / "pred.csv", 7200)
+        except PackageError as e:
+            problems.append(str(e)[-1500:])
 
     lp, li = _check_ledger(run_dir)
     problems += lp

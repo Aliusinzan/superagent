@@ -138,21 +138,66 @@ def package(run_dir: Path, exp_id: str, timeout_s: float = 1800) -> dict:
 
     # standalone check: fresh process, cwd outside the repo so only the vendored code is importable
     check = final / "predictions_standalone.csv"
-    check.unlink(missing_ok=True)
     t0 = time.time()
-    proc = subprocess.run([sys.executable, "-I", str(sol / "predict.py"), str(test_path.resolve()), str(check.resolve())],
-                          cwd=str(sol), capture_output=True, text=True, encoding="utf-8", timeout=timeout_s)
-    if proc.returncode != 0:
-        raise PackageError(f"standalone predict.py failed:\n{proc.stderr[-3000:]}")
-    identical = check.read_bytes() == pred.read_bytes()
-    if not identical:
-        raise PackageError("standalone predict.py output differs from predictions.csv")
-    check.unlink()
+    info = {"exp_id": exp_id, "rows": n, **_standalone_check(sol, test_path, pred, check, timeout_s)}
+    info["standalone_seconds"] = round(time.time() - t0, 1)
     write_hashes(run_dir)
-    info = {"exp_id": exp_id, "rows": n, "standalone_identical": True,
-            "standalone_seconds": round(time.time() - t0, 1)}
     atomic_write_text(final / "run_report.md", run_report(run_dir, exp_id, result, spec, info))
     return info
+
+
+CPU_MIN_AGREEMENT = 0.99  # CPU float32 vs GPU float16 encoders may flip a few near-tie rows, no more
+
+
+def _free_gpu() -> None:
+    """Release this process's GPU memory before a fresh predict.py loads its own copy of the encoders
+    (s83 headlines: the standalone check failed while the run process still held the models)."""
+    import gc
+    from . import encoders
+    encoders._MODELS.clear()
+    gc.collect()
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def _run_predict(sol: Path, test_path: Path, out: Path, timeout_s: float, env: dict | None):
+    import os
+    out.unlink(missing_ok=True)
+    return subprocess.run([sys.executable, "-I", str(sol / "predict.py"), str(test_path.resolve()), str(out.resolve())],
+                          cwd=str(sol), capture_output=True, text=True, encoding="utf-8", timeout=timeout_s,
+                          env=None if env is None else {**os.environ, **env})
+
+
+def _standalone_check(sol: Path, test_path: Path, pred: Path, check: Path, timeout_s: float) -> dict:
+    """predict.py in a fresh process must reproduce predictions.csv. Attempts: as is; once more after freeing
+    this process's GPU memory; then on the CPU only (CUDA hidden). A GPU attempt must be byte-identical. The CPU
+    attempt may differ by float precision: accepted when >= CPU_MIN_AGREEMENT of the rows agree (predictions.csv,
+    the in-process output, still ships). Every failure raises PackageError with the END of stderr (the exception)."""
+    errors = []
+    for attempt, env in (("gpu", None), ("gpu_retry", None), ("cpu", {"CUDA_VISIBLE_DEVICES": ""})):
+        if attempt != "gpu":
+            _free_gpu()
+        proc = _run_predict(sol, test_path, check, timeout_s, env)
+        if proc.returncode != 0:
+            errors.append(f"[{attempt}] exit {proc.returncode}:\n{proc.stderr[-1500:]}")
+            continue
+        if check.read_bytes() == pred.read_bytes():
+            check.unlink()
+            return {"standalone_identical": True, "standalone_attempt": attempt, "standalone_errors": errors}
+        if attempt != "cpu":
+            check.unlink(missing_ok=True)
+            raise PackageError("standalone predict.py output differs from final/predictions.csv")
+        import pandas as pd
+        a, b = pd.read_csv(pred), pd.read_csv(check)
+        check.unlink()
+        agree = float((a.iloc[:, -1].astype(str).values == b.iloc[:, -1].astype(str).values).mean()) \
+            if a.shape == b.shape and a.iloc[:, :-1].equals(b.iloc[:, :-1]) else 0.0
+        if agree < CPU_MIN_AGREEMENT:
+            raise PackageError(f"standalone predict.py on the CPU agrees on only {agree:.4f} of the rows")
+        return {"standalone_identical": False, "standalone_attempt": "cpu", "standalone_cpu_agreement": agree,
+                "standalone_errors": errors}
+    raise PackageError("standalone predict.py failed:\n" + "\n".join(errors))
 
 
 def _majority_class(run_dir: Path, spec: dict):
@@ -244,7 +289,9 @@ def run_report(run_dir: Path, exp_id: str, result: dict, spec: dict, info: dict)
         "## Selected",
         f"- `{exp_id}`: {json.dumps({k: v for k, v in result['config'].items() if k != 'plugin'})}",
         f"- CV {cv.get('mean', float('nan')):.4f} ± {cv.get('se', float('nan')):.4f}; decision rule: {cv.get('decision') or 'argmax'}",
-        f"- Predictions: {info['rows']} rows; standalone `predict.py` output byte-identical: {info['standalone_identical']}",
+        f"- Predictions: {info['rows']} rows; standalone `predict.py` output byte-identical: {info['standalone_identical']}"
+        + (f" (CPU fallback, {info.get('standalone_cpu_agreement', 1.0):.4f} of rows agree)"
+           if info.get('standalone_attempt') == 'cpu' else ""),
         "",
     ]
     sel_path = run_dir / "selection.json"
