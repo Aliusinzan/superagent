@@ -25,17 +25,20 @@ OUT = Path(__file__).with_name("SuperAgent_presentation_4speakers.pptx")
 SPEAKERS = {"1": "Speaker 1", "2": "Speaker 2", "3": "Speaker 3", "4": "Speaker 4"}
 
 # ---------------------------------------------------------------- palette
-BG = "07070C"      # near-black canvas (minimalist black + neon purple / blue, user 2026-11-30)
-TILE = "11111B"    # default tile
-TILE2 = "18162B"   # raised tile, faint violet
-LINE = "2C2A4A"    # hairlines / grid
-DEEP = "1E2A66"    # deep blue (chart bars, fills with light text)
-GREEN = "2F9BFF"   # neon blue (fills with dark text)
-NEON = "B26BFF"    # neon purple (accent text, highlighted fills)
-TEXT = "EDEBFA"    # near-white text
-MUTED = "9A97B8"
-INK = "07070C"     # text on neon fills
-LOCK = "2A2838"    # locked / unavailable tile
+# s84 (user, 2026-11-30): the palette of the master deck `Actual Final Presentation.pptx` (navy / cyan / periwinkle),
+# mapped role by role from it. The master is patched with patch_deck.py, not rebuilt: this builder's text predates
+# the team's 60 hand edits, so use it only to draft a NEW slide, then copy that slide's shapes into the master.
+BG = "0D1628"      # navy canvas
+TILE = "141F34"    # default tile (the master alternates 141F34 / 172640)
+TILE2 = "203451"   # raised tile
+LINE = "3D5C87"    # hairlines / grid
+DEEP = "345586"    # deep blue (chart bars, fills with light text)
+GREEN = "8EA4FF"   # periwinkle (fills with dark text)
+NEON = "67E1F2"    # cyan (accent text, highlighted fills; the master uses 2B4B73 for most former neon pills)
+TEXT = "F3F7FF"    # near-white text
+MUTED = "B0BFD6"   # secondary text (the master also uses 9EAFC9)
+INK = "08182B"     # text on cyan fills
+LOCK = "404A60"    # locked / unavailable tile
 HEAD, BODY, MONO = "Calibri", "Calibri", "Consolas"
 
 # ---------------------------------------------------------------- numbers (BLANK = headlines s82, filled in by Speaker 4)

@@ -1734,3 +1734,8 @@ uns`): 35 ledgers, 2130 calls, 3,605,761 in / 851,848 out, CNY 11.2990 official,
 - `cli.verify` reuses the same check, so verify accepts exactly what package accepted. Unused `subprocess` import dropped from cli.
 - Why: s83 headlines' only failed attempt sent the agent to the floor (0.6817 vs p77 0.7787) and needed a manual repack; the autonomy marks need the agent to recover alone.
 - Tests: 2 new (retry after freeing GPU; CPU fallback + error tail kept on all-fail); test_package + test_watchdog 17 passed.
+
+## 2026-11-30 ~10:50 +08:00 — s84: master deck = Actual Final Presentation.pptx (user)
+- User: all further deck work keeps the exact design and colours of `docs/deliverables/Actual Final Presentation.pptx`. Shape-by-shape diff vs the generated `SuperAgent_presentation_4speakers.pptx`: same 15 slides and shapes; recoloured (bg 07070C -> 0D1628, tiles 11111B -> 141F34/172640, neon B26BFF -> cyan 67E1F2 text / 2B4B73 pills, blue 2F9BFF -> 8EA4FF, text EDEBFA -> F3F7FF, muted 9A97B8 -> B0BFD6/9EAFC9) and 60 texts rewritten by the team.
+- New `docs/deliverables/patch_deck.py`: edits the master in place (ops text / clone / move; a text edit keeps its run's format; refuses to overwrite a file PowerPoint has open). Test on a copy: headlines `____` -> 77.87 on slides 5 and 11 plus a cloned stage pill; the diff shows only those three changes, fonts/sizes/colours unchanged.
+- `build_slides_4p.py` palette moved to the master's colours (only for drafting a new slide). Master pptx added to git.
