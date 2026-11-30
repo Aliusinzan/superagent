@@ -1,7 +1,21 @@
 # Final presentation: four speakers, equal time (speaker script)
 
-**Deck:** `SuperAgent_presentation_4speakers.pptx` (built by `build_slides_4p.py`; its speaker notes come from this
-file, so edit here and rebuild). **Talk length: about 7:25**, Q&A afterwards. **Four speakers, about 1:50 each.**
+**Deck:** `Actual Final Presentation (headlines 77.87).pptx`, the team's master deck (navy / cyan, the team's own
+wording) with the headlines score filled in on Nov 30. It is edited with `patch_deck.py`, never rebuilt, so the
+"On the slide" lines below describe the content; the exact wording on screen is the team's. **Talk length: about
+7:25**, Q&A afterwards. **Four speakers, about 1:50 each.**
+
+**Changed on Nov 30 (read this first):**
+- **Headlines shipped 77.87** (s83: p77, a stack the LLM planner proposed over the two DeBERTa fine-tunes, the
+  probe, the floor and eight other finished experiments; floor 68.17, gain +9.70).
+  It is on slides 5, 10 and 11; say it where the script says so. No blanks are left.
+- **Two additions to the code after the s83 run** (in v1.0, behind none of the numbers on the slides, and not on
+  the 15-step strip): the **backends stage** (tables: the best model's features rerun on two other boosting
+  libraries, then one stack; slide 8) and the **diversity rule** (the planner may not keep trying the same kind of
+  model; slide 7). Mention them only where the script does, and always as "added after the run on these slides".
+- **Packaging now retries on its own** (slide 9). Why: in s83 headlines the first packaging check failed, so the
+  agent shipped the floor; we repackaged the selected model by hand. That one manual step is disclosed in the Q&A
+  bank; say it plainly if asked.
 
 The talk follows **one task** (coupon, released task 1) as it travels through SuperAgent, from a raw folder to a
 verified `predictions.csv`. Each speaker carries the task through one leg of the trip and hands it to the next.
@@ -24,8 +38,8 @@ How each slide is laid out:
 
 **Running example:** the coupon task. Numbers come from the s81 final-run simulation (full agent, `hybrid+`,
 420-minute budget, rented RTX 4090, Nov 29) where one exists, older development runs otherwise (sources in Part 2).
-**The headlines shipped score is a blank (`____`)**: that run (s82) finishes on the morning of Nov 30. **Speaker 4
-writes it on slides 10, 11 and 12 and says it** (see "Filling the blank" under Slide 11).
+**The headlines shipped score is 77.87** (s83 full agent, hybrid+ 720, 4090, Nov 30); see "The headlines number"
+under Slide 11.
 
 ---
 
@@ -153,8 +167,9 @@ the story of how it got from 75.51 to 76.66 without a human.
 | Planner example: coupon × expiration +0.55 / lower bound +0.39, CV 76.11 → 76.66; 105 of 107 ideas refuted | 7 | s81 (h04) |
 | Coupon run: 105 LLM rounds, 2 confirmed / 105 refuted, CNY 8.46 | 9 | s81 (official price; under the 20 cap) |
 | Floor on 5 tasks: coupon 75.51, headlines 68.17, p03 83.58, p05 95.59, p07 76.37 | 4 | s81 (coupon, headlines, p03), s71 Gate 2 (p05, p07) |
-| Ablation gains over the floor: coupon ladder +0.65, random 0.00, full +1.15; headlines ladder +4.83, random +4.69, full **____**; naive −0.87 / −17.80 | 10 | ladder/random/naive: s69 LLM-free ablation (older code, no heavy stage); full agent: coupon s81, headlines s82 |
-| Benchmark floor → shipped: coupon 75.51 → 76.66, headlines 68.17 → **____**, p03 83.58 → 89.16, p05 95.59 → 96.23, p07 76.37 → 81.05 | 11 | coupon s81, headlines s82, p03 s81 (ladder 240), p05/p07 s71 Gate 2; p03 and p07 are macro-F1, the rest accuracy |
+| Ablation gains over the floor: coupon ladder +0.65, random 0.00, full +1.15; headlines ladder +4.83, random +4.69, full **+9.70**; naive −0.87 / −17.80 | 10 | ladder/random/naive: s69 LLM-free ablation (older code, no heavy stage); full agent: coupon s81, headlines s83 |
+| Benchmark floor → shipped: coupon 75.51 → 76.66, headlines 68.17 → **77.87 ± 0.54**, p03 83.58 → 89.16, p05 95.59 → 96.23, p07 76.37 → 81.05 | 5, 11 | coupon s81, headlines s83 (p77, a stack), p03 s81 (ladder 240), p05/p07 s71 Gate 2; p03 and p07 are macro-F1, the rest accuracy |
+| Later coupon run (notes only): s83 coupon shipped 76.16 ± 0.56; 184 experiments, 180 of them LightGBM variants; XGBoost never ran, CatBoost once, no stack | 7, 8 (notes) | s83 coupon; the reason for the diversity rule and the backends stage |
 | Big-model decision: headlines probe 70.56 vs floor 68.17 (+2.39, 5.8 SE); proposer DeBERTa diff + e5 diff, devil's advocate revised to DeBERTa diff + cross | 5 | s83 `planner_heavy/decision.json` |
 | Under the earlier fixed rule (notes only): p03 probe 0.19 below the floor → big models skipped, small fine-tune 89.16; p12 64.99 → 82.95 | 5 (notes) | s82 / s81, s81 p03, s79d p12 |
 
@@ -315,7 +330,7 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
   difference + e5-large difference (132.1 of 286.6 min) · devil's advocate: "both are difference models, so
   redundant; the cross-encoder still fits (146.6 min)" · **Revised to DeBERTa difference + cross**, the pair our
   three-seed check found best
-- Result bar: headlines floor 68.17 → shipped **____** (s83)
+- Result bar: headlines floor 68.17 → shipped **77.87** (s83)
 - Four "honestly" tiles: the fixed rule runs only when the LLM is unavailable · the critic is only as good as its
   facts (2 early replays misled, both fixed) · the big-model shortlist was informed by a released task · built
   Nov 30, the full run is s83
@@ -325,7 +340,8 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
 > standard error. Then the LLM proposes, from numbers only, which big models are worth the time, or none. A second
 > call plays devil's advocate and may overturn the decision, but only by citing a number. On headlines the probe won
 > by 5.8 standard errors. The LLM picked two similar models; the critic pointed out the redundancy and swapped one
-> for a cross-encoder, the combination our own tests found best. It shipped [SCORE]."
+> for a cross-encoder, the combination our own tests found best. Headlines shipped 77.87, up from a floor of
+> 68.17."
 
 **What this means**
 - **Why we changed it (Nov 30):** until then a fixed stage ran DeBERTa whenever the data had two text columns. That
@@ -345,6 +361,9 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
 - **Without the LLM** (API down, ladder strategy) the old fixed rule runs, so a run never depends on the API.
 - **Earlier results under the fixed rule:** practice p12 (100-class images) DINOv2-B fine-tune 64.99 → 82.95; p03
   probe failed, big models skipped, small fine-tune 89.16.
+- **The second probe, live on Nov 30 (p03, running during the talk; say only if asked):** the frozen probe lost to
+  the floor (−0.186) as in s81, so the small fine-tune ran as a second probe and beat the floor by +5.58 (SE 0.25);
+  the LLM then chose e5-large-v2 (the devil's advocate overturned the first pick). Its final score is not in yet.
 - **How it chooses (no task names):**
   - **The trigger** is the floor's route, which comes from data structure. Two text columns get DeBERTa (pair
     modes); one text column gets a single-text DeBERTa fine-tune; images get DINOv2; tables get no heavy stage.
@@ -370,7 +389,7 @@ Run-to-run spread is about 0.4–0.8 points, so trust large differences, not the
   - **DeBERTa cross** needs about 16 GB and **DINOv2-L** about 17–18 GB, so both need the rented RTX 4090 (24 GB).
     The professor accepts numbers from any hardware.
   - **On a smaller GPU** the menu admits only the rungs that fit, and the run is still valid.
-- **Numbers:** headlines = s83 full agent (hybrid+ 720, 4090; [SCORE] when it lands), p03 = s81 LLM-free
+- **Numbers:** headlines = s83 full agent (hybrid+ 720, 4090; shipped p77, a stack, CV 77.87 ± 0.54), p03 = s81 LLM-free
   ladder (240 min), p12 = s79d LLM-free ladder (360 min; ladder alone 76.68). On p12 the stage's own stack scored
   78.25, below its best member at 82.95; the gate refused it, so nothing worse shipped.
 
@@ -461,6 +480,12 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
   budget hour (720 min → 180), or 90% of the cost cap. Coupon s81 (420 min) stopped on its 105-round cap.
 - **Refuted ideas can return in a new form**: entity-rate features were refuted three times in s81 (h02, h06, h10)
   as the planner varied them; every try is in the log.
+- **Diversity rule (added Nov 30, after the runs on these slides):** after 8 runs in a row of one kind of model
+  (the family, plus the library for boosted trees, e.g. LightGBM) with no confirmed gain, the menu refuses that
+  kind until a different kind has run, and the planner's summary says so. Why: in the s83 coupon run 180 of 184
+  experiments were LightGBM variants; XGBoost never ran. The LLM itself noticed ("all top-5 and every recent attempt
+  use LightGBM") but kept tweaking. If both proposals are refused, the fixed ladder's next rung of another kind runs.
+  `planner.py` `model_kind`, `blocked_kind`; config `planner.diversity_rounds: 8`.
 
 **If they ask**
 - *"Isn't this just AutoML with a chat wrapper?"* → "AutoML tries a fixed grid. Our planner reads *why* the model is
@@ -468,6 +493,9 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
   ablation on slide 10 measures what the LLM adds."
 - *"What does 'lower bound +0.39' mean?"* → "Even pessimistically, the gain is about 0.4 points. The gate needs
   that lower bound to be above zero."
+- *"What if the planner gets stuck on one idea?"* → "Since Nov 30 it can't for long: after eight runs of the same kind
+  of model without a gain, that kind is blocked until it tries something else. We added it after a coupon run spent
+  180 of 184 experiments on one library."
 
 
 #### Slide 8: Picking the winner (0:35)
@@ -496,10 +524,21 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 - **Why a holdout if we already have CV?** After dozens of experiments, CV itself can be slightly overfit: we picked
   the winner *because* it scored well there. The holdout is data we never chose anything on.
 - The candidates are the floor plus every confirmed experiment, nothing else.
+- **Backends stage (added Nov 30, after the runs on these slides; tables only):** right after the schema engineer,
+  the agent reruns the current best boosted-tree model's own features on the two other boosting libraries
+  (CatBoost, XGBoost; each with settings that suit it, e.g. CatBoost with 1500 trees instead of the menu default
+  100, both reading the raw categories),
+  then stacks the three. Each run must pass the same paired gate to replace the incumbent. No LLM, no cost.
+  Why: a stack only helps when its members make *different* mistakes, and different libraries do; in s83 coupon no
+  stack and no XGBoost ever ran. `ladder.backend_stage`; config `planner.backend_stage: true`. Its first full run is
+  after the talk, so there is no number for it yet.
 
 **If they ask**
 - *"How do you avoid overfitting to CV with so many experiments?"* → "Three layers: the paired gate, then the
   simplest within one SE, then a one-time holdout check against the floor."
+- *"Does stacking help on tables?"* → "Only with different members. Since Nov 30, on tables the agent builds one
+  stack from three different boosting libraries over the same features; it ships only if it wins on the same folds.
+  We have no score for it yet: its first full run is after this talk."
 
 #### Slide 9: Shipping it, and why you can trust it (0:35)
 
@@ -514,8 +553,9 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
   faults
 
 **Say this** (~75 words)
-> "Shipping: a predictions file plus a standalone predict.py with no LLM. We rerun it in a fresh process and diff
-> the output; one mismatch fails the run. Verify re-checks every input hash and the cost ledger. The governor switches to the cheaper model at 75% and stops the planner at 90%. A full
+> "Shipping: a predictions file plus a standalone predict.py with no LLM. We rerun it in a fresh process and
+> compare the output with the file; if that check can't pass, the agent ships the floor rather than an unchecked
+> model. Verify re-checks every input hash and the cost ledger. The governor switches to the cheaper model at 75% and stops the planner at 90%. A full
 > seven-hour coupon run, 105 LLM rounds, cost 8.46 yuan of the 20. And if the process is killed, it resumes and replays cached answers, tested
 > against 14 injected faults."
 
@@ -527,12 +567,23 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 - **Why replay from cache matters**: without it, a restart would ask the AI the same questions again and pay again.
 - The 14 faults include API outages, a revoked key, a kill mid-run, running out of memory, corrupt images and a
   two-million-row table.
+- **What happened in s83 headlines, honestly (and the fix, Nov 30):** the selected model (p77) packaged fine, but
+  its standalone check crashed while computing text embeddings, most likely because the run's own process still held
+  GPU memory (the exact error was cut off in the log; also fixed). So the agent shipped the floor, as designed, and
+  verify passed. We then reran only the packaging step for p77: it passed the identical-output check and verify.
+  The model, the selection and the numbers are the agent's; the rerun was one manual step. Since then the
+  packager retries by itself: once more after freeing GPU memory, then on the CPU (accepted only if at least 99% of
+  the predictions agree), and only then falls back to the floor. `package._standalone_check`; verify uses the same
+  check.
 
 **If they ask**
 - *"How are cached tokens and retries counted?"* → "Cache hits are charged at the full input price, and every retry
   that reported usage is counted. Those are the TA's rules from Nov 19."
 - *"Why does your cost differ from the platform bill?"* → "We use the official list prices the course specifies.
   The platform has its own prices, but the token counts must agree within 5%."
+- *"Did a human touch any result?"* → "Once, and it's logged: in the s83 headlines run the packaging check crashed and
+  the agent shipped its floor, as designed. We reran only the packaging of the model the agent had already
+  selected. The fix is in the code now, so the agent retries by itself."
 
 **Handoff**
 > "So the answer is valid, cheap and reproducible. [Speaker 4], does each part actually earn its place?"
@@ -548,14 +599,14 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 **On the slide**
 - Two charts, gain in CV points over each task's own floor:
   coupon (floor 75.51): fixed ladder +0.65 · random search 0.00 · full agent (LLM) +1.15;
-  headlines (floor 68.17): ladder +4.83 · random +4.69 · full agent **____** (bar empty until filled)
+  headlines (floor 68.17): ladder +4.83 · random +4.69 · full agent **+9.70** (77.87)
 - Naive baseline (no structure routing): coupon −0.87 · headlines −17.80
 - "Structure routing matters" · "Breadth matters: random ran 31 experiments vs the ladder's 7 and nearly tied it"
 
 **Say this** (~75 words)
 > "The ablation switches parts off and measures the gain over the floor. Structure routing matters most: without it
 > the headlines floor falls by almost eighteen points. On coupon the full agent gains 1.15, against 0.65 for the
-> fixed ladder; the LLM found match_lookup itself. On headlines the full agent gains [GAIN] points. And random search
+> fixed ladder; the LLM found match_lookup itself. On headlines the full agent gains 9.7 points. And random search
 > nearly tied the ladder: breadth of search matters."
 
 **What this means**
@@ -573,7 +624,9 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 - **Random search**: 31 experiments in the time the ladder ran 7. In an earlier run (s32) it even beat the ladder,
   74.93 vs 73.42; in s69 it was 72.86 vs 73.00. Lesson: search breadth matters.
 - **The LLM inside the search, honestly**: on coupon s81 it ran 105 rounds; 2 ideas were confirmed and 105 refuted
-  (the gate's job). On headlines s81 its ~25 experiments were nearly all re-stacks of the heavy models, within noise.
+  (the gate's job). On headlines s83 the planner's re-stacks moved the best stack from DeBERTa's x03 to p77 in five
+  confirmed steps (5 of 85 planner experiments confirmed); a later coupon run (s83) found 1 gain in 184 tries, almost
+  all LightGBM, which is why the diversity rule exists (slide 7 notes).
 
 **If they ask**
 - *"Why did random search beat your ladder in one run?"* → "More experiments, 31 against 7, over the same allowed
@@ -589,27 +642,22 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 #### Slide 11: Benchmark: every task beats its floor (0:25)
 
 **On the slide**
-- Chart: points gained over the floor by the shipped model: coupon +1.15 · headlines **____** · p03 +5.58 ·
+- Chart: points gained over the floor by the shipped model: coupon +1.15 · headlines **+9.70** · p03 +5.58 ·
   p05 +0.64 · p07 +4.68
-- Table, floor → shipped: coupon 75.51 → 76.66 · headlines 68.17 → **____** · p03 text 83.58 → 89.16 ·
+- Table, floor → shipped: coupon 75.51 → 76.66 · headlines 68.17 → **77.87** · p03 text 83.58 → 89.16 ·
   p05 image 95.59 → 96.23 · p07 tabular 76.37 → 81.05
 - "Every run: exit 0 + verify ok, standalone predictions identical"
 
 **Say this** (~55 words)
 > "Across five tasks, two released and three practice sets, one per modality, the shipped model beats its own
 > floor every time: about one point on coupon, half a point on images, five and a half on practice text, nearly
-> five on practice tabular, and [GAIN] on headlines, at [SCORE]. Every run exited cleanly and passed verify."
+> five on practice tabular, and nearly ten on headlines, at 77.87. Every run passed verify."
 
-**Filling the blank (the headlines score)**
-- The headlines run (s83) ends on Nov 30 (about 08:00-14:30). The team lead posts the shipped CV in the group chat,
-  and the deck is rebuilt with it (`BLANK` in `build_slides_4p.py`), so the slides show it; nobody edits charts by
-  hand.
-- **[SCORE]** = the shipped CV, two decimals; **[GAIN]** = [SCORE] − 68.17.
-- **Speaker 2** says [SCORE] on slide 5 (end of "Say this"). **Speaker 4** says [GAIN] on slides 10 and 11.
-- Expect roughly 76.5–77.5 (the earlier fixed-rule runs: s81 reached 76.83 before its disk filled, s80c shipped
-  77.25), but say only the real number.
-- If it is not in by the talk: say "the headlines run finishes today; an earlier full run shipped 77.25" and leave
-  the blank.
+**The headlines number (filled in Nov 30)**
+- **77.87 ± 0.54** CV accuracy (s83, p77, a stack); floor 68.17, so **+9.70**. Earlier full runs: s80c 77.25, s81 76.83
+  (before its disk filled). Run-to-run spread is about 0.4–0.8, so "nearly ten points" is safe; don't claim 77.87
+  beats 77.25 by itself.
+- Speaker 2 says 77.87 on slide 5; Speaker 4 says "nearly ten points" and 77.87 on slides 10 and 11.
 
 **What this means**
 - These are CV scores, not test scores: released-task test labels are read only after the model lock.
@@ -617,8 +665,9 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
   fine-tuning help (headlines, p03, p07). That's the expected pattern, not a weakness.
 - **p03 +5.58** comes from a small fine-tuned text encoder (bge-small), which the ladder reached after the heavy
   stage's probe said "no" to the large models (slide 5).
-- Sources: coupon s81 and headlines s82 (full agent, hybrid+ 420, 4090); p03 s81 (LLM-free ladder, 240 min); p05
-  and p07 s71 Gate 2 (older code).
+- Sources: coupon s81 (full agent, hybrid+ 420, 4090) and headlines s83 (full agent, hybrid+ 720, 4090); p03 s81
+  (LLM-free ladder, 240 min); p05 and p07 s71 Gate 2 (older code). A later coupon run (s83) shipped 76.16, within one
+  SE of 76.66; both passed verify.
 - Practice sets show generality: one per modality, none of them seen during design. (Careful: this holds for p03,
   p05 and p07 on this slide. The harder image sets p09–p12 were used to *design* the image heavy rung, so never
   present them as unseen evidence.)
@@ -749,12 +798,12 @@ submit; the frozen v1.0 runs are what we report."
 | 2 | Each speaker performs their slides with a stopwatch against the per-slide targets | 1, 2, 3, 4 |
 | 3 | Cross-questioning: each speaker is asked 5 questions on **another** speaker's leg (their backup leg) | all |
 | 4 | Full run-through with the deck, aim at 7:15, then 10 minutes of Q&A from `mock_qa.md` | all |
-| 5 | Deck rebuilt with the headlines [SCORE] (`BLANK` in `build_slides_4p.py`; slides 5, 10, 11); one last timed run | all |
+| 5 | Headlines 77.87 is in the master deck (slides 5, 10, 11; done Nov 30); one last timed run | all |
 
 **Checklist before Dec 3**
-- [ ] Names in Part 0 and `SPEAKERS` in `build_slides_4p.py`; rebuild the deck.
-- [ ] Headlines [SCORE] in: set `BLANK` in `build_slides_4p.py` and rebuild (slides 5, 10, 11):
-      `uv run --no-project --with python-pptx python docs/deliverables/build_slides_4p.py`
+- [ ] Names in Part 0. Deck changes go into the master `Actual Final Presentation.pptx` via `patch_deck.py`
+      (never a rebuild: it would undo the team's colours and wording).
+- [x] Headlines 77.87 in (slides 5, 10, 11), Nov 30: `Actual Final Presentation (headlines 77.87).pptx`.
 - [ ] One sentence on what coupon predicts (from its README) into Part 2.
 - [ ] Timed run-through: total ≤ 7:30, each speaker within ±10 s of 1:50.
 

@@ -68,7 +68,7 @@ TIME_FRACTION = 0.80      # stop at 80% of the time budget
 MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same); the hybrid+ floor of the cap
 ROUNDS_PER_HOUR = 15      # hybrid+ (s81, user 2026-11-29): cap = max(MAX_ROUNDS, this x budget hours)
 DIVERSITY_ROUNDS = 8      # hybrid+ (s84): this many non-confirmed runs in a row of one model kind -> that kind is
-                          # refused until a run of another kind (s83 coupon: 171 of 183 runs were LightGBM tweaks)
+                          # refused until a run of another kind (s83 coupon: 180 of 184 experiments were LightGBM variants)
 
 
 def model_kind(cfg: dict | None) -> str:

@@ -523,8 +523,8 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
 
 # ----------------------------------------------------------------------------- backend stage (s84)
 # Tables: the incumbent's own features (feature_ops, drop_cols, class_weight) on the other two GBDT backends, each
-# with settings that suit it, then one stack of the incumbent and those runs. s83 coupon: 171 of 183 planner
-# experiments were LightGBM tweaks; CatBoost ran once with LightGBM-style settings and one-hot input (0.719) and
+# with settings that suit it, then one stack of the incumbent and those runs. s83 coupon: 180 of 184
+# experiments were LightGBM; CatBoost ran once with the menu default of 100 trees (0.719) and
 # XGBoost and a stack never ran. Different backends make different errors, which is what a stack needs.
 BACKEND_SUBDIR = "planner_backends"
 BACKEND_EXP_PREFIX = "b"
