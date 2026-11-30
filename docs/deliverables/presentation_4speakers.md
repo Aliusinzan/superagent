@@ -603,11 +603,12 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
 - Naive baseline (no structure routing): coupon −0.87 · headlines −17.80
 - "Structure routing matters" · "Breadth matters: random ran 31 experiments vs the ladder's 7 and nearly tied it"
 
-**Say this** (~75 words)
+**Say this** (~92 words)
 > "The ablation switches parts off and measures the gain over the floor. Structure routing matters most: without it
 > the headlines floor falls by almost eighteen points. On coupon the full agent gains 1.15, against 0.65 for the
-> fixed ladder; the LLM found match_lookup itself. On headlines the full agent gains 9.7 points. And random search
-> nearly tied the ladder: breadth of search matters."
+> fixed ladder; the LLM found match_lookup itself. Random search tried 31 configurations on coupon and none beat the floor,
+> so it shipped the floor: zero gain. On headlines the full agent gains 9.7 points, and there random search nearly
+> tied the ladder: breadth of search matters."
 
 **What this means**
 - **Read the bars as "gain over this task's floor"**: each comparison stays within one task, which is fairer than
@@ -629,6 +630,13 @@ Result card (s81, h04): coupon × expiration **+0.55**, lower bound +0.39 > 0 �
   all LightGBM, which is why the diversity rule exists (slide 7 notes).
 
 **If they ask**
+- *"Why is there no random-search bar on coupon?"* → "Its gain is exactly zero. Random search drew 31 configurations
+  at random from the same menu, and none passed the paired gate against the floor, so it shipped the floor itself,
+  75.51. The floor is already a strong boosted model on this table. The fixed ladder got its gain from a stack after
+  7 tries, and the LLM from a feature it invented, match_lookup." (s69 ablation: `runs/ablation/s69/ablation.md`,
+  coupon rows: random shipped `floor (gbdt)` +0.00 after 31 experiments; ladder shipped `l06 (stack)` +0.65 after 7.
+  Random sampling covers model families, their settings, the detected ordinal maps half the time, and stacks of
+  random members: `random_policy.py`.)
 - *"Why did random search beat your ladder in one run?"* → "More experiments, 31 against 7, over the same allowed
   choices, found a better fine-tune setting, and the gate kept it. It argues for search breadth, not for random
   over the planner."
