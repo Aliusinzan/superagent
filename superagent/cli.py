@@ -768,8 +768,12 @@ def _run(task_dir: Path, run_dir: Path, timeout_min: float, strategy: str | None
             try:
                 res = package(run_dir, final)
             except Exception as e:  # noqa: BLE001
-                st.event("package_fallback", exp_id=final, error=f"{type(e).__name__}: {str(e)[:500]}")
-                _log(f"package of {final} failed ({type(e).__name__}); packaging the floor")
+                # s84: keep the END of the message - a failed standalone predict.py ends with the real exception
+                # (s83 headlines kept the first 500 chars, mid-traceback, and lost it)
+                msg = str(e)
+                st.event("package_fallback", exp_id=final, error=f"{type(e).__name__}: {msg if len(msg) <= 3000 else '...' + msg[-3000:]}")
+                last = msg.strip().splitlines()[-1] if msg.strip() else ""
+                _log(f"package of {final} failed ({type(e).__name__}: {last[:200]}); packaging the floor")
         if res is None:
             res = package(run_dir, FLOOR_EXP)
         llm_info = (st.result("search") or {}).get("llm") or {}
