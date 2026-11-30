@@ -540,6 +540,10 @@ BACKEND_SETTINGS = {
                  "min_child_samples": 10, "subsample": 0.8, "colsample_bytree": 0.5},
 }
 _KEEP = ("feature_ops", "drop_cols", "class_weight")
+# s87: each backend rung's timeout is capped at this share of the run budget, split over the rungs. A CatBoost fit
+# with categorical columns costs ~15-45 ms per tree whatever the row count (its CTR statistics; 1500 trees on 300
+# rows = 22 s here, 65 s on a Ryzen 5 5500), so uncapped, 5 folds could take the whole budget of a short run.
+BACKEND_SHARE = 0.25
 
 
 def backend_rungs(inc_cfg: dict) -> list[dict]:
@@ -603,13 +607,15 @@ def backend_stage(run_dir: Path, *, incumbent: str, t_budget_min: float, t_start
         atomic_write_json(start, {"base": incumbent})
     spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
     prop = BackendProposer(run_dir, rungs, get_metric(spec.metric).sign, base=incumbent)
+    rung_timeout_s = min(float(timeout_s), BACKEND_SHARE * t_budget_min * 60.0 / len(rungs))
     pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
-                 max_rounds=len(rungs) + 2, diagnostics=False, timeout_s=timeout_s, slots=("A",),
+                 max_rounds=len(rungs) + 2, diagnostics=False, timeout_s=rung_timeout_s, slots=("A",),
                  max_rejections=10_000, max_empty_rounds=10_000, subdir=BACKEND_SUBDIR,
                  exp_prefix=BACKEND_EXP_PREFIX, hyp_prefix=BACKEND_HYP_PREFIX)
     pl.source = "backends"
     prop.planner = pl
-    log(f"backends: {[r['backend'] for r in rungs]} over {incumbent}'s features, then a stack")
+    log(f"backends: {[r['backend'] for r in rungs]} over {incumbent}'s features, then a stack"
+        f" (timeout {rung_timeout_s / 60:.1f} min per run)")
     s = pl.run()
     return {"base": incumbent, "incumbent": s["incumbent"], "rounds": s["rounds"], "stop_reason": s["stop_reason"],
             "minutes_used": s["minutes_used"]}

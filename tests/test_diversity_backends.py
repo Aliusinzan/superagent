@@ -96,3 +96,30 @@ def test_backend_stage_runs_both_backends_then_a_stack_and_resumes(tmp_path):
     n = len(list((run / "exps").iterdir()))
     again = L.backend_stage(run, incumbent=out["incumbent"], t_budget_min=120, t_start=0, timeout_s=300)
     assert again["incumbent"] == out["incumbent"] and len(list((run / "exps").iterdir())) == n   # no rerun
+
+
+def test_backend_rung_timeout_is_capped_by_the_budget_share(tmp_path, monkeypatch):
+    """s87: a slow rung (CatBoost CTRs: ~15-45 ms per tree at any row count) may not take a short run's budget."""
+    run = _run_dir(tmp_path, n=200)
+    assert run_experiment(run, "s01", {"family": "gbdt", "n_estimators": 20, "num_leaves": 8, "name": "s01"},
+                          timeout_s=300)["status"] == "ok"
+    seen = []
+
+    class _Stop(Exception):
+        pass
+
+    def fake_init(self, *a, **kw):
+        seen.append(kw["timeout_s"])
+        raise _Stop
+
+    monkeypatch.setattr(PL.Planner, "__init__", fake_init)
+    import time
+    for budget, cap in ((4, 300), (240, 300), (240, 1e9)):
+        import shutil
+        shutil.rmtree(run / L.BACKEND_SUBDIR, ignore_errors=True)
+        try:
+            L.backend_stage(run, incumbent="s01", t_budget_min=budget, t_start=time.time(), timeout_s=cap,
+                            log=lambda *_: None)
+        except _Stop:
+            pass
+    assert seen == [L.BACKEND_SHARE * 4 * 60 / 2, 300, L.BACKEND_SHARE * 240 * 60 / 2]
