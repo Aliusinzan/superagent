@@ -89,6 +89,22 @@ def apply(src: Path, out: Path, edits: list[dict]) -> int:
                 raise PatchError(f"slide {e['slide']}: a shape named {e['name']!r} already exists")
             _clone(slide, _shape(slide, e["shape"]), e["name"], float(e.get("dx", 0)), float(e.get("dy", 0)),
                    e.get("text"))
+        elif op == "chart":   # new values (and category labels) for a one-series chart; point colours stay
+            from pptx.chart.data import CategoryChartData
+            sh = _shape(slide, e["shape"])
+            if not sh.has_chart:
+                raise PatchError(f"{sh.name!r} is not a chart")
+            ch = sh.chart
+            s0 = ch.plots[0].series[0]
+            cats = e.get("categories") or list(ch.plots[0].categories)
+            if len(cats) != len(e["values"]):
+                raise PatchError(f"{sh.name!r}: {len(cats)} categories, {len(e['values'])} values")
+            cd = CategoryChartData()
+            cd.categories = cats
+            cd.add_series(s0.name, e["values"])
+            ch.replace_data(cd)
+            if e.get("axis_max") is not None:
+                ch.value_axis.maximum_scale = float(e["axis_max"])
         elif op == "move":
             sh = _shape(slide, e["shape"])
             sh.left, sh.top = sh.left + Inches(float(e.get("dx", 0))), sh.top + Inches(float(e.get("dy", 0)))

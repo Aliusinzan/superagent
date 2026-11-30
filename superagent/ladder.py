@@ -521,6 +521,100 @@ def heavy_planner(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_mi
 
 
 
+# ----------------------------------------------------------------------------- backend stage (s84)
+# Tables: the incumbent's own features (feature_ops, drop_cols, class_weight) on the other two GBDT backends, each
+# with settings that suit it, then one stack of the incumbent and those runs. s83 coupon: 171 of 183 planner
+# experiments were LightGBM tweaks; CatBoost ran once with LightGBM-style settings and one-hot input (0.719) and
+# XGBoost and a stack never ran. Different backends make different errors, which is what a stack needs.
+BACKEND_SUBDIR = "planner_backends"
+BACKEND_EXP_PREFIX = "b"
+BACKEND_HYP_PREFIX = "hb"
+BACKEND_STACK = "backend_stack"
+BACKEND_SETTINGS = {
+    # native categoricals: CatBoost's ordered target statistics (its main strength) need them, one-hot loses them
+    "catboost": {"encoding": "native", "n_estimators": 1500, "learning_rate": 0.05, "num_leaves": 64,
+                 "reg_lambda": 3.0, "subsample": 0.8},
+    "xgboost": {"encoding": "native", "n_estimators": 800, "learning_rate": 0.03, "num_leaves": 31,
+                "min_child_samples": 10, "subsample": 0.8, "colsample_bytree": 0.5, "reg_lambda": 1.0},
+    "lightgbm": {"encoding": "native", "n_estimators": 1000, "learning_rate": 0.03, "num_leaves": 31,
+                 "min_child_samples": 10, "subsample": 0.8, "colsample_bytree": 0.5},
+}
+_KEEP = ("feature_ops", "drop_cols", "class_weight")
+
+
+def backend_rungs(inc_cfg: dict) -> list[dict]:
+    """The other two backends over the incumbent's features; [] unless the incumbent is a plain gbdt."""
+    if not isinstance(inc_cfg, dict) or inc_cfg.get("family") != "gbdt":
+        return []
+    cur = inc_cfg.get("backend") or "lightgbm"
+    keep = {k: inc_cfg[k] for k in _KEEP if inc_cfg.get(k)}
+    return [{"family": "gbdt", "backend": b, **s, **keep, "name": f"backend_{b}"}
+            for b, s in BACKEND_SETTINGS.items() if b != cur]
+
+
+class BackendProposer(LadderProposer):
+    """The backend rungs, then one stack of the incumbent (when the stage started) and the rungs that ran."""
+
+    def __init__(self, run_dir: Path, rungs: list[dict], metric_sign: float, base: str):
+        super().__init__(run_dir, rungs, metric_sign, subdir=BACKEND_SUBDIR, stack_name=BACKEND_STACK)
+        self.base = base
+
+    def next_config(self) -> dict | None:
+        for r in self.rungs:
+            if r["name"] not in self.used:
+                return r
+        if self.stack_name in self.used:
+            return None
+        done = {e for e, _ in self._finished()}
+        members = [self.base] + sorted(e for e in done if e.startswith(BACKEND_EXP_PREFIX))
+        if len(members) < 2 or self.base not in done:
+            return None
+        inc = getattr(self.planner, "incumbent", None)
+        return {"family": "stack", "members": members, "name": self.stack_name,
+                **({"incumbent": inc} if inc in members else {})}
+
+
+def backend_stage(run_dir: Path, *, incumbent: str, t_budget_min: float, t_start: float, timeout_s: float,
+                  log=print) -> dict | None:
+    """Run the backend rungs + stack through the planner loop (paired gate against the incumbent, so a rung
+    only replaces it when it wins fold by fold). None when the incumbent is not a plain gbdt. Resumable: a
+    finished stage returns its summary; a broken one is resumed from its rounds."""
+    from .metrics import get_metric
+    from .planner import Planner
+    from .task import TaskSpec
+
+    run_dir = Path(run_dir)
+    summ = run_dir / BACKEND_SUBDIR / "summary.json"
+    if summ.exists():
+        return json.loads(summ.read_text(encoding="utf-8"))
+    p = run_dir / "exps" / incumbent / "config.json"
+    inc_cfg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    start = run_dir / BACKEND_SUBDIR / "start.json"   # the base must survive a resume (the incumbent may move)
+    if start.exists():
+        incumbent = json.loads(start.read_text(encoding="utf-8"))["base"]
+        p = run_dir / "exps" / incumbent / "config.json"
+        inc_cfg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    rungs = backend_rungs(inc_cfg)
+    if not rungs:
+        return None
+    from .state import atomic_write_json
+    start.parent.mkdir(parents=True, exist_ok=True)
+    if not start.exists():
+        atomic_write_json(start, {"base": incumbent})
+    spec = TaskSpec.from_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+    prop = BackendProposer(run_dir, rungs, get_metric(spec.metric).sign, base=incumbent)
+    pl = Planner(run_dir, prop, incumbent=incumbent, t_budget_min=t_budget_min, t_start=t_start,
+                 max_rounds=len(rungs) + 2, diagnostics=False, timeout_s=timeout_s, slots=("A",),
+                 max_rejections=10_000, max_empty_rounds=10_000, subdir=BACKEND_SUBDIR,
+                 exp_prefix=BACKEND_EXP_PREFIX, hyp_prefix=BACKEND_HYP_PREFIX)
+    pl.source = "backends"
+    prop.planner = pl
+    log(f"backends: {[r['backend'] for r in rungs]} over {incumbent}'s features, then a stack")
+    s = pl.run()
+    return {"base": incumbent, "incumbent": s["incumbent"], "rounds": s["rounds"], "stop_reason": s["stop_reason"],
+            "minutes_used": s["minutes_used"]}
+
+
 def heavy_stage(run_dir: Path, floor_cfg: dict, *, incumbent: str, t_budget_min: float, t_start: float,
                 timeout_s: float, log=print, llm=None, **kw) -> dict | None:
     """The gated heavy stage (s81). None when the route has no admitted heavy rung. Otherwise: run the probe (its own

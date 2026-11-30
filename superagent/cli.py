@@ -135,7 +135,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
            budget_min: float, timeout_s: float, attempt: str, diagnostics: bool = True) -> dict:
     """The search stage. Never raises for an LLM problem: it falls through to the ladder, then to the floor."""
     from .ladder import ladder_planner
-    from .planner import MAX_REJECTIONS, MIN_STOP_SHARE, ROUNDS_PER_HOUR, Planner, round_cap
+    from .planner import DIVERSITY_ROUNDS, MAX_REJECTIONS, MIN_STOP_SHARE, ROUNDS_PER_HOUR, Planner, round_cap
     from .random_policy import random_planner
 
     out: dict = {"strategy": strategy, "incumbent": FLOOR_EXP, "llm": None, "planner": None, "ladder": None,
@@ -289,6 +289,7 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                                  t_start=t_start, timeout_s=timeout_s, diagnostics=diagnostics, fallback=fb,
                                  max_rejections=int((cfg.get("planner") or {}).get("max_rejections", MAX_REJECTIONS)),
                                  min_stop_share=float((cfg.get("planner") or {}).get("min_stop_share", MIN_STOP_SHARE)),
+                                 diversity_rounds=int((cfg.get("planner") or {}).get("diversity_rounds", DIVERSITY_ROUNDS)),
                                  max_rounds=round_cap(budget_min, float((cfg.get("planner") or {}).get(
                                      "rounds_per_hour", ROUNDS_PER_HOUR))))
                     pl.incumbent = _better_exp(run_dir, pl.incumbent, out["incumbent"])
@@ -325,6 +326,20 @@ def search(run_dir: Path, task_dir: Path, cfg: dict, strategy: str, floor_cfg: d
                             _log("search: LLM refused; default ladder continues")
                             use_ladder = True
                             break
+                    if outage is None and "backends" not in out \
+                            and (cfg.get("planner") or {}).get("backend_stage", True):
+                        # s84: tables: the incumbent's features on the other GBDT backends + a stack (no LLM)
+                        from .ladder import backend_stage
+                        try:
+                            bs = backend_stage(run_dir, incumbent=pl.incumbent, t_budget_min=budget_min,
+                                               t_start=t_start, timeout_s=timeout_s, log=_log)
+                        except Exception as e:  # noqa: BLE001 - the planner starts without it
+                            bs = {"error": f"{type(e).__name__}: {str(e)[:300]}"}
+                        out["backends"] = bs
+                        if bs and bs.get("incumbent"):
+                            pl.incumbent = _better_exp(run_dir, pl.incumbent, bs["incumbent"])
+                            out["incumbent"] = pl.incumbent
+                            _log(f"backends: {json.dumps({k: bs.get(k) for k in ('base', 'incumbent', 'rounds', 'stop_reason')})}")
                     if outage is None:
                         if "analyst" not in out:  # once per run (planner/analyst.json); a resume reads the record
                             try:

@@ -30,6 +30,10 @@ Files (run dir): `hypotheses.jsonl` (open + close lines per id), `planner/rounds
 round; resume replays it), `planner/inflight.json` (the decided round whose experiment is running; a
 resume finishes it without new LLM calls), `planner/queue.json`, `planner/prompts/<round>_<slot>.json` (what the model saw).
 
+Diversity (s84, hybrid+ `diversity_rounds`): after that many non-confirmed runs in a row of one model kind
+(`model_kind`: family, + backend for gbdt), admission refuses that kind (stage `diversity`) and the state says so,
+until a run of another kind; a round left empty by it runs the fallback ladder's next rung of another kind.
+
 Codegen (3.2, restricted until K2): with `codegen` on (config.yaml `planner.codegen`), a proposal may be
 `{"action": "codegen", "config": <tabular base config>, "codegen": {"kind": "make_features"|"augment",
 "brief": "..."}}`. The base config passes the menu; the round then runs `codegen.Codegen.attempt` (its own gates
@@ -63,6 +67,21 @@ EMPTY_ROUNDS = 3          # rounds in a row with nothing run (all proposals refu
 TIME_FRACTION = 0.80      # stop at 80% of the time budget
 MAX_ROUNDS = 30           # round limit (the random policy arm, 4.1, gets the same); the hybrid+ floor of the cap
 ROUNDS_PER_HOUR = 15      # hybrid+ (s81, user 2026-11-29): cap = max(MAX_ROUNDS, this x budget hours)
+DIVERSITY_ROUNDS = 8      # hybrid+ (s84): this many non-confirmed runs in a row of one model kind -> that kind is
+                          # refused until a run of another kind (s83 coupon: 171 of 183 runs were LightGBM tweaks)
+
+
+def model_kind(cfg: dict | None) -> str:
+    """The model kind the diversity rule counts: the family; gbdt / mixed_gbdt with their backend; pairwise with
+    its base's kind. Hyperparameters, encoders and feature_ops do not make a new kind."""
+    if not isinstance(cfg, dict):
+        return "?"
+    fam = str(cfg.get("family"))
+    if fam in ("gbdt", "mixed_gbdt"):
+        return f"{fam}/{cfg.get('backend') or 'lightgbm'}"
+    if fam == "pairwise":
+        return f"pairwise/{model_kind(cfg.get('base'))}"
+    return fam
 
 
 def round_cap(budget_min: float, per_hour: float = ROUNDS_PER_HOUR) -> int:
@@ -230,7 +249,8 @@ class Planner:
                  max_rejections: int = MAX_REJECTIONS, subdir: str = "planner", exp_prefix: str = "p",
                  hyp_prefix: str = "h", codegen: bool | None = None, codegen_max: int | None = None,
                  role: str = "pro", whitelist=None, cost_stop_cny: float | None = None, prompt_note: str = "",
-                 max_empty_rounds: int = EMPTY_ROUNDS, fallback=None, min_stop_share: float = 0.0):
+                 max_empty_rounds: int = EMPTY_ROUNDS, fallback=None, min_stop_share: float = 0.0,
+                 diversity_rounds: int = 0):
         """role: LLM role asked for proposals. whitelist: callable(runner) -> refusal reason or None, applied
         after the menu admits a config (mode 4.3). cost_stop_cny: stop once the task ledger has spent this much
         (a hard line below the caps). prompt_note: appended to the system prompt. fallback: an object with
@@ -240,6 +260,7 @@ class Planner:
         used (0 = always; s77: a 240-min headlines search stopped at 12 min with the large fine-tune untried)."""
         self.run_dir = Path(run_dir)
         self.min_stop_share = float(min_stop_share)
+        self.diversity_rounds = int(diversity_rounds)  # 0 = off (ladder, heavy and other fixed proposers)
         self.role = role
         self.whitelist = whitelist
         self.cost_stop_cny = cost_stop_cny
@@ -407,6 +428,12 @@ class Planner:
             "budget": budget,
             "hints": self._hints(lb),
         }
+        blocked = self.blocked_kind()
+        if blocked:
+            state["diversity"] = {"blocked_kind": blocked, "rule": (
+                f"the last {self.diversity_rounds} runs were all {blocked} and none beat the incumbent: {blocked} "
+                "configs are refused until a run of another kind. Propose a different family or backend (a stack "
+                "of diverse finished runs counts as another kind).")}
         if self.diagnostics:
             state["incumbent_diagnostics"] = self._diagnostics_text()
         return state
@@ -445,6 +472,17 @@ class Planner:
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     # ---- one round ----------------------------------------------------------------------
+    def blocked_kind(self) -> str | None:
+        """The model kind refused this round (DIVERSITY_ROUNDS rule), or None."""
+        n = self.diversity_rounds
+        if n <= 0 or len(self.attempts) < n:
+            return None
+        last = self.attempts[-n:]
+        kinds = {a.get("kind") for a in last}
+        if len(kinds) == 1 and None not in kinds and not any(a.get("outcome") == "confirmed" for a in last):
+            return next(iter(kinds))
+        return None
+
     def rejection_limit(self) -> int:
         """Non-confirmed rounds in a row that end the search: doubled while less than EARLY_SHARE of the time
         budget is used (the limit scales with the time actually spent, never with a fixed budget)."""
@@ -496,6 +534,12 @@ class Planner:
         except MenuRejected as e:
             self.failed.append({"config": prop.config, "stage": e.stage, "reason": e.reason, "round": round_no})
             return f"menu {e.stage}: {e.reason}"
+        blocked = self.blocked_kind()
+        if blocked and model_kind(adm.runner) == blocked:
+            reason = (f"diversity: the last {self.diversity_rounds} runs were all {blocked} with no confirmed gain; "
+                      "propose another family or backend first")
+            self.failed.append({"config": prop.config, "stage": "diversity", "reason": reason, "round": round_no})
+            return reason
         why = self.whitelist(adm.runner) if self.whitelist is not None else None
         if why:
             self.failed.append({"config": prop.config, "stage": "whitelist", "reason": why, "round": round_no})
@@ -678,6 +722,7 @@ class Planner:
         close = {"id": hid, "exp_id": exp_id, "incumbent": self.incumbent,
                  "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
         attempt = {"round": rno, "exp_id": exp_id, "family": item["runner"].get("family"),
+                   "kind": model_kind(item["runner"]),
                    "config": _short_json(item["runner"], 400), "hypothesis": prop["hypothesis"][:300],
                    "predicted_gain": prop["predicted_gain"], "status": res["status"]}
         if cg_info is not None:
