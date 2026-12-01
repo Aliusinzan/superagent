@@ -5,6 +5,8 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
+**s91 (2026-12-01 ~15:15): B done except the tag. Next: user go for `v1.0` -> tag, push, bundle to the 4090, start coupon final.**
+
 ### TO-DO (s89 review, 2026-12-01 ~08:00 +08:00) - work top to bottom
 Open targets: none. Code 36210a8 = main code (later commits are docs only). Freeze `v1.0` **Dec 1 23:59**; submit **Dec 3 by 18:00**.
 
@@ -15,7 +17,7 @@ Open targets: none. Code 36210a8 = main code (later commits are docs only). Free
 
 **A3. s90 (2026-12-01 ~14:50, CLOSED): rubric answered; suite4 green; fault case 11 explained**
 - [x] **K9 on headlines vs the DeBERTa incumbent: rh01 INCONCLUSIVE** (r02 stack x03+r01: +0.0005, se 0.0010, lower -0.0004; 14:22). `rubric.enabled` stays **false** for `v1.0`; report: helped on Task A (+0.23) and p08 (+0.91), no gain on headlines against the strong incumbent.
-- [ ] s89b planner still running (incumbent x03 CV 76.79 +- 0.57 vs s83 77.87); it no longer gates the tag. Read the shipped CV when it ends (~19:30-00:45).
+- [x] s89b **stopped by the user 14:56 (s91)** in planner rounds: best p08 CV 0.7719 (s83 77.87), heavy stack x03 0.7679. 4090 free.
 - **Next session first:** user go for the `v1.0` tag after B's runbook rewrite + clean-clone README check; final runs (C) start right after the tag. One job at a time on the 4090: the finals wait for s89b to end or for the user to stop it.
 
 **A2. In flight (2026-12-01 12:30) - next session checks these first**
@@ -23,9 +25,9 @@ Open targets: none. Code 36210a8 = main code (later commits are docs only). Free
 - [x] **suite4 GREEN (checked 14:20): 629 passed / 12 skipped, EXIT 0 at 13:14:56 (45 min).** Was: **Full suite suite4 on 241e19b** (secondary, `C:\sa_s84wt` detached at origin/main, script `C:\sa_runs_s84\s89_suite4.ps1`, log `C:\sa_runs_s84\suite4.log`, ends `EXIT n`). Started 12:29:31; **ETA ~13:15** (suite3 took 44 min). Green -> tag candidate. Secondary's Tailscale link was flapping: retry ssh, pipe short scripts to `powershell -Command -` (no here-strings over stdin).
 
 **B. Before the freeze (Dec 1 23:59)**
-- [ ] **Runbook rewrite** `docs/deliverables/unseen_task_runbook.md`: every path is still the old Windows main device (`C:\superagent`, `C:\sa_data`, `.venv\Scripts\superagent`, ">= 100 GB free on C:", Windows sleep/updates). Main is CPU-only now; the unseen run is on the **4090 (Linux)**: `source ~/sa_env.sh`, `~/sa_repo/.venv/bin/superagent run ... --budget-min 900 --watchdog` inside tmux, task under `~/sa_data/tasks/<unseen>`, VPN logged in (tmux `vpn`) + keepalive before the start, weights already cached (`setup_weights.py --verify`), `bench/hardware.json` present for this GPU (the run now benchmarks itself if not, ~1 min on the 4090), disk check `df -h /`. Check that `--watchdog` works on Linux (cron) and restores the settings (`watchdog.KEEP_ENV`).
-- [ ] **Runbook gap: VPN drop mid-run.** The runbook promises no human intervention, but a dropped EasierConnect session needs the user to re-login. Write down that the agent continues on the no-LLM ladder (`llm.gave_up` after max(30 min, 10 % budget)) and the run stays valid; decide whether the operator may re-login (it is not touching the agent).
-- [ ] **Clean-clone README check** (not done): fresh clone, `uv sync --frozen --extra dev`, README commands as written, on Linux (the 4090 or Colab L4) and ideally Windows.
+- [x] **(s91: DONE, general rented-Linux-instance runbook)** **Runbook rewrite** `docs/deliverables/unseen_task_runbook.md`: every path is still the old Windows main device (`C:\superagent`, `C:\sa_data`, `.venv\Scripts\superagent`, ">= 100 GB free on C:", Windows sleep/updates). Main is CPU-only now; the unseen run is on the **4090 (Linux)**: `source ~/sa_env.sh`, `~/sa_repo/.venv/bin/superagent run ... --budget-min 900 --watchdog` inside tmux, task under `~/sa_data/tasks/<unseen>`, VPN logged in (tmux `vpn`) + keepalive before the start, weights already cached (`setup_weights.py --verify`), `bench/hardware.json` present for this GPU (the run now benchmarks itself if not, ~1 min on the 4090), disk check `df -h /`. Check that `--watchdog` works on Linux (cron) and restores the settings (`watchdog.KEEP_ENV`).
+- [x] **(s91: written into the runbook)** **Runbook gap: VPN drop mid-run.** The runbook promises no human intervention, but a dropped EasierConnect session needs the user to re-login. Write down that the agent continues on the no-LLM ladder (`llm.gave_up` after max(30 min, 10 % budget)) and the run stays valid; decide whether the operator may re-login (it is not touching the agent).
+- [x] **(s91: PASS on the 4090, Linux; README Run section fixed for Linux; watchdog cron restart PASS with env restored)** **Clean-clone README check** (not done): fresh clone, `uv sync --frozen --extra dev`, README commands as written, on Linux (the 4090 or Colab L4) and ideally Windows.
 - [x] **Full suite on the tag candidate: suite4 on 241e19b green (629 passed / 12 skipped).** Old note: last green = suite3 on d0ea427 (secondary, 620 passed / 12 skipped). **s89 added code (hwbench + cli + conftest): a full suite on secondary/gpu2 is required before the tag** (local: 65 passed in the 6 related files). If A changes `config.yaml`, rerun the rubric tests + a short suite on secondary/gpu2 (never on the 4090 next to a run).
 - [ ] **`v1.0` tag (user go)**, push origin + gpu2ts; bring the 4090 `~/sa_repo` to the tag (GitHub fetch failed today with a GnuTLS error: use an incremental bundle).
 
