@@ -5,6 +5,25 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
+**SESSION 91 CLOSED (2026-12-01 ~16:10 +08:00). Open targets: none. ALL OPEN ITEMS (complete list from the s91 two-pass audit; nothing else in this file is open):**
+
+_In flight (no LLM, CNY 0) - next session checks these FIRST:_
+1. **[ ] Gate 4 - full fault suite, full mode, all 14 cases, on the tag candidate** (4090, code 9a48a19 = 241e19b code; tmux `s91f`, script `~/sa/s91_faults.sh`, log `~/sa/s91_faults.log` (ends `EXIT n`), results `~/sa/s91_faults/summary.json`). Started 15:39; case 1 PASS (9 min); case 2 (2M x 200 table) running at 16:03, heartbeat fresh. **ETA ~18:00-19:30** (first all-14 full-mode run; s46 ran 5 cases in 14 min). Read: `ssh r4090 'tail -3 ~/sa/s91_faults.log'` then summary.json per case. Any failure -> diagnose before the tag (the GPU cases need the 4090; case 11 is the known secondary-only CatBoost one, fixed by d0ea427).
+2. **[ ] Gate 4 - every mode on both sample tasks** (gpu2, queue `s91-ablation-tag-candidate`, code a010af7, LLM-free arms naive/floor/ladder/random/portfolio/whitelist x coupon + headlines, `--budget-min 90`). Started 15:40; coupon 6/6 + headlines 3/6 logs by 16:03. **ETA ~16:45-17:30** (s69: 70 min). Read: `ssh gpu2ts "Get-Content D:\superagentuns\status.json"`, then `runsblation\s91blation.md` (all rc 0 + verify ok; compare with s69).
+
+_Needs the user:_
+3. **[ ] `v1.0` tag - user go** once 1 and 2 pass. Tag the head (code = 241e19b + docs/scripts), push origin + gpu2ts, incremental bundle to the 4090 `~/sa_repo` (GitHub fetch fails there), check `git describe` = v1.0.
+4. **[ ] Untracked files on main:** `bench/hardware_DESKTOP-U1MNRTJ.json` (recommend commit), `docs/deliverables/SuperAgent_s83_updated_slides.pptx` (older deck copy) - commit or delete.
+5. **[ ] Team actions (no gate):** names on speakers 1-4 (Q&A split is in `presentation_4speakers.md` Part 4); optionally send the TA Q4 reply (content in `docs/TA_EMAIL_S74.md`).
+
+_After the tag (section C/D below):_
+6. **[ ] Finals on the 4090 from `v1.0`, one at a time:** coupon hybrid+ `--budget-min 720 --watchdog`, then headlines the same; each `verify`, `costs --detail` (< CNY 20), `scripts/k4_recount.py` on its ledger; copy small result files to main `runs/`, check prediction format. Started right after the tag, ~25 h total.
+7. **[ ] S20 evidence:** results + ablation tables from logs (arm 6 = finals; arms 2/4/5 "not run" with reason; arm 9 not built; reserved sets "not run").
+8. **[ ] Report + deliverables (Dec 2):** report from `report_outline.md` with final numbers; honest-claims list and limitations (incl. SA_CONFIG not in KEEP_ENV, rubric off, diversity rule unexercised); AI usage statement; mock Q&A; slides via `patch_deck.py` only.
+9. **[ ] Submit Dec 3 by 18:00 Beijing.**
+
+**Closed this session (s91):** s89b stopped (user); runbook rewritten for any rented Linux instance; README Linux commands; clean-clone check PASS (4090); Linux cron watchdog restart PASS (env restored); K4 PASS (official-tokenizer recount, Dec 1, 1345 calls, within 0.13 %); S13/S14/S16/4.5/P3/P5 closed; S64 (1)/(3), TA Q4 K4 part, TabPFN closed; PLAN mojibake repaired.
+
 **s91 CLOSURE AUDIT (2026-12-01 ~15:50 +08:00): every gate and work-queue box, as of the tag candidate a010af7 (code = 241e19b)**
 - Gate 1 `v0.1-floor` CLOSED. Gate 2A `v0.2a` CLOSED. Gate 2 CLOSED (runs passed; `v0.2` tag skipped, superseded by `v0.3`). Gate 3 `v0.3` CLOSED (s56).
 - **Gate 4 (code freeze):** K9 decided, rubric OFF [x]; frozen mode in `config.yaml` (`strategy: hybrid+`, `rubric.enabled: false`) [x]; full test suite green on 241e19b (suite4, 629/12) [x]; clean clone + Linux watchdog PASS (s91) [x]; **full fault suite, full mode, on the candidate: RUNNING on the 4090** (`~/sa/s91_faults.log`, started 15:39) [ ]; **every mode on both sample tasks: RUNNING on gpu2** (queue `s91-ablation-tag-candidate`, LLM-free arms, `runs/ablation/s91`) [ ]; `v1.0` tag (user go) [ ].
