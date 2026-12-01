@@ -5,7 +5,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
-**SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` created (submission staging: README manifest, REPORT_OUTLINE, internal roadmap to delete before zipping); `v1.0` tagged on user go (see item 3). Finals (item 6) wait for the user's separate go.**
+**SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` MOVED OUT of the repo (user) to `D:SuperagentSuperagent Main working folderinal_deliverables` (not in git): v1.0 source copy, README manifest, `_DELETE_BEFORE_SUBMISSION/` (roadmap + REPORT_OUTLINE), AI statement draft, s92 evidence; `v1.0` tagged on user go (see item 3). Finals (item 6) wait for the user's separate go.**
 - New gap (s93): **no test-set scorer script** (both task READMEs require test accuracy). Write `scripts/score_test.py` (team runs it once per task after the lock; never opened by the assistant) - `final_deliverables/README.md` §4.
 
 **s92 rerun of every suite on fad16fe - ALL GREEN (s93 check):**
