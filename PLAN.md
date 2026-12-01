@@ -5,7 +5,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
-**SESSION 92 (2026-12-01 ~19:10 +08:00). Open targets: none. Gate 4 runs DONE (items 1-2 below ticked); next: item 3, user go for `v1.0`.**
+**SESSION 92 CLOSED (2026-12-01 ~19:25 +08:00; user: end session, will come back to check). Open targets: none. Gate 4 runs DONE (items 1-2 below ticked); next: item 3, user go for `v1.0`.**
 **s92 rerun of every suite on fad16fe (user: "run every suite there is"), started 19:20, no LLM, CNY 0 - check these FIRST:**
 - [ ] Full pytest suite5 on **secondary** (`C:\sa_s84wt`, script `C:\sa_runs_s84\s92_suite5.ps1`, log `C:\sa_runs_s84\suite5.log`, ends `EXIT n`). ETA ~20:05 (suite4: 45 min). Expect ~629 passed / 12 skipped.
 - [ ] Fault suite, full mode, all 14, on the **4090** (`~/sa_cc` at fad16fe, tmux `s92f`, log `~/sa/s92_faults.log`, out `~/sa/s92_faults/summary.json`). ETA ~20:50 (s91: 88 min).
