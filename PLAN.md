@@ -5,6 +5,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
+**SESSION 93 CLOSED (2026-12-01 22:36 +08:00; user). NEXT SESSION FIRST: `ssh r4090 cat ~/sa/final/STATUS` (coupon ETA ~04:30-10:50 Dec 2, headlines ~16:30-23:00 Dec 2); then for each finished task: k4_recount, copy results into final_deliverables + sync, write scripts/score_test.py (team runs it once per task after both finals; assistant never opens sa_vault). Open asks: upload size limit, 2 untracked files, AI-statement team parts.**
 **SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` MOVED OUT of the repo (user) to `D:\Superagent\Superagent Main working folder\final_deliverables` (not in git): v1.0 source copy, README manifest, `_DELETE_BEFORE_SUBMISSION/` (roadmap + REPORT_OUTLINE), AI statement draft, s92 evidence; report kit `_DELETE_BEFORE_SUBMISSION/report_src/` (writer brief, numbers.json, fill_report.py); mirrored to repo `final_deliverables/` (minus the source copy); `v1.0` tagged on user go (see item 3). **FINALS RUNNING (item 6) since 22:28: check `ssh r4090 cat ~/sa/final/STATUS` first.****
 - New gap (s93): **no test-set scorer script** (both task READMEs require test accuracy). Write `scripts/score_test.py` (team runs it once per task after the lock; never opened by the assistant) - `final_deliverables/README.md` §4.
 
