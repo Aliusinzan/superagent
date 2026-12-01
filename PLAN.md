@@ -20,7 +20,7 @@ _In flight (no LLM, CNY 0) - next session checks these FIRST:_
 2. **[x] (s92: DONE 17:59, 12/12 arms rc 0 + verify ok, 139 min; headlines floor 68.17 / ladder 73.00 / random 75.32; coupon floor 75.51 / ladder 75.82; s69 comparison for the report still to do) Gate 4 - every mode on both sample tasks** (gpu2, queue `s91-ablation-tag-candidate`, code a010af7, LLM-free arms naive/floor/ladder/random/portfolio/whitelist x coupon + headlines, `--budget-min 90`). Started 15:40; coupon 6/6 + headlines 3/6 logs by 16:03. **ETA ~16:45-17:30** (s69: 70 min). Read: `ssh gpu2ts "Get-Content D:\superagent\runs\status.json"`, then `runs\ablation\s91\ablation.md` (all rc 0 + verify ok; compare with s69).
 
 _Needs the user:_
-3. **[ ] `v1.0` tag - user go** once 1 and 2 pass. Tag the head (code = 241e19b + docs/scripts), push origin + gpu2ts, incremental bundle to the 4090 `~/sa_repo` (GitHub fetch fails there), check `git describe` = v1.0.
+3. **[x] (s93 DONE: annotated tag `v1.0` on a62c936, code = fad16fe; pushed origin + gpu2ts; 4090 `~/sa_repo` checked out at v1.0 via bundle 36210a8..main (65 KB), `git describe` = v1.0, deps unchanged, `bench/hardware.json` present) `v1.0` tag - user go** once 1 and 2 pass. Tag the head (code = 241e19b + docs/scripts), push origin + gpu2ts, incremental bundle to the 4090 `~/sa_repo` (GitHub fetch fails there), check `git describe` = v1.0.
 4. **[ ] Untracked files on main:** `bench/hardware_DESKTOP-U1MNRTJ.json` (recommend commit), `docs/deliverables/SuperAgent_s83_updated_slides.pptx` (older deck copy) - commit or delete.
 5. **[ ] Team actions (no gate):** names on speakers 1-4 (Q&A split is in `presentation_4speakers.md` Part 4); optionally send the TA Q4 reply (content in `docs/TA_EMAIL_S74.md`).
 
