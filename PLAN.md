@@ -5,7 +5,7 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
-**SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` MOVED OUT of the repo (user) to `D:\Superagent\Superagent Main working folder\final_deliverables` (not in git): v1.0 source copy, README manifest, `_DELETE_BEFORE_SUBMISSION/` (roadmap + REPORT_OUTLINE), AI statement draft, s92 evidence; report kit `_DELETE_BEFORE_SUBMISSION/report_src/` (writer brief, numbers.json, fill_report.py); mirrored to repo `final_deliverables/` (minus the source copy); `v1.0` tagged on user go (see item 3). Finals (item 6) wait for the user's separate go.**
+**SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` MOVED OUT of the repo (user) to `D:\Superagent\Superagent Main working folder\final_deliverables` (not in git): v1.0 source copy, README manifest, `_DELETE_BEFORE_SUBMISSION/` (roadmap + REPORT_OUTLINE), AI statement draft, s92 evidence; report kit `_DELETE_BEFORE_SUBMISSION/report_src/` (writer brief, numbers.json, fill_report.py); mirrored to repo `final_deliverables/` (minus the source copy); `v1.0` tagged on user go (see item 3). **FINALS RUNNING (item 6) since 22:28: check `ssh r4090 cat ~/sa/final/STATUS` first.****
 - New gap (s93): **no test-set scorer script** (both task READMEs require test accuracy). Write `scripts/score_test.py` (team runs it once per task after the lock; never opened by the assistant) - `final_deliverables/README.md` §4.
 
 **s92 rerun of every suite on fad16fe - ALL GREEN (s93 check):**
@@ -25,7 +25,7 @@ _Needs the user:_
 5. **[ ] Team actions (no gate):** names on speakers 1-4 (Q&A split is in `presentation_4speakers.md` Part 4); optionally send the TA Q4 reply (content in `docs/TA_EMAIL_S74.md`).
 
 _After the tag (section C/D below):_
-6. **[ ] Finals on the 4090 from `v1.0`, one at a time:** coupon hybrid+ `--budget-min 720 --watchdog`, then headlines the same; each `verify`, `costs --detail` (< CNY 20), `scripts/k4_recount.py` on its ledger; copy small result files to main `runs/`, check prediction format. Started right after the tag, ~25 h total.
+6. **[~] (s93: RUNNING since 22:28 Dec 1, user go: tmux `final`, chain `~/sa/final/final_chain.sh`, STATUS `~/sa/final/STATUS`, logs `~/sa/final/{coupon,headlines}.log`, runs `~/sa/final/runs/<task>`, ledgers `~/sa/final/runs/ledgers`; smoke ok; coupon floor 75.51. ETA coupon done ~04:30-10:50 Dec 2, headlines ~16:30-23:00 Dec 2 (basis: min_stop_share holds each run >= 360 of 720 min, max 720 + ~10-20 package/verify). After each: k4_recount by hand, copy to final_deliverables.) Finals on the 4090 from `v1.0`, one at a time:** coupon hybrid+ `--budget-min 720 --watchdog`, then headlines the same; each `verify`, `costs --detail` (< CNY 20), `scripts/k4_recount.py` on its ledger; copy small result files to main `runs/`, check prediction format. Started right after the tag, ~25 h total.
 7. **[ ] S20 evidence:** results + ablation tables from logs (arm 6 = finals; arms 2/4/5 "not run" with reason; arm 9 not built; reserved sets "not run").
 8. **[ ] Report + deliverables (Dec 2):** report from `report_outline.md` with final numbers; honest-claims list and limitations (incl. SA_CONFIG not in KEEP_ENV, rubric off, diversity rule unexercised); AI usage statement; mock Q&A; slides via `patch_deck.py` only.
 9. **[ ] Submit Dec 3 by 18:00 Beijing.**
