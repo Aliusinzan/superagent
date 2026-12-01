@@ -5,10 +5,41 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
-**Session 89 (2026-12-01 ~07:50 +08:00): s88 read (step 5 done, step 6: nothing to switch off); K9 rubric check s89 RUNNING on the 4090.** Open targets: none. Code 36210a8 = main code (later commits docs only).
-- **s88 results:** coupon p39 stack **CV 76.80 +- 0.54** (best so far, within 1 SE of s81 76.66), CNY 4.70; p07 p05 stack **0.8103 +- 0.0042** (= Gate 2 0.8105), CNY 1.37; both verify ok. Backends stage ran (p07: stack b03 +0.0225 carried to the final; coupon: no backend confirmed); diversity rule never fired; min-detectable refused 13 / 4 proposals. Dev log s89.
-- **s89 (user: rubric on, headlines, 4090, no rush):** tmux `s89`, `~/sa/s89_chain.sh`, STATUS `~/sa/s89/STATUS`: weights prefetch + verify -> smoke -> headlines hybrid+ 720 with `SA_CONFIG=~/sa/s89/config_rubric.yaml` (rubric on; repo config untouched; no watchdog) -> verify. **ETA ~15:00-21:30 Dec 1.** Read: `runs/headlines/rubric/rubric.json` (skipped? attributes, cost), hypothesis `rh01` (confirmed vs incumbent?), shipped exp + CV vs s83 77.87, CNY (< 20 incl. test-row annotation). Decide `rubric.enabled` for `v1.0` (user).
-- **Still before the freeze / submission:** runbook rewrite for the 4090 (still Windows main-device paths; VPN drop -> LLM-outage fallback), clean-clone README check, report numbers, `v1.0` tag (user go), then final runs coupon + headlines from `v1.0` (720 each, sequential on the 4090 = up to ~24.5 h: plan the start time against Dec 3 18:00). Queue bookkeeping: S13/S14 done (tick), S16 `v0.2` never tagged, P3/P5 reserved sets dropped, heavy on/off ablation arm not built.
+### TO-DO (s89 review, 2026-12-01 ~08:00 +08:00) - work top to bottom
+Open targets: none. Code 36210a8 = main code (later commits are docs only). Freeze `v1.0` **Dec 1 23:59**; submit **Dec 3 by 18:00**.
+
+**A. In flight - do not start anything else on the 4090 (one job at a time)**
+- [ ] **s89 K9 rubric check** (user: rubric on, headlines, 4090): tmux `s89`, `~/sa/s89_chain.sh`, STATUS `~/sa/s89/STATUS`, log `~/sa/s89/headlines.log`, run `~/sa/s89/runs/headlines`. Weights 18 GB prefetched + verified (07:56), smoke ok, headlines hybrid+ **720** started 07:56 with `SA_CONFIG=~/sa/s89/config_rubric.yaml` (= repo config with `rubric.enabled: true`; repo `config.yaml` untouched; **no watchdog**: its KEEP_ENV does not carry SA_CONFIG). **ETA ~15:00-21:30 Dec 1.**
+- [ ] Read when done: `rubric/rubric.json` (ran or skipped? attributes, pilot cost, labelled + test cost), hypothesis `rh01` confirmed vs the DeBERTa-stack incumbent?, shipped exp + CV vs s83 **77.87**, total CNY < 20 incl. test-row annotation, verify ok.
+- [ ] **Decision (user): `rubric.enabled` for `v1.0`.** Confirmed gain -> set true in `config.yaml` before the tag (affects headlines only: coupon and image tasks have no text columns, `rubric.py:439` skips). Not confirmed -> ships off; report K9 as "confirmed on Task A (s50, +0.23) and p08 (+0.91), not on the current headlines incumbent / p03 unmeasured".
+
+**B. Before the freeze (Dec 1 23:59)**
+- [ ] **Runbook rewrite** `docs/deliverables/unseen_task_runbook.md`: every path is still the old Windows main device (`C:\superagent`, `C:\sa_data`, `.venv\Scripts\superagent`, ">= 100 GB free on C:", Windows sleep/updates). Main is CPU-only now; the unseen run is on the **4090 (Linux)**: `source ~/sa_env.sh`, `~/sa_repo/.venv/bin/superagent run ... --budget-min 900 --watchdog` inside tmux, task under `~/sa_data/tasks/<unseen>`, VPN logged in (tmux `vpn`) + keepalive before the start, weights already cached (`setup_weights.py --verify`), disk check `df -h /`. Check that `--watchdog` works on Linux (cron) and restores the settings (`watchdog.KEEP_ENV`).
+- [ ] **Runbook gap: VPN drop mid-run.** The runbook promises no human intervention, but a dropped EasierConnect session needs the user to re-login. Write down that the agent continues on the no-LLM ladder (`llm.gave_up` after max(30 min, 10 % budget)) and the run stays valid; decide whether the operator may re-login (it is not touching the agent).
+- [ ] **Clean-clone README check** (not done): fresh clone, `uv sync --frozen --extra dev`, README commands as written, on Linux (the 4090 or Colab L4) and ideally Windows.
+- [ ] **Full suite on the tag candidate:** last green = suite3 on d0ea427 (secondary, 620 passed / 12 skipped). If A changes `config.yaml`, rerun the rubric tests + a short suite on secondary/gpu2 (never on the 4090 next to a run).
+- [ ] **`v1.0` tag (user go)**, push origin + gpu2ts; bring the 4090 `~/sa_repo` to the tag (GitHub fetch failed today with a GnuTLS error: use an incremental bundle).
+
+**C. Final released-task runs from `v1.0` (the CNY 20 cap applies to these)**
+- [ ] **Timing is the main risk.** Coupon 720 + headlines 720, sequential on the 4090 = up to ~24.5 h (+ package/verify). From the tag at 23:59 -> done ~00:30 Dec 3, leaving < 18 h before the 18:00 submit. Start as soon as the tag exists; if s89 runs late, decide (user) between shorter budgets (s81: coupon levels off well before 720) and less margin. Coupon does not depend on the rubric decision.
+- [ ] Each final: `--watchdog` on, then `verify`, `costs --detail`; CNY per task < 20 (s83: coupon 12.87, headlines 7.68 at 720; the rubric adds headlines annotation cost if enabled).
+- [ ] Copy the small result files (summary, report, ledger, predictions, hashes) to main `runs/` and check the prediction files against the submission format.
+
+**D. Report + deliverables (Dec 2)**
+- [ ] **Report not written yet** - only `docs/deliverables/report_outline.md` with [V1] placeholders and pre-freeze numbers (coupon "76.16 vs 76.66"). Fill from the `v1.0` finals: design, experiments, results, limitations (rubric 2 pts).
+- [ ] Numbers to settle: coupon best is s88 **76.80 +- 0.54**, but it is within noise of s81 76.66 -> say "~76.7-76.8", not "new best". p07 0.8103 = Gate 2 0.8105 (no change). Headlines 77.87 (s83) until the final.
+- [ ] **Claims to keep honest (memory: deck-accuracy):** the diversity rule **never fired** in s88 (no `diversity` stage) -> no claim that it helped; the backends stage helped on p07 only (stack +0.0225), nothing on coupon; CatBoost lost both times; min-detectable refused 13 / 4 proposals. Deck slides labelled "added after the s83 run" stay correct.
+- [ ] Limitations list: rubric = text only (no vision LLM); K9 status; heavy on/off ablation arm not built; diversity rule unexercised; heavy text rule validated on headlines only; DINOv2-L needs budget >= ~400; fault case 11 (dry-run kill) passes on gpu2 but was never investigated on secondary.
+- [ ] AI usage statement, mock Q&A, slides: update to the final numbers via `patch_deck.py` only (memory: master-deck).
+- [ ] Submit Dec 3 by 18:00.
+
+**E. Bookkeeping (quick)**
+- [ ] Tick S13 and S14 in the work queue (done; `v0.2a` exists). S16: `v0.2` was never tagged (K4 open) -> record as skipped. P3/P5: reserved sets r1-r4 never built -> record as dropped. 4.5: record the K9 outcome from A.
+- [ ] Untracked on main: `bench/hardware_DESKTOP-U1MNRTJ.json`, `docs/deliverables/SuperAgent_s83_updated_slides.pptx` -> commit or delete (user).
+- [ ] Optional: `watchdog.KEEP_ENV` does not include `SA_CONFIG` (a restarted dev run silently falls back to the repo config). Final runs use the repo config, so not a final-run risk; fix after the submission or note it.
+- [ ] Cosmetic: PLAN.md headings show mojibake (`â€”`, `â†’`) from an old encoding round-trip.
+
+**Done this session (s89):** s88 read (dev log s89): coupon p39 stack **CV 76.80 +- 0.54** (CNY 4.70), p07 p05 stack **0.8103 +- 0.0042** (CNY 1.37), both verify ok, standalone identical. PLAN step 5 done; step 6: nothing to switch off.
 
 **Session 88b CLOSED (2026-12-01 ~02:15 +08:00): 4090 REBUILT on a fresh instance (port 32453); VPN up; validation chain s88 RUNNING; suite3 (d0ea427, secondary) 620 passed / 12 skipped, EXIT 0.** Open targets: none. Code 2499ae5 (origin + gpu2); the 4090 `~/sa_repo` is a GitHub clone at 36210a8 (later commits are docs only).
 - **4090 now:** `ssh r4090` = port 32453, host key SHA256:Ox06feIQ... (old instance and its disk are gone; the 32317 key changes were a provider port collision). tmux `vpn` (looped login; if the VPN drops the user re-logs in via `ssh r4090 -t tmux attach -t vpn`), `keepalive`, `s88`. **Chain s88** `~/sa/s88_chain.sh` started 02:04:57: coupon hybrid+ 240 (floor 75.51, as before) ETA ~06:05 -> p07 hybrid+ 240 ETA ~10:10, each + verify. Runs in `~/sa/s88/runs/<task>`, logs `~/sa/s88/{coupon,p07}.log`, STATUS `~/sa/s88/STATUS`. No weights cached on the new box yet (hf_home empty): a text/image run fetches them first (ModelScope for big files).
