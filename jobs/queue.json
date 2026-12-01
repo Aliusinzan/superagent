@@ -1,13 +1,13 @@
 ﻿{
-  "queue_id": "s91-ablation-tag-candidate",
+  "queue_id": "s92-ablation-rerun",
   "jobs": [
     {
-      "name": "ablation_s91",
-      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s91 --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
+      "name": "ablation_s92",
+      "cmd": "$env:SA_DATA_TASKS = 'D:\\sa_data\\tasks'; & .\\.venv\\Scripts\\python.exe scripts\\ablation.py --label s92 --budget-min 90 D:\\sa_data\\tasks\\in_vehicle_coupon_recommendation D:\\sa_data\\tasks\\headlines_ctr_clean"
     },
     {
-      "name": "ablation_s91_report",
-      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s91"
+      "name": "ablation_s92_report",
+      "cmd": "& .\\.venv\\Scripts\\python.exe scripts\\make_report.py runs\\ablation\\s92"
     }
   ]
 }
