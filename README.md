@@ -23,10 +23,24 @@ the search falls back to the LLM-free default ladder.
 
 ## Run
 
+Linux / macOS:
+
 ```
-.venv\Scripts\superagent run <task_dir> --out <run_dir>     # resumable: re-run the same command after a crash
+.venv/bin/superagent run <task_dir> --out <run_dir>         # resumable: re-run the same command after a crash
+.venv/bin/superagent verify <run_dir>
+```
+
+Windows:
+
+```
+.venv\Scripts\superagent run <task_dir> --out <run_dir>
 .venv\Scripts\superagent verify <run_dir>
 ```
+
+(`uv run superagent ...` works on both.) Useful options: `--budget-min N` (wall-clock budget, default 240),
+`--watchdog` (automatic restart via cron / Task Scheduler), `--strategy ladder` (LLM-free search). On a machine with
+no `bench/hardware.json` for its GPU, the first run benchmarks the machine before its clock starts.
+Operating the unseen task on a rented GPU instance: `docs/deliverables/unseen_task_runbook.md`.
 
 Output: `<run_dir>/final/predictions.csv`, `<run_dir>/final/solution/predict.py` (standalone), `<run_dir>/final/run_report.md`.
 
