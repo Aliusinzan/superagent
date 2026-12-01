@@ -5,11 +5,13 @@ Spec for every module (interface, design choices, acceptance test): `docs/SuperA
 
 ## Current status (update at the end of every session)
 
-**SESSION 92 CLOSED (2026-12-01 ~19:25 +08:00; user: end session, will come back to check). Open targets: none. Gate 4 runs DONE (items 1-2 below ticked); next: item 3, user go for `v1.0`.**
-**s92 rerun of every suite on fad16fe (user: "run every suite there is"), started 19:20, no LLM, CNY 0 - check these FIRST:**
-- [ ] Full pytest suite5 on **secondary** (`C:\sa_s84wt`, script `C:\sa_runs_s84\s92_suite5.ps1`, log `C:\sa_runs_s84\suite5.log`, ends `EXIT n`). ETA ~20:05 (suite4: 45 min). Expect ~629 passed / 12 skipped.
-- [ ] Fault suite, full mode, all 14, on the **4090** (`~/sa_cc` at fad16fe, tmux `s92f`, log `~/sa/s92_faults.log`, out `~/sa/s92_faults/summary.json`). ETA ~20:50 (s91: 88 min).
-- [ ] Ablation, LLM-free arms x both sample tasks, on **gpu2** (queue `s92-ablation-rerun`, `runs\ablation\s92\ablation.md`). ETA ~21:40 (s91: 139 min). Compare with s91.
+**SESSION 93 (2026-12-01 ~22:30 +08:00). Open targets: none. s92 suites all GREEN; `final_deliverables/` created (submission staging: README manifest, REPORT_OUTLINE, internal roadmap to delete before zipping); `v1.0` tagged on user go (see item 3). Finals (item 6) wait for the user's separate go.**
+- New gap (s93): **no test-set scorer script** (both task READMEs require test accuracy). Write `scripts/score_test.py` (team runs it once per task after the lock; never opened by the assistant) - `final_deliverables/README.md` §4.
+
+**s92 rerun of every suite on fad16fe - ALL GREEN (s93 check):**
+- [x] Full pytest suite5 on secondary: **634 passed / 7 skipped, EXIT 0** (20:17).
+- [x] Fault suite full mode, all 14, 4090: **14/14, EXIT 0** (20:42).
+- [x] Ablation LLM-free arms x both tasks, gpu2: 12/12 rc 0 + verify ok (21:28), identical to s91.
 
 **SESSION 91 CLOSED (2026-12-01 ~16:10 +08:00). Open targets: none. ALL OPEN ITEMS (complete list from the s91 two-pass audit; nothing else in this file is open):**
 
