@@ -312,7 +312,16 @@ def case9(out: Path, mode: str) -> dict:
         time.sleep(1.0)
         _kill_tree(proc.pid)
         proc.wait(timeout=60)
-        before = stub.count(kind="scripted")  # planner calls (the report call after packaging is extra)
+        # the round decided before the kill (planner/inflight.json) and its prompt files: the planner writes a
+        # round's prompt file right before each LLM call, so an untouched file = that slot was not asked again
+        pdir = c.run / "planner"
+        try:
+            decided = json.loads((pdir / "inflight.json").read_text(encoding="utf-8")).get("round")
+        except (OSError, ValueError, AttributeError):
+            decided = None
+        pre = ({p.name: p.stat().st_mtime_ns for p in (pdir / "prompts").glob(f"{decided:02d}_*.json")}
+               if isinstance(decided, int) else {})
+        c.check("decided round on disk at the kill", bool(pre))
         restart_env = c.env(stub)  # built from the full environment before it is swapped
         os.environ.clear()
         os.environ.update(restart_env)  # the watchdog's restart inherits this environment
@@ -328,7 +337,12 @@ def case9(out: Path, mode: str) -> dict:
     st = json.loads((c.run / "state.json").read_text(encoding="utf-8"))
     runs = dict(st.get("stage_runs", {}))
     c.check("only the stage in flight re-ran", runs.pop("search", 0) == 2 and set(runs.values()) == {1})
-    c.check("decided round not re-asked", stub.count(kind="scripted") - before <= 2)
+    # later rounds may ask the LLM as often as the budget allows (full mode runs many more than quick); only the
+    # round decided before the kill must not be asked again, and it must be recorded once
+    unchanged = all((pdir / "prompts" / n).exists() and (pdir / "prompts" / n).stat().st_mtime_ns == t
+                    for n, t in pre.items())
+    c.check("decided round not re-asked", bool(pre) and unchanged
+            and [r.get("round") for r in _rounds(c.run, "planner")].count(decided) == 1)
     led = c.ledger(task)
     ids = [(r["call_id"], r["status"]) for r in led]
     c.check("no duplicate ledger lines", len(ids) == len(set(ids)))
