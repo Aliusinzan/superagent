@@ -22,6 +22,13 @@ def _no_live_llm(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_autobench(monkeypatch):
+    """s89: `superagent run` benchmarks a machine without bench/hardware.json (hwbench.py, ~10 min); tests never do
+    (a clean clone keeps the calibrated() skips below). test_hwbench.py turns it on with a stub benchmark."""
+    monkeypatch.setenv("SA_AUTOBENCH", "0")
+
+
+@pytest.fixture(autouse=True)
 def _stops_count_at_once(monkeypatch, tmp_path_factory):
     """End-to-end tests script `stop` answers to end the search; the repo's hybrid+ guard (planner.min_stop_share,
     s77) would decline them in a 240-min budget. Every test reads a copy of config.yaml with the guard off

@@ -1041,6 +1041,10 @@ def _main_run(a) -> int:
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         W.run_lock(out_dir)
+        # s89: a machine without its own bench/hardware.json benchmarks itself first (before the watchdog and the
+        # run's clock: a 10-min benchmark must not look like a dead heartbeat)
+        from .hwbench import ensure as ensure_hardware
+        ensure_hardware(out_dir, load_config(), log=_log)
         cmd = RESTART_PREFIX + ["run", str(Path(a.task_dir).resolve()), "--out", str(out_dir),
                                 "--timeout-min", f"{a.timeout_min:g}"]
         if a.strategy:
