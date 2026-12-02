@@ -21,7 +21,7 @@ Beijing time, every step exit 0).
 | LLM calls / cost (official = course cost) | 372 / **CNY 12.56** (platform bill 6.28) | 183 / **CNY 7.06** (platform bill 3.53) |
 | K4 token recount vs API usage | input -0.02 %, output 0.00 % | input -0.01 %, output 0.00 % |
 | `superagent verify` | ok | ok |
-| **Test accuracy** | _pending: scored once by the team (below)_ | _pending: scored once by the team (below)_ |
+| **Test accuracy** (scored once by the team, 2026-12-02; `test_metrics.json` in each task folder) | **0.7919 ± 0.0081** (2,009 / 2,537; 95 % CI 0.7761–0.8077) | **0.7980 ± 0.0071** (2,579 / 3,232; 95 % CI 0.7841–0.8118) |
 
 ## Folder contents (per task)
 

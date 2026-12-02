@@ -1,0 +1,40 @@
+{
+  "metric": "accuracy",
+  "test_accuracy": 0.7918801734331888,
+  "test_se": 0.00805983644270123,
+  "test_ci95": [
+    0.7760828940054945,
+    0.8076774528608832
+  ],
+  "n_test": 2537,
+  "n_correct": 2009,
+  "prediction_column": "label",
+  "label_source": {
+    "file_name": "y_test.npy",
+    "column": null,
+    "sha256": "eff1b2c4cd393c339941da34c9980b5a0af9aa6983f2d3f9c2b8502a757b3492"
+  },
+  "predictions_sha256": "43f606381b86fc585d44c1418bd48a2f368454ab1e27dc8e835ffa174e6bd8fb",
+  "predicted_values_not_in_labels": [],
+  "feature_alignment_check": "ok (2537 rows identical, same order)",
+  "hashes_check": "ok (final/ unchanged since packaging)",
+  "confusion": {
+    "true=0": {
+      "pred=0": 791,
+      "pred=1": 304
+    },
+    "true=1": {
+      "pred=0": 224,
+      "pred=1": 1218
+    }
+  },
+  "cv_reference": {
+    "final_model": "p61",
+    "cv_mean": 0.7703693112500757,
+    "cv_se": 0.003975165095950018,
+    "family": "stack",
+    "holdout": 0.780295566502463,
+    "floor_cv_mean": 0.7551487934121919
+  },
+  "scored_at": "2026-12-02T11:31:30+05:30"
+}

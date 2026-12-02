@@ -62,6 +62,12 @@ def load_table(path: Path):
     return pd.read_csv(path)
 
 
+def as_str(df: pd.DataFrame) -> np.ndarray:
+    """Cells as strings with missing values as one fixed token. pandas >= 3 keeps NaN missing under astype(str),
+    and NaN != NaN, so two identical files with any missing cell would otherwise never compare equal."""
+    return df.astype(object).where(df.notna(), "<NA>").astype(str).to_numpy(dtype=object)
+
+
 def check_features(task_file: Path, labelled_file: Path) -> str:
     a, b = load_table(task_file), load_table(labelled_file)
     if isinstance(a, np.ndarray) != isinstance(b, np.ndarray):
@@ -69,12 +75,12 @@ def check_features(task_file: Path, labelled_file: Path) -> str:
     if isinstance(a, np.ndarray):
         if a.shape != b.shape:
             raise SystemExit(f"--check-features: shapes differ {a.shape} vs {b.shape}")
-        same = (pd.DataFrame(a).astype(str).values == pd.DataFrame(b).astype(str).values).all()
+        same = (as_str(pd.DataFrame(a)) == as_str(pd.DataFrame(b))).all()
     else:
         missing = [c for c in a.columns if c not in b.columns]
         if missing or len(a) != len(b):
             raise SystemExit(f"--check-features: rows {len(a)} vs {len(b)}, columns missing in labelled file: {missing}")
-        same = (a.astype(str).values == b[list(a.columns)].astype(str).values).all()
+        same = (as_str(a) == as_str(b[list(a.columns)])).all()
     if not same:
         raise SystemExit("--check-features: feature rows differ (wrong label file or different row order); not scored")
     return f"ok ({len(a)} rows identical, same order)"

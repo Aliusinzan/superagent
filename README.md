@@ -14,8 +14,8 @@ standalone predictor. One command, resumable after a crash, every decision logge
 
 | Task | Modality | Final model | CV accuracy (5-fold) | Holdout | Floor CV | Experiments / hypotheses | LLM cost (official) | Test accuracy |
 |---|---|---|---|---|---|---|---|---|
-| [in_vehicle_coupon_recommendation](results/in_vehicle_coupon_recommendation/) | tabular, 21 categorical | `p61` stack | **0.7704 ± 0.0040** | 0.7803 | 0.7551 | 188 / 185 | CNY 12.56 (372 calls) | see [`results/`](results/README.md) |
-| [headlines_ctr_clean](results/headlines_ctr_clean/) | text pairs (A/B headlines) | `p65` stack of 8 (incl. DeBERTa-v3-large + e5-large-v2 pair fine-tunes) | **0.7769 ± 0.0032** | 0.7773 | 0.6817 | 91 / 90 | CNY 7.06 (183 calls) | see [`results/`](results/README.md) |
+| [in_vehicle_coupon_recommendation](results/in_vehicle_coupon_recommendation/) | tabular, 21 categorical | `p61` stack | **0.7704 ± 0.0040** | 0.7803 | 0.7551 | 188 / 185 | CNY 12.56 (372 calls) | **0.7919 ± 0.0081** |
+| [headlines_ctr_clean](results/headlines_ctr_clean/) | text pairs (A/B headlines) | `p65` stack of 8 (incl. DeBERTa-v3-large + e5-large-v2 pair fine-tunes) | **0.7769 ± 0.0032** | 0.7773 | 0.6817 | 91 / 90 | CNY 7.06 (183 calls) | **0.7980 ± 0.0071** |
 
 Both runs: `hybrid+` strategy, 720-minute budget, watchdog on, `superagent verify` OK, standalone predictor
 reproduced the predictions exactly, official-tokenizer token recount (K4) within 0.08 % of the API usage. Test labels

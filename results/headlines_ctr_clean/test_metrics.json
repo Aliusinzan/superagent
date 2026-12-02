@@ -1,0 +1,40 @@
+{
+  "metric": "accuracy",
+  "test_accuracy": 0.7979579207920792,
+  "test_se": 0.007062772763445207,
+  "test_ci95": [
+    0.7841148861757266,
+    0.8118009554084318
+  ],
+  "n_test": 3232,
+  "n_correct": 2579,
+  "prediction_column": "label_pairwise",
+  "label_source": {
+    "file_name": "test.csv",
+    "column": "label_pairwise",
+    "sha256": "d3a4e3977803861d60127b919babc77e07aa6fe3ffb06020c57f7ab1828ac300"
+  },
+  "predictions_sha256": "fc603b5c8f58fbab0272e1d9a44a6a07246af6ff1c683e54456cedcfdda75a19",
+  "predicted_values_not_in_labels": [],
+  "feature_alignment_check": "ok (3232 rows identical, same order)",
+  "hashes_check": "ok (final/ unchanged since packaging)",
+  "confusion": {
+    "true=0": {
+      "pred=0": 1292,
+      "pred=1": 351
+    },
+    "true=1": {
+      "pred=0": 302,
+      "pred=1": 1287
+    }
+  },
+  "cv_reference": {
+    "final_model": "p65",
+    "cv_mean": 0.7769351467459179,
+    "cv_se": 0.0032136057870928566,
+    "family": "stack",
+    "holdout": 0.7772972972972974,
+    "floor_cv_mean": 0.6816965834451177
+  },
+  "scored_at": "2026-12-02T11:29:30+05:30"
+}
