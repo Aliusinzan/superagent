@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "stage": "shape",
+  "error": "make_features must compute each row from that row alone: its output on the sample differs from its output on the two halves of the sample (it uses other rows, e.g. frame-wide statistics or ranks)",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/user/sa_repo/superagent/codegen.py\", line 528, in dry_run_worker\n    raise CodegenRejected(\"shape\", \"make_features must compute each row from that row alone: \"\n    ...<2 lines>...\n                                   \"statistics or ranks)\")\nCodegenRejected: shape: make_features must compute each row from that row alone: its output on the sample differs from its output on the two halves of the sample (it uses other rows, e.g. frame-wide statistics or ranks)\n"
+}

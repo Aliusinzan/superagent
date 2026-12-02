@@ -1,0 +1,21 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p137",
+    "p152",
+    "p78",
+    "p99"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued across C sweeps (2/3/4/8 all 0.77037), so further C tuning is dead. The available member pool now includes p137, p152, p78, p99 which are not in the incumbent. Adding these diverse members gives the logistic stack new complementary signal to reduce the dominant true-0 -> predicted-1 errors (59% of all errors) and lift weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))."
+}

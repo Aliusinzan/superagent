@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "The incumbent p06 stack is under-using complementary members because C=1.0 regularizes the logistic stack too strongly. Raising C to 2.0 lets the stack weight p13/s02/p23 more aggressively, targeting the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1)."
+}

@@ -1,0 +1,281 @@
+{
+  "exp_id": "p104",
+  "status": "ok",
+  "minutes": 1.389,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 3000,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "hypothesis": "Recent GBDT attempts used only 100-800 trees or balanced class weighting, leaving interaction-heavy weak slices underfit. A high-capacity LightGBM with 3000 shallow trees at lr=0.03, moderate subsampling and explicit expiration\u00d7coupon and CarryAway\u00d7occupation crosses can reduce the dominant true-0\u21921 errors and improve the weak slices without overcorrecting toward class 1.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 3000,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "hypothesis": "Recent GBDT attempts used only 100-800 trees or balanced class weighting, leaving interaction-heavy weak slices underfit. A high-capacity LightGBM with 3000 shallow trees at lr=0.03, moderate subsampling and explicit expiration\u00d7coupon and CarryAway\u00d7occupation crosses can reduce the dominant true-0\u21921 errors and improve the weak slices without overcorrecting toward class 1.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Bar",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CoffeeHouse",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CarryAway",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "RestaurantLessThan20",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Restaurant20To50",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7465790914066777,
+      0.735632183908046,
+      0.7721796276013143,
+      0.7480832420591457,
+      0.7546549835706462
+    ],
+    "mean": 0.7514258257091659,
+    "se": 0.006021837650050376,
+    "minutes": 1.146,
+    "metric": "accuracy"
+  }
+}

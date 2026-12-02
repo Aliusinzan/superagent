@@ -1,0 +1,117 @@
+{
+  "exp_id": "p44",
+  "status": "ok",
+  "minutes": 0.419,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 20,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "drop_cols": [
+          "toCoupon_GEQ5min",
+          "toCoupon_GEQ25min",
+          "direction_opp"
+        ],
+        "class_weight": "balanced",
+        "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon interactions for the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can directly improve recall on the dominant true-0 errors and beat the incumbent stack fold by fold.",
+        "feature_ops": [
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 20,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "drop_cols": [
+      "toCoupon_GEQ5min",
+      "toCoupon_GEQ25min",
+      "direction_opp"
+    ],
+    "class_weight": "balanced",
+    "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon interactions for the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can directly improve recall on the dominant true-0 errors and beat the incumbent stack fold by fold.",
+    "feature_ops": [
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "CarryAway"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7405582922824302,
+      0.735632183908046,
+      0.7519167579408543,
+      0.7519167579408543,
+      0.7535596933187295
+    ],
+    "mean": 0.746716737078183,
+    "se": 0.003617321145118293,
+    "minutes": 0.313,
+    "metric": "accuracy"
+  }
+}

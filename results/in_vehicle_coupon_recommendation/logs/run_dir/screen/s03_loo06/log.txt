@@ -1,0 +1,4 @@
+--- start 2026-12-01 22:32:17
+[worker] schema_r2_loo6: train 10147, val 0
+[worker] CV 0.7623 ± 0.0064, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

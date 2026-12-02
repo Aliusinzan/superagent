@@ -1,0 +1,121 @@
+{
+  "exp_id": "p34",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p30"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p06",
+    "hypothesis": "Adding p30 to the incumbent stack provides complementary errors on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving stacked accuracy fold-by-fold over p06."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "s02",
+          "p30"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p06",
+        "hypothesis": "Adding p30 to the incumbent stack provides complementary errors on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving stacked accuracy fold-by-fold over p06."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7684729064039408,
+      0.7542419266557198,
+      0.776013143483023,
+      0.7699890470974808,
+      0.7771084337349398
+    ],
+    "mean": 0.7691650914750208,
+    "se": 0.0040856540102347785,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13",
+        "s02",
+        "p30"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p30",
+        "p04"
+      ],
+      "dropped": [
+        {
+          "name": "s02",
+          "corr": 0.9876,
+          "with": "s04",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p13",
+          "corr": 0.98842,
+          "with": "p30",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.000656754499712564,
+        "se": 0.0011138761062169556,
+        "lower": -0.0017048724590913718,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p06"
+      },
+      "keep": false,
+      "reason": "gate vs p06: lower bound not above zero",
+      "weights": [
+        [
+          0.198096,
+          0.105458,
+          0.166948,
+          0.157052,
+          0.14696,
+          0.134976
+        ]
+      ],
+      "intercept": [
+        0.022901
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

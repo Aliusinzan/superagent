@@ -1,0 +1,17 @@
+[2026-12-01T22:28:27] schedule sa_watch_962ae1dc55 installed (every 10 min)
+{"action": "alive", "pid": 59078, "age_s": 4.9}
+{"action": "alive", "pid": 59078, "age_s": 4.8}
+{"action": "alive", "pid": 59078, "age_s": 4.5}
+{"action": "alive", "pid": 59078, "age_s": 4.4}
+{"action": "alive", "pid": 59078, "age_s": 4.2}
+{"action": "alive", "pid": 59078, "age_s": 3.7}
+{"action": "alive", "pid": 59078, "age_s": 4.3}
+{"action": "alive", "pid": 59078, "age_s": 4.2}
+{"action": "alive", "pid": 59078, "age_s": 4.2}
+{"action": "alive", "pid": 59078, "age_s": 3.1}
+{"action": "alive", "pid": 59078, "age_s": 3.4}
+{"action": "alive", "pid": 59078, "age_s": 3.4}
+{"action": "alive", "pid": 59078, "age_s": 3.2}
+{"action": "alive", "pid": 59078, "age_s": 2.9}
+{"action": "alive", "pid": 59078, "age_s": 2.5}
+[2026-12-02T00:57:57] schedule sa_watch_962ae1dc55 removed

@@ -1,0 +1,45 @@
+{
+  "family": "gbdt",
+  "n_estimators": 800,
+  "learning_rate": 0.03,
+  "num_leaves": 63,
+  "min_child_samples": 10,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A match_lookup venue feature derived from coupon values adds a direct categorical signal for weak slices (coupon=Restaurant(20-50), CarryAway=less1), while balanced weighting and explicit coupon\u00d7expiration interaction target the dominant true-0 misclassification errors. Higher capacity (800 trees, 63 leaves, min_child_samples=10) with moderate regularization should beat the incumbent stack fold-by-fold.",
+  "feature_ops": [
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Carry out & Take away": "CarryAway",
+        "Bar": "Bar",
+        "Restaurant(20-50)": "Restaurant20To50"
+      }
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "exp_id": "p150",
+  "status": "ok",
+  "minutes": 0.663,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 1500,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 20,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "hypothesis": "A substantially higher-capacity LightGBM with ordinal encodings and explicit expiration-coupon and CarryAway-occupation interactions can beat the incumbent stack on the weak slices. The previous high-capacity LightGBM runs (p148/p149) used colsample 0.8 but fewer trees/higher LR and no regularization; this run uses 1500 trees, lr 0.03, 64 leaves and light L2 to give stable fold-by-fold gains on expiration=2h, CarryAway=less1 and coupon=Restaurant(20-50).",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 1500,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 20,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "hypothesis": "A substantially higher-capacity LightGBM with ordinal encodings and explicit expiration-coupon and CarryAway-occupation interactions can beat the incumbent stack on the weak slices. The previous high-capacity LightGBM runs (p148/p149) used colsample 0.8 but fewer trees/higher LR and no regularization; this run uses 1500 trees, lr 0.03, 64 leaves and light L2 to give stable fold-by-fold gains on expiration=2h, CarryAway=less1 and coupon=Restaurant(20-50).",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Bar",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CoffeeHouse",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CarryAway",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "RestaurantLessThan20",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Restaurant20To50",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7553366174055829,
+      0.7405582922824302,
+      0.7677984665936474,
+      0.755750273822563,
+      0.7656078860898138
+    ],
+    "mean": 0.7570103072388075,
+    "se": 0.004823693928709844,
+    "minutes": 0.528,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,3642 @@
+{
+  "task": {
+    "modality": "tabular",
+    "metric": "accuracy",
+    "rows": {
+      "train": 8117,
+      "val": 2030,
+      "test": 2537
+    },
+    "n_classes": 2,
+    "n_features": 21,
+    "warnings": []
+  },
+  "validation": {
+    "scheme": "stratified",
+    "reason": "val shares 0.0365 of full rows with train; no recurring entity that is unseen in val: stratified random folds",
+    "n_folds": 5,
+    "holdout_rows": 1015,
+    "pool_val": true
+  },
+  "counts": {
+    "experiments": 188,
+    "experiments_ok": 186,
+    "hypotheses": 185,
+    "confirmed": 4,
+    "refuted": 175,
+    "inconclusive": 6,
+    "from_analyst": 2
+  },
+  "experiments": [
+    {
+      "exp_id": "b01",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7607,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 2.48
+    },
+    {
+      "exp_id": "b02",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7636,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.3
+    },
+    {
+      "exp_id": "b03",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7657,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "floor",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7551,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.13
+    },
+    {
+      "exp_id": "p01",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7657,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p02",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7526,
+      "cv_se": 0.0038,
+      "val_score": null,
+      "minutes": 0.3
+    },
+    {
+      "exp_id": "p03",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7493,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p04",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7564,
+      "cv_se": 0.0062,
+      "val_score": null,
+      "minutes": 0.36
+    },
+    {
+      "exp_id": "p05",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7532,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p06",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7698,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p07",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7702,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p08",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7505,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 0.3
+    },
+    {
+      "exp_id": "p09",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7562,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.39
+    },
+    {
+      "exp_id": "p10",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7672,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p100",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6666,
+      "cv_se": 0.0043,
+      "val_score": null,
+      "minutes": 0.09
+    },
+    {
+      "exp_id": "p101",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7508,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p102",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7539,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.57
+    },
+    {
+      "exp_id": "p103",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7693,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p104",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7514,
+      "cv_se": 0.006,
+      "val_score": null,
+      "minutes": 1.39
+    },
+    {
+      "exp_id": "p105",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7493,
+      "cv_se": 0.0027,
+      "val_score": null,
+      "minutes": 0.2
+    },
+    {
+      "exp_id": "p106",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.695,
+      "cv_se": 0.002,
+      "val_score": null,
+      "minutes": 0.24
+    },
+    {
+      "exp_id": "p107",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.749,
+      "cv_se": 0.006,
+      "val_score": null,
+      "minutes": 0.57
+    },
+    {
+      "exp_id": "p108",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7474,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.24
+    },
+    {
+      "exp_id": "p109",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.755,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.2
+    },
+    {
+      "exp_id": "p11",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7675,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p110",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7444,
+      "cv_se": 0.0023,
+      "val_score": null,
+      "minutes": 0.17
+    },
+    {
+      "exp_id": "p111",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7499,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.27
+    },
+    {
+      "exp_id": "p112",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7543,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.35
+    },
+    {
+      "exp_id": "p113",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7695,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p114",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7481,
+      "cv_se": 0.0024,
+      "val_score": null,
+      "minutes": 0.39
+    },
+    {
+      "exp_id": "p115",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7568,
+      "cv_se": 0.0058,
+      "val_score": null,
+      "minutes": 0.88
+    },
+    {
+      "exp_id": "p116",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7522,
+      "cv_se": 0.003,
+      "val_score": null,
+      "minutes": 0.19
+    },
+    {
+      "exp_id": "p117",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7576,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p118",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7562,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.33
+    },
+    {
+      "exp_id": "p119",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7548,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.32
+    },
+    {
+      "exp_id": "p12",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7541,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.34
+    },
+    {
+      "exp_id": "p120",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7536,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.56
+    },
+    {
+      "exp_id": "p121",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6945,
+      "cv_se": 0.0024,
+      "val_score": null,
+      "minutes": 0.34
+    },
+    {
+      "exp_id": "p122",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7547,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p123",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7498,
+      "cv_se": 0.0059,
+      "val_score": null,
+      "minutes": 0.63
+    },
+    {
+      "exp_id": "p124",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7528,
+      "cv_se": 0.006,
+      "val_score": null,
+      "minutes": 1.31
+    },
+    {
+      "exp_id": "p125",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.749,
+      "cv_se": 0.0058,
+      "val_score": null,
+      "minutes": 3.6
+    },
+    {
+      "exp_id": "p126",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6685,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.43
+    },
+    {
+      "exp_id": "p127",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7549,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 1.26
+    },
+    {
+      "exp_id": "p128",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.753,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.73
+    },
+    {
+      "exp_id": "p129",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7514,
+      "cv_se": 0.0061,
+      "val_score": null,
+      "minutes": 1.04
+    },
+    {
+      "exp_id": "p13",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7571,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.35
+    },
+    {
+      "exp_id": "p130",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.742,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 1.24
+    },
+    {
+      "exp_id": "p131",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7523,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 1.01
+    },
+    {
+      "exp_id": "p132",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7559,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.62
+    },
+    {
+      "exp_id": "p133",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6843,
+      "cv_se": 0.0068,
+      "val_score": null,
+      "minutes": 0.39
+    },
+    {
+      "exp_id": "p134",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7556,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.58
+    },
+    {
+      "exp_id": "p135",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7505,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p136",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7548,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p137",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7608,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.32
+    },
+    {
+      "exp_id": "p138",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6681,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p139",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.755,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.23
+    },
+    {
+      "exp_id": "p14",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7545,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.29
+    },
+    {
+      "exp_id": "p140",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7551,
+      "cv_se": 0.0054,
+      "val_score": null,
+      "minutes": 0.31
+    },
+    {
+      "exp_id": "p141",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7564,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p142",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7595,
+      "cv_se": 0.0033,
+      "val_score": null,
+      "minutes": 0.22
+    },
+    {
+      "exp_id": "p143",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6694,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.33
+    },
+    {
+      "exp_id": "p144",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.666,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.36
+    },
+    {
+      "exp_id": "p145",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7564,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.52
+    },
+    {
+      "exp_id": "p146",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7525,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p147",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7577,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.35
+    },
+    {
+      "exp_id": "p148",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.756,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.39
+    },
+    {
+      "exp_id": "p149",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7454,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p15",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7702,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p150",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.757,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.66
+    },
+    {
+      "exp_id": "p151",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7554,
+      "cv_se": 0.0033,
+      "val_score": null,
+      "minutes": 0.43
+    },
+    {
+      "exp_id": "p152",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7604,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.76
+    },
+    {
+      "exp_id": "p153",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6959,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.44
+    },
+    {
+      "exp_id": "p154",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7559,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.41
+    },
+    {
+      "exp_id": "p155",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7565,
+      "cv_se": 0.0053,
+      "val_score": null,
+      "minutes": 0.38
+    },
+    {
+      "exp_id": "p156",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7474,
+      "cv_se": 0.0058,
+      "val_score": null,
+      "minutes": 0.73
+    },
+    {
+      "exp_id": "p157",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7682,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p158",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7689,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p159",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7585,
+      "cv_se": 0.0077,
+      "val_score": null,
+      "minutes": 1.62
+    },
+    {
+      "exp_id": "p16",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7496,
+      "cv_se": 0.0038,
+      "val_score": null,
+      "minutes": 0.31
+    },
+    {
+      "exp_id": "p160",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7543,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 0.21
+    },
+    {
+      "exp_id": "p161",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7474,
+      "cv_se": 0.0056,
+      "val_score": null,
+      "minutes": 0.27
+    },
+    {
+      "exp_id": "p162",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7688,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p163",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7548,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 2.44
+    },
+    {
+      "exp_id": "p164",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7538,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.86
+    },
+    {
+      "exp_id": "p165",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7292,
+      "cv_se": 0.0022,
+      "val_score": null,
+      "minutes": 0.13
+    },
+    {
+      "exp_id": "p166",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7467,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 1.04
+    },
+    {
+      "exp_id": "p167",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7682,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p168",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7514,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.92
+    },
+    {
+      "exp_id": "p169",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7455,
+      "cv_se": 0.0026,
+      "val_score": null,
+      "minutes": 0.88
+    },
+    {
+      "exp_id": "p17",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7696,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p170",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7523,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.94
+    },
+    {
+      "exp_id": "p171",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7484,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.79
+    },
+    {
+      "exp_id": "p172",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.748,
+      "cv_se": 0.0028,
+      "val_score": null,
+      "minutes": 1.49
+    },
+    {
+      "exp_id": "p173",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7543,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 1.59
+    },
+    {
+      "exp_id": "p174",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7499,
+      "cv_se": 0.003,
+      "val_score": null,
+      "minutes": 1.82
+    },
+    {
+      "exp_id": "p175",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7388,
+      "cv_se": 0.0021,
+      "val_score": null,
+      "minutes": 0.29
+    },
+    {
+      "exp_id": "p176",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7507,
+      "cv_se": 0.0019,
+      "val_score": null,
+      "minutes": 0.33
+    },
+    {
+      "exp_id": "p177",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7561,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 2.09
+    },
+    {
+      "exp_id": "p178",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p179",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7682,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p18",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.755,
+      "cv_se": 0.0025,
+      "val_score": null,
+      "minutes": 0.33
+    },
+    {
+      "exp_id": "p180",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7437,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.5
+    },
+    {
+      "exp_id": "p19",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7549,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.22
+    },
+    {
+      "exp_id": "p20",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7546,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.19
+    },
+    {
+      "exp_id": "p21",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.755,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p22",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7702,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p23",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7592,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.19
+    },
+    {
+      "exp_id": "p24",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7584,
+      "cv_se": 0.0038,
+      "val_score": null,
+      "minutes": 0.24
+    },
+    {
+      "exp_id": "p25",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7696,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p26",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7559,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.22
+    },
+    {
+      "exp_id": "p27",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7527,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.33
+    },
+    {
+      "exp_id": "p28",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7561,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.17
+    },
+    {
+      "exp_id": "p29",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7551,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.17
+    },
+    {
+      "exp_id": "p30",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7594,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p31",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7582,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 0.36
+    },
+    {
+      "exp_id": "p32",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7578,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p33",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7566,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p34",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7692,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p35",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.755,
+      "cv_se": 0.0029,
+      "val_score": null,
+      "minutes": 0.54
+    },
+    {
+      "exp_id": "p36",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7558,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.24
+    },
+    {
+      "exp_id": "p37",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7544,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.17
+    },
+    {
+      "exp_id": "p38",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7588,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 0.36
+    },
+    {
+      "exp_id": "p39",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7564,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.43
+    },
+    {
+      "exp_id": "p40",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7697,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p41",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7482,
+      "cv_se": 0.0038,
+      "val_score": null,
+      "minutes": 0.19
+    },
+    {
+      "exp_id": "p42",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7511,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p43",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7596,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.61
+    },
+    {
+      "exp_id": "p44",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7467,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.42
+    },
+    {
+      "exp_id": "p45",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.753,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.94
+    },
+    {
+      "exp_id": "p46",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7592,
+      "cv_se": 0.0061,
+      "val_score": null,
+      "minutes": 0.45
+    },
+    {
+      "exp_id": "p47",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7585,
+      "cv_se": 0.0061,
+      "val_score": null,
+      "minutes": 0.53
+    },
+    {
+      "exp_id": "p48",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7697,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p49",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7547,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.78
+    },
+    {
+      "exp_id": "p50",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7697,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p51",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7458,
+      "cv_se": 0.0026,
+      "val_score": null,
+      "minutes": 0.23
+    },
+    {
+      "exp_id": "p52",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7518,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.29
+    },
+    {
+      "exp_id": "p53",
+      "family": "stack",
+      "status": "failed:error",
+      "cv_mean": null,
+      "cv_se": null,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p54",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7492,
+      "cv_se": 0.0063,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p55",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.765,
+      "cv_se": 0.0037,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p56",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7527,
+      "cv_se": 0.0053,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p57",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7543,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.21
+    },
+    {
+      "exp_id": "p58",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7688,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p59",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7472,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.34
+    },
+    {
+      "exp_id": "p60",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7695,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p61",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p62",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.77,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p63",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7696,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p64",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7562,
+      "cv_se": 0.0064,
+      "val_score": null,
+      "minutes": 0.67
+    },
+    {
+      "exp_id": "p65",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p66",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7568,
+      "cv_se": 0.0054,
+      "val_score": null,
+      "minutes": 0.41
+    },
+    {
+      "exp_id": "p67",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7483,
+      "cv_se": 0.0054,
+      "val_score": null,
+      "minutes": 0.44
+    },
+    {
+      "exp_id": "p68",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7555,
+      "cv_se": 0.0043,
+      "val_score": null,
+      "minutes": 0.38
+    },
+    {
+      "exp_id": "p69",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7695,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p70",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p71",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7528,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.44
+    },
+    {
+      "exp_id": "p72",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7541,
+      "cv_se": 0.0059,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p73",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7571,
+      "cv_se": 0.0045,
+      "val_score": null,
+      "minutes": 0.44
+    },
+    {
+      "exp_id": "p74",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7533,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.43
+    },
+    {
+      "exp_id": "p75",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7695,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p76",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7695,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p77",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p78",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7603,
+      "cv_se": 0.0056,
+      "val_score": null,
+      "minutes": 0.67
+    },
+    {
+      "exp_id": "p79",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7393,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.41
+    },
+    {
+      "exp_id": "p80",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6959,
+      "cv_se": 0.0018,
+      "val_score": null,
+      "minutes": 0.32
+    },
+    {
+      "exp_id": "p81",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7675,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p82",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.735,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 0.35
+    },
+    {
+      "exp_id": "p83",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7548,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.41
+    },
+    {
+      "exp_id": "p84",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7693,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p85",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7397,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 0.38
+    },
+    {
+      "exp_id": "p86",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7196,
+      "cv_se": 0.003,
+      "val_score": null,
+      "minutes": 0.1
+    },
+    {
+      "exp_id": "p87",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7532,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.21
+    },
+    {
+      "exp_id": "p88",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7492,
+      "cv_se": 0.0054,
+      "val_score": null,
+      "minutes": 0.58
+    },
+    {
+      "exp_id": "p89",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7557,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.75
+    },
+    {
+      "exp_id": "p90",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7554,
+      "cv_se": 0.0046,
+      "val_score": null,
+      "minutes": 0.34
+    },
+    {
+      "exp_id": "p91",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6654,
+      "cv_se": 0.0021,
+      "val_score": null,
+      "minutes": 0.3
+    },
+    {
+      "exp_id": "p92",
+      "family": "stack",
+      "status": "failed:error",
+      "cv_mean": null,
+      "cv_se": null,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p93",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7516,
+      "cv_se": 0.0063,
+      "val_score": null,
+      "minutes": 0.72
+    },
+    {
+      "exp_id": "p94",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7571,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.35
+    },
+    {
+      "exp_id": "p95",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7489,
+      "cv_se": 0.0056,
+      "val_score": null,
+      "minutes": 0.42
+    },
+    {
+      "exp_id": "p96",
+      "family": "linear",
+      "status": "ok",
+      "cv_mean": 0.6691,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.34
+    },
+    {
+      "exp_id": "p97",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7547,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.4
+    },
+    {
+      "exp_id": "p98",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7504,
+      "cv_se": 0.0048,
+      "val_score": null,
+      "minutes": 0.59
+    },
+    {
+      "exp_id": "p99",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7603,
+      "cv_se": 0.004,
+      "val_score": null,
+      "minutes": 0.38
+    },
+    {
+      "exp_id": "s01",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7607,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.18
+    },
+    {
+      "exp_id": "s02",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.76,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.15
+    },
+    {
+      "exp_id": "s03",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7577,
+      "cv_se": 0.0063,
+      "val_score": null,
+      "minutes": 0.17
+    },
+    {
+      "exp_id": "s04",
+      "family": "gbdt",
+      "status": "ok",
+      "cv_mean": 0.7603,
+      "cv_se": 0.0059,
+      "val_score": null,
+      "minutes": 0.15
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "sh01",
+      "exp_id": "s01",
+      "source": "schema",
+      "hypothesis": "schema round 1 (LLM ops): 12 feature op(s) added to the floor config beat the incumbent",
+      "predicted_gain": null,
+      "status": "confirmed",
+      "observed_gain": 0.0056,
+      "cv": 0.7607
+    },
+    {
+      "id": "sh02",
+      "exp_id": "s04",
+      "source": "schema",
+      "hypothesis": "schema round 2 (LLM ops): 1 feature op(s) added to the floor config beat the incumbent",
+      "predicted_gain": null,
+      "status": "refuted",
+      "observed_gain": -0.0004,
+      "cv": 0.7603
+    },
+    {
+      "id": "hb01",
+      "exp_id": "b01",
+      "source": "backends",
+      "hypothesis": "default ladder rung backend_catboost",
+      "predicted_gain": 0.001,
+      "status": "refuted",
+      "observed_gain": -0.0,
+      "cv": 0.7607
+    },
+    {
+      "id": "hb02",
+      "exp_id": "b02",
+      "source": "backends",
+      "hypothesis": "default ladder rung backend_xgboost",
+      "predicted_gain": 0.001,
+      "status": "inconclusive",
+      "observed_gain": 0.0028,
+      "cv": 0.7636
+    },
+    {
+      "id": "hb03",
+      "exp_id": "b03",
+      "source": "backends",
+      "hypothesis": "default ladder rung backend_stack",
+      "predicted_gain": 0.001,
+      "status": "confirmed",
+      "observed_gain": 0.0049,
+      "cv": 0.7657
+    },
+    {
+      "id": "h01",
+      "exp_id": "p01",
+      "source": "analyst",
+      "hypothesis": "A stack over the four diverse GBDT members (two backends, native/onehot, with and without lookup) beats the current 3-member stack.",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0,
+      "cv": 0.7657
+    },
+    {
+      "id": "h02",
+      "exp_id": "p02",
+      "source": "analyst",
+      "hypothesis": "Target-rate encodings of coupon x expiration x time and coupon x occupation plus key crosses let trees exploit the weak slices directly instead of splitting them out.",
+      "predicted_gain": 0.008,
+      "status": "refuted",
+      "observed_gain": -0.013,
+      "cv": 0.7526
+    },
+    {
+      "id": "h03",
+      "exp_id": "p03",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weight and smoothed entity-rate encodings for weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) will recover the 0.013 loss from p02 and beat the 0.7657",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0163,
+      "cv": 0.7493
+    },
+    {
+      "id": "h04",
+      "exp_id": "p04",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weight and explicit crosses for weak slices (gender x occupation, coupon x expiration, CarryAway x CoffeeHouse x coupon) improves recall on class 0, which is currently the dominant error source",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0093,
+      "cv": 0.7564
+    },
+    {
+      "id": "h05",
+      "exp_id": "p05",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weights and the coupon match_lookup interaction will reduce the dominant false-positive error (true 0 predicted 1) and improve weak slices like expiration=2h and CarryAway=less1.",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": -0.0125,
+      "cv": 0.7532
+    },
+    {
+      "id": "h06",
+      "exp_id": "p06",
+      "source": "planner",
+      "hypothesis": "Adding p04 (LightGBM with balanced class weight and weak-slice crosses) to the stack provides complementary errors on class 0 despite its lower individual CV, improving stacked recall on the dominant true-0 error slice.",
+      "predicted_gain": 0.003,
+      "status": "confirmed",
+      "observed_gain": 0.0042,
+      "cv": 0.7698
+    },
+    {
+      "id": "h07",
+      "exp_id": "p07",
+      "source": "planner",
+      "hypothesis": "Adding the floor member to the current stack provides a calibrated baseline that helps the stack correct residual errors on weak slices, especially the dominant true-0 misclassifications, without hurting fold-by-fold consistency.",
+      "predicted_gain": 0.003,
+      "status": "inconclusive",
+      "observed_gain": 0.0003,
+      "cv": 0.7702
+    },
+    {
+      "id": "h08",
+      "exp_id": "p08",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM focusing on weak slices via coupon match_lookup and ordinal maps can beat the stack by improving recall on the dominant true-0 errors, especially expiration=2h and CarryAway=less1.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0193,
+      "cv": 0.7505
+    },
+    {
+      "id": "h09",
+      "exp_id": "p09",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with moderate capacity and the coupon match_lookup interaction targets the dominant true-0 errors on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), where the stack is weakest, and can beat it fol",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0136,
+      "cv": 0.7562
+    },
+    {
+      "id": "h10",
+      "exp_id": "p10",
+      "source": "planner",
+      "hypothesis": "Adding p09 (a balanced LightGBM with coupon match_lookup and weak-slice targeting) to the stack provides complementary errors on the dominant true-0 misclassifications despite its lower individual CV, improving stacked recall on weak slices",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0026,
+      "cv": 0.7672
+    },
+    {
+      "id": "h11",
+      "exp_id": "p11",
+      "source": "planner",
+      "hypothesis": "Adding p09 (balanced LightGBM with coupon match_lookup and ordinal maps) to the current stack provides diverse errors on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), even though p09 underperforms standalone; the s",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": -0.0023,
+      "cv": 0.7675
+    },
+    {
+      "id": "h12",
+      "exp_id": "p12",
+      "source": "planner",
+      "hypothesis": "A stronger balanced LightGBM with coupon-to-venue match_lookup and ordinal maps can improve recall on the dominant true-0 error slice by giving the model direct access to the coupon-specific venue interaction, especially for expiration=2h a",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0158,
+      "cv": 0.7541
+    },
+    {
+      "id": "h13",
+      "exp_id": "p13",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with ordinal maps plus targeted coupon interactions (coupon\u00d7CarryAway, expiration\u00d7coupon) can recover recall on the weak slices that dominate incumbent errors, especially expiration=2h and CarryAway=less1, without overfi",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0127,
+      "cv": 0.7571
+    },
+    {
+      "id": "h14",
+      "exp_id": "p14",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon-venue lookup and targeted interactions (coupon\u00d7CarryAway, expiration\u00d7coupon) can correct the dominant true-0 misclassifications on expiration=2h and CarryAway=less1 weak slices, which",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0153,
+      "cv": 0.7545
+    },
+    {
+      "id": "h15",
+      "exp_id": "p15",
+      "source": "planner",
+      "hypothesis": "Adding p13 (balanced LightGBM with ordinal maps and coupon interactions) to the incumbent stack provides complementary errors on weak slices despite its lower standalone CV, improving recall on true-0 misclassifications.",
+      "predicted_gain": 0.0025,
+      "status": "inconclusive",
+      "observed_gain": 0.0003,
+      "cv": 0.7702
+    },
+    {
+      "id": "h16",
+      "exp_id": "p16",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with a coupon\u00d7expiration cross and ordinal maps for time/age/income can target the dominant true-0 misclassifications on weak slices (expiration=2h, coupon=Restaurant(20-50), CarryAway=less1). The cross d",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0203,
+      "cv": 0.7496
+    },
+    {
+      "id": "h17",
+      "exp_id": "p17",
+      "source": "planner",
+      "hypothesis": "Combining p13 and floor with the incumbent stack members provides complementary errors on weak slices while retaining a calibrated baseline, yielding a fold-by-fold improvement over p06.",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0002,
+      "cv": 0.7696
+    },
+    {
+      "id": "h18",
+      "exp_id": "p18",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity LightGBM with balanced class weighting, coupon\u00d7expiration interaction, and ordinal maps for all ordered categoricals can recover recall on the dominant true-0 errors and weak slices (expiration=2h, CarryAway=less1, coupo",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0148,
+      "cv": 0.755
+    },
+    {
+      "id": "h19",
+      "exp_id": "p19",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with coupon\u00d7expiration cross, coupon match_lookup to directly read the venue-specific frequency columns, and ordinal maps can capture the weak-slice interactions (expiration=2h, coupon=Restaurant(20-50), CarryAway=less1)",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0149,
+      "cv": 0.7549
+    },
+    {
+      "id": "h20",
+      "exp_id": "p20",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps and coupon\u00d7expiration interaction can recover recall on dominant true-0 errors and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than the moderate p18/p19",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0152,
+      "cv": 0.7546
+    },
+    {
+      "id": "h21",
+      "exp_id": "p21",
+      "source": "planner",
+      "hypothesis": "A stronger balanced LightGBM with all ordered mappings plus coupon match_lookup and coupon\u00d7expiration cross can correct the dominant true-0 misclassifications on weak slices expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50). The ",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0148,
+      "cv": 0.755
+    },
+    {
+      "id": "h22",
+      "exp_id": "p22",
+      "source": "planner",
+      "hypothesis": "Stack diversity matters more than individual member CV. Adding s02 (an untried member with different base/features) to the incumbent stack plus p13 provides complementary errors on the dominant true-0 misclassification slice and weak slices",
+      "predicted_gain": 0.003,
+      "status": "inconclusive",
+      "observed_gain": 0.0003,
+      "cv": 0.7702
+    },
+    {
+      "id": "h23",
+      "exp_id": "p23",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with moderate-high capacity and explicit coupon\u00d7CarryAway plus coupon\u00d7expiration interactions targets the two largest weak slices (CarryAway=less1, expiration=2h). Unlike prior p19/p20/p21 attempts, it avoids the coupon ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0106,
+      "cv": 0.7592
+    },
+    {
+      "id": "h24",
+      "exp_id": "p24",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with match_lookup for coupon-specific venue frequency, ordinal maps for all ordered venue/time/demographic features, and a coupon\u00d7expiration cross can target the weak slices expiration=2h, CarryAway=less1, and coupon=Res",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0114,
+      "cv": 0.7584
+    },
+    {
+      "id": "h25",
+      "exp_id": "p25",
+      "source": "planner",
+      "hypothesis": "Combining all previously promising complementary members (p13, s02, floor) with the incumbent stack provides maximum diversity on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant",
+      "predicted_gain": 0.0018,
+      "status": "refuted",
+      "observed_gain": -0.0002,
+      "cv": 0.7696
+    },
+    {
+      "id": "h26",
+      "exp_id": "p26",
+      "source": "planner",
+      "hypothesis": "A stronger balanced LightGBM with coupon\u00d7expiration interaction and ordinal maps can beat the stack on fold-by-fold recall for true-0 errors by focusing directly on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), wit",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0139,
+      "cv": 0.7559
+    },
+    {
+      "id": "h27",
+      "exp_id": "p27",
+      "source": "planner",
+      "hypothesis": "A balanced, lower-learning-rate LightGBM with stronger regularization on ordered categoricals and the coupon\u00d7expiration interaction can recover the true-0 recall lost by p18-p20 without overfitting, yielding a fold-by-fold gain over the inc",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0171,
+      "cv": 0.7527
+    },
+    {
+      "id": "h28",
+      "exp_id": "p28",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with a match_lookup feature that directly reads the coupon-specific venue column, plus coupon\u00d7expiration interaction and ordinal maps, can capture the weak-slice signal (expiration=2h, CarryAway=less1, coupon=Restaurant(",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0137,
+      "cv": 0.7561
+    },
+    {
+      "id": "h29",
+      "exp_id": "p29",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with match_lookup venue features and redundant/nested columns dropped can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that the incumbent stack still misclass",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0147,
+      "cv": 0.7551
+    },
+    {
+      "id": "h30",
+      "exp_id": "p30",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps and targeted weak-slice crosses (coupon\u00d7expiration, coupon\u00d7CarryAway, expiration\u00d7CarryAway) can reduce the dominant true-0 misclassifications on expiration=2h and CarryAway=less1, yieldi",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0104,
+      "cv": 0.7594
+    },
+    {
+      "id": "h31",
+      "exp_id": "p31",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon interactions and all ordinal mappings can capture the weak-slice structure (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than the incumbent stack. Reducing min_chi",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0116,
+      "cv": 0.7582
+    },
+    {
+      "id": "h32",
+      "exp_id": "p32",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with coupon-specific venue lookup, coupon\u00d7expiration interaction, and ordered categorical maps can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that dominate ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.012,
+      "cv": 0.7578
+    },
+    {
+      "id": "h33",
+      "exp_id": "p33",
+      "source": "planner",
+      "hypothesis": "A stronger balanced LightGBM using coupon-specific venue lookup plus all ordered categorical maps can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that dominate incumbent errors. The lookup conv",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0132,
+      "cv": 0.7566
+    },
+    {
+      "id": "h34",
+      "exp_id": "p34",
+      "source": "planner",
+      "hypothesis": "Adding p30 to the incumbent stack provides complementary errors on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving stacked accuracy fold-by-fold over p06.",
+      "predicted_gain": 0.0016,
+      "status": "refuted",
+      "observed_gain": -0.0007,
+      "cv": 0.7692
+    },
+    {
+      "id": "h35",
+      "exp_id": "p35",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with match_lookup for coupon-relevant venue frequencies, coupon\u00d7expiration interaction, and ordered maps can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0148,
+      "cv": 0.755
+    },
+    {
+      "id": "h36",
+      "exp_id": "p36",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordered categorical maps and targeted coupon interactions can capture the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than the incumbent stack, whose top confusion i",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.014,
+      "cv": 0.7558
+    },
+    {
+      "id": "h37",
+      "exp_id": "p37",
+      "source": "planner",
+      "hypothesis": "A moderately high-capacity balanced LightGBM with venue-frequency lookup and coupon interactions can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that dominate incumbent errors.",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0154,
+      "cv": 0.7544
+    },
+    {
+      "id": "h38",
+      "exp_id": "p38",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps, weak-slice crosses, and the coupon-driven match_lookup venue feature can outperform the incumbent stack by directly modeling the dominant true-0 misclassifications on expiration=2h, Car",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0111,
+      "cv": 0.7588
+    },
+    {
+      "id": "h39",
+      "exp_id": "p39",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with a match_lookup venue feature, smoothed coupon\u00d7expiration\u00d7CarryAway target rate, and coupon\u00d7expiration interaction can directly target the weak slices expiration=2h, CarryAway=less1, and coupon=Restau",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0135,
+      "cv": 0.7564
+    },
+    {
+      "id": "h40",
+      "exp_id": "p40",
+      "source": "planner",
+      "hypothesis": "Adding floor and p23 to the incumbent stack plus p13 provides a calibrated baseline and an additional diverse member, targeting the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7697
+    },
+    {
+      "id": "h41",
+      "exp_id": "p41",
+      "source": "planner",
+      "hypothesis": "A moderately higher-capacity balanced LightGBM with ordinal-mapped ordered features and targeted crosses for the weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), and occupation=Student can directly improve recall on the",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0216,
+      "cv": 0.7482
+    },
+    {
+      "id": "h42",
+      "exp_id": "p42",
+      "source": "planner",
+      "hypothesis": "A match_lookup venue feature derived from coupon values adds a direct categorical signal for weak slices (coupon=Restaurant(20-50), CarryAway=less1), while balanced weighting and explicit coupon\u00d7expiration interaction target the dominant tr",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0187,
+      "cv": 0.7511
+    },
+    {
+      "id": "h43",
+      "exp_id": "p43",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordered maps, coupon-venue lookup, and coupon\u00d7expiration plus coupon\u00d7CarryAway interactions can directly target the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1,",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0102,
+      "cv": 0.7596
+    },
+    {
+      "id": "h44",
+      "exp_id": "p44",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon interactions for the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can directly improve recall on the dominant true-0 errors and beat the ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0231,
+      "cv": 0.7467
+    },
+    {
+      "id": "h45",
+      "exp_id": "p45",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordered categorical maps and targeted weak-slice interactions can directly correct the dominant true-0 misclassifications on expiration=2h, CarryAway=less1, and Restaurant(20-50), beating the incumbe",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0169,
+      "cv": 0.753
+    },
+    {
+      "id": "h46",
+      "exp_id": "p46",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity balanced LightGBM with ordered venue/coupon features and explicit weak-slice interactions can reduce the dominant true-0 misclassifications on expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), and occ",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0106,
+      "cv": 0.7592
+    },
+    {
+      "id": "h47",
+      "exp_id": "p47",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with match_lookup reading the venue column named by the coupon value adds a direct, semantically aligned feature for coupon-specific weak slices (especially coupon=Restaurant(20-50) and CarryAway=less1), ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0113,
+      "cv": 0.7585
+    },
+    {
+      "id": "h48",
+      "exp_id": "p48",
+      "source": "planner",
+      "hypothesis": "Adding floor and p23 to the incumbent stack provides a calibrated baseline plus another diverse member, targeting the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than ",
+      "predicted_gain": 0.0028,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7697
+    },
+    {
+      "id": "h49",
+      "exp_id": "p49",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity balanced LightGBM with ordered venue/time features and explicit interactions for the three largest weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)/Student) can outperform the incumbent s",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0151,
+      "cv": 0.7547
+    },
+    {
+      "id": "h50",
+      "exp_id": "p50",
+      "source": "planner",
+      "hypothesis": "Combining the incumbent stack with all complementary members that individually showed diverse errors (p13, s02, p23) plus a floor baseline gives the stack enough independent signals to correct the dominant true-0 misclassification slice and",
+      "predicted_gain": 0.0028,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7697
+    },
+    {
+      "id": "h51",
+      "exp_id": "p51",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity balanced LightGBM with ordinal encodings for ordered venue/time features and explicit crosses targeting the three largest weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)/Student) can reduce the domi",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": -0.024,
+      "cv": 0.7458
+    },
+    {
+      "id": "h52",
+      "exp_id": "p52",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity LightGBM with balanced class weights, ordinal encodings for all ordered venue/time features, and explicit interactions for the two strongest weak slices (expiration x CarryAway, coupon x occupation) can reduce the domina",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0181,
+      "cv": 0.7518
+    },
+    {
+      "id": "h53",
+      "exp_id": "p53",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is over-regularized and under-uses diverse members. Lowering stack C to 0.5 and tightening drop_corr_above to 0.9 keeps more complementary signals (p13, s02, p23) after decorrelation, which should correct the dominant tr",
+      "predicted_gain": 0.0025,
+      "status": "inconclusive",
+      "observed_gain": null,
+      "cv": null
+    },
+    {
+      "id": "h54",
+      "exp_id": "p54",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity balanced LightGBM with ordinal venue/time encoding and explicit crosses for the largest weak slices can reduce the dominant true-0 misclassifications and beat the incumbent stack fold-by-fold.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0206,
+      "cv": 0.7492
+    },
+    {
+      "id": "h55",
+      "exp_id": "p55",
+      "source": "planner",
+      "hypothesis": "The incumbent p06 stack under-uses diverse members because default C=1.0 and drop_corr_above=0.98 are too strict. Relaxing regularization to C=0.75 while keeping a moderately tight decorrelation filter at 0.95 preserves complementary signal",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": -0.0048,
+      "cv": 0.765
+    },
+    {
+      "id": "h56",
+      "exp_id": "p56",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal venue/time encodings and explicit interactions for the diagnosed weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can recover the true-0 errors that ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0171,
+      "cv": 0.7527
+    },
+    {
+      "id": "h57",
+      "exp_id": "p57",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with ordinal venue/time encodings and explicit crosses for the diagnosed weak slices can recover true-0 errors that dominate the incumbent's mistakes, especially expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0155,
+      "cv": 0.7543
+    },
+    {
+      "id": "h58",
+      "exp_id": "p58",
+      "source": "planner",
+      "hypothesis": "The incumbent p06 stack under-uses the diverse p13/s02/p23 members because default C=1.0 and drop_corr_above=0.98 are too strict. Mildly relaxing C to 0.8 while keeping a slightly higher decorrelation threshold 0.99 preserves complementary ",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": -0.001,
+      "cv": 0.7688
+    },
+    {
+      "id": "h59",
+      "exp_id": "p59",
+      "source": "planner",
+      "hypothesis": "A stronger balanced LightGBM with ordered encodings and explicit weak-slice interactions can reduce the dominant true-0 errors enough to beat the stack incumbent.",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0227,
+      "cv": 0.7472
+    },
+    {
+      "id": "h60",
+      "exp_id": "p60",
+      "source": "planner",
+      "hypothesis": "Adding p43 to the incumbent stack adds a new diverse member from the available pool, providing complementary errors on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), w",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0003,
+      "cv": 0.7695
+    },
+    {
+      "id": "h61",
+      "exp_id": "p61",
+      "source": "planner",
+      "hypothesis": "The incumbent p06 stack is under-using complementary members because C=1.0 regularizes the logistic stack too strongly. Raising C to 2.0 lets the stack weight p13/s02/p23 more aggressively, targeting the dominant true-0 misclassifications a",
+      "predicted_gain": 0.0025,
+      "status": "confirmed",
+      "observed_gain": 0.0005,
+      "cv": 0.7704
+    },
+    {
+      "id": "h62",
+      "exp_id": "p62",
+      "source": "planner",
+      "hypothesis": "Adding floor plus p23 to the strongest prior stack variant gives both a calibrated baseline and a diverse member, while slightly relaxing decorrelation to 0.985 preserves more complementary signal than p06 without the over-regularization th",
+      "predicted_gain": 0.0022,
+      "status": "refuted",
+      "observed_gain": -0.0003,
+      "cv": 0.77
+    },
+    {
+      "id": "h63",
+      "exp_id": "p63",
+      "source": "planner",
+      "hypothesis": "The incumbent p61 stack improved by raising C to 2.0, but it still lacks the calibrated floor member. Adding floor to p61's member set provides a stable baseline that helps the logistic stack correct residual true-0 misclassifications on we",
+      "predicted_gain": 0.0012,
+      "status": "refuted",
+      "observed_gain": -0.0008,
+      "cv": 0.7696
+    },
+    {
+      "id": "h64",
+      "exp_id": "p64",
+      "source": "planner",
+      "hypothesis": "A stronger single LightGBM with balanced class weights and a match_lookup feature that reads the coupon-specific venue frequency can directly target the weak expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50) slices. The lookup cr",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0141,
+      "cv": 0.7562
+    },
+    {
+      "id": "h65",
+      "exp_id": "p65",
+      "source": "planner",
+      "hypothesis": "p61 improved by raising C from 1.0 to 2.0, suggesting the logistic stack is still under-weighting complementary members. Raising C to 3.0 further reduces regularization, letting the stack weight p13/s02/p23 more aggressively to correct the ",
+      "predicted_gain": 0.0008,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7704
+    },
+    {
+      "id": "h66",
+      "exp_id": "p66",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weights and explicit ordinal maps for time/age/income can better separate the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) than ",
+      "predicted_gain": 0.008,
+      "status": "refuted",
+      "observed_gain": -0.0136,
+      "cv": 0.7568
+    },
+    {
+      "id": "h67",
+      "exp_id": "p67",
+      "source": "planner",
+      "hypothesis": "A stronger LightGBM with balanced class weights and explicit ordinal/cross features can beat the 0.7704 stack by directly modeling the weakest slices: expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), and occupation=Student. The cro",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0221,
+      "cv": 0.7483
+    },
+    {
+      "id": "h68",
+      "exp_id": "p68",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weights and explicit ordinal maps plus targeted coupon interactions can correct the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0149,
+      "cv": 0.7555
+    },
+    {
+      "id": "h69",
+      "exp_id": "p69",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 with C=2.0 already uses eight members and achieves 0.77037. Adding p43, an available but unused member, provides additional complementary signal for the dominant true-0 misclassifications and weak slices (expiration=",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0009,
+      "cv": 0.7695
+    },
+    {
+      "id": "h70",
+      "exp_id": "p70",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 (C=2.0) and p65 (C=3.0) both achieve 0.77037, suggesting regularization is still limiting complementary member weighting. Raising C to 4.0 further reduces shrinkage, allowing the stack to weight p13/s02/p23 more aggr",
+      "predicted_gain": 0.0018,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7704
+    },
+    {
+      "id": "h71",
+      "exp_id": "p71",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weights, explicit ordinal maps, and coupon interactions can directly model the weak slices better than the incumbent stack. Previous gbdt attempts used default-ish capacity and native encodings",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0175,
+      "cv": 0.7528
+    },
+    {
+      "id": "h72",
+      "exp_id": "p72",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal encodings for all categoricals and targeted coupon interactions can beat the stack incumbent fold-by-fold on the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). The st",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0163,
+      "cv": 0.7541
+    },
+    {
+      "id": "h73",
+      "exp_id": "p73",
+      "source": "planner",
+      "hypothesis": "A LightGBM with higher capacity (800 trees, 64 leaves) and balanced class weights can better fit the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) than the incumbent stack. Ordinal maps preserve order where trees ot",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0132,
+      "cv": 0.7571
+    },
+    {
+      "id": "h74",
+      "exp_id": "p74",
+      "source": "planner",
+      "hypothesis": "A single high-capacity LightGBM with balanced class weights, ordinal maps for all ordered categoricals, and targeted coupon interactions can capture weak-slice structure (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0171,
+      "cv": 0.7533
+    },
+    {
+      "id": "h75",
+      "exp_id": "p75",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 (C=2.0) has plateaued at 0.77037 with the current 8 members. Adding p43, an available complementary member not yet in the stack, injects new error diversity that can correct the dominant true-0->1 misclassifications ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0009,
+      "cv": 0.7695
+    },
+    {
+      "id": "h76",
+      "exp_id": "p76",
+      "source": "planner",
+      "hypothesis": "The incumbent stack has plateaued at 0.77037 with C=2.0/3.0/4.0 using 8 members. Adding the available complementary member p43 to the best-performing stack (C=4.0) introduces new error diversity that can correct the dominant true-0->1 miscl",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0009,
+      "cv": 0.7695
+    },
+    {
+      "id": "h77",
+      "exp_id": "p77",
+      "source": "planner",
+      "hypothesis": "The stack has plateaued at C=2/3/4 (cv unchanged at 0.77037), indicating regularization is still preventing the logistic stack from fully weighting complementary members. Raising C to 8.0 sharply reduces shrinkage and may unlock a larger fo",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7704
+    },
+    {
+      "id": "h78",
+      "exp_id": "p78",
+      "source": "planner",
+      "hypothesis": "The weak slices are concentrated in coupon-specific venue behaviors (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). A match_lookup that reads the venue-frequency column named by the coupon value gives LightGBM a direct coupon-ve",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0101,
+      "cv": 0.7603
+    },
+    {
+      "id": "h79",
+      "exp_id": "p79",
+      "source": "planner",
+      "hypothesis": "The incumbent stack has plateaued at 0.77037 across C=2/3/4/8, and adding p43 hurt (0.76949), so the stack members saturate. A fresh LightGBM with ordinal maps for all ordered categoricals plus targeted cross interactions (coupon\u00d7expiration",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0311,
+      "cv": 0.7393
+    },
+    {
+      "id": "h80",
+      "exp_id": "p80",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with ordered ordinal maps and coupon-venue match_lookup captures the weak-slice interactions linearly, unlike saturated GBDT/stacks that plateau at 0.77037.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0745,
+      "cv": 0.6959
+    },
+    {
+      "id": "h81",
+      "exp_id": "p81",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is saturated at 0.77037 across C=2/3/4/8 with its current member set. Adding the refuted p78 LightGBM member introduces a diverse, high-capacity tree view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restau",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0028,
+      "cv": 0.7675
+    },
+    {
+      "id": "h82",
+      "exp_id": "p82",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordered ordinal encodings and targeted interactions (coupon\u00d7expiration, occupation\u00d7time) can capture the weak-slice structure that the saturated stack misses, especially expiration=2h and occupation=Student.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0354,
+      "cv": 0.735
+    },
+    {
+      "id": "h83",
+      "exp_id": "p83",
+      "source": "planner",
+      "hypothesis": "A standalone LightGBM with explicit ordinal mappings for all ordered categoricals and a coupon\u00d7CarryAway interaction can outperform the plateaued stack by directly modeling the weak slices expiration=2h, CarryAway=less1, and coupon=Restaura",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0156,
+      "cv": 0.7548
+    },
+    {
+      "id": "h84",
+      "exp_id": "p84",
+      "source": "planner",
+      "hypothesis": "The stack has plateaued at 0.77037 across C=2/3/4/8 with the same member set. Adding p30, an available but unused member, introduces a different learned view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) and ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0011,
+      "cv": 0.7693
+    },
+    {
+      "id": "h85",
+      "exp_id": "p85",
+      "source": "planner",
+      "hypothesis": "A standalone LightGBM with ordinal encodings and explicit coupon\u00d7expiration, occupation\u00d7time, and coupon\u00d7CarryAway interactions can capture weak-slice structure (expiration=2h, occupation=Student, CarryAway=less1) that the saturated stack m",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0307,
+      "cv": 0.7397
+    },
+    {
+      "id": "h86",
+      "exp_id": "p86",
+      "source": "planner",
+      "hypothesis": "A standalone LightGBM with explicit ordinal mappings plus coupon\u00d7expiration, coupon\u00d7CarryAway, and occupation\u00d7time interactions can directly model the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0508,
+      "cv": 0.7196
+    },
+    {
+      "id": "h87",
+      "exp_id": "p87",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with match_lookup(coupon) plus ordinal maps can surpass the saturated stack by exploiting the coupon-to-venue mapping, which aligns directly with weak slices coupon=Restaurant(20-50) and CarryAway=less1.",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0172,
+      "cv": 0.7532
+    },
+    {
+      "id": "h88",
+      "exp_id": "p88",
+      "source": "planner",
+      "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps for ordered demographic/time features and explicit crosses for the three largest weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)/Student) can reduce the dominant tr",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0211,
+      "cv": 0.7492
+    },
+    {
+      "id": "h89",
+      "exp_id": "p89",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with explicit coupon-venue cross features can capture interactions tied to the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than the incumbent stack. The failed p78 used match_look",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0147,
+      "cv": 0.7557
+    },
+    {
+      "id": "h90",
+      "exp_id": "p90",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps for all ordered categoricals and explicit crosses for the dominant weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can capture interactions the saturate",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.015,
+      "cv": 0.7554
+    },
+    {
+      "id": "h91",
+      "exp_id": "p91",
+      "source": "planner",
+      "hypothesis": "A strongly regularized balanced linear model with ordinal maps for ordered categoricals can exploit monotonic trends in time, age, income, and frequency features that the saturated stack may be under-weighting. Balanced class_weight targets",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.105,
+      "cv": 0.6654
+    },
+    {
+      "id": "h92",
+      "exp_id": "p92",
+      "source": "planner",
+      "hypothesis": "The incumbent stack (C=2.0, drop_corr_above=0.98) is saturated with correlated members, so complementary signal from p43 is being discarded. Lowering drop_corr_above to 0.9 and adding p43 keeps more independent variance while preserving the",
+      "predicted_gain": 0.0035,
+      "status": "inconclusive",
+      "observed_gain": null,
+      "cv": null
+    },
+    {
+      "id": "h93",
+      "exp_id": "p93",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps for ordered categoricals and explicit crosses for the weak slices (expiration x coupon, CarryAway x occupation) can capture interactions the saturated stack misses. Balanced class_weight targets ",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0187,
+      "cv": 0.7516
+    },
+    {
+      "id": "h94",
+      "exp_id": "p94",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps and explicit crosses for weak slices can capture interactions the saturated stack misses. Balanced class_weight targets the dominant true-0 misclassifications, and moderate regularization prevent",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0132,
+      "cv": 0.7571
+    },
+    {
+      "id": "h95",
+      "exp_id": "p95",
+      "source": "planner",
+      "hypothesis": "A balanced LightGBM with ordinal maps and explicit expiration\u00d7coupon and CarryAway\u00d7occupation crosses can target the weak slices better than the saturated stack. Higher capacity (800 trees, 64 leaves) plus balanced class_weight should reduc",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0215,
+      "cv": 0.7489
+    },
+    {
+      "id": "h96",
+      "exp_id": "p96",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with balanced class_weight and explicit weak-slice crosses can outperform the saturated stack by reducing the dominant true-0 to predicted-1 errors. The stack has plateaued at 0.77037 across C=2/3/4/8, wh",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.1013,
+      "cv": 0.6691
+    },
+    {
+      "id": "h97",
+      "exp_id": "p97",
+      "source": "planner",
+      "hypothesis": "Recent GBDT attempts used balanced class_weight and lower capacity, which may have overcorrected toward class 1 and hurt fold-by-fold accuracy. A higher-capacity LightGBM without class reweighting, with ordinal maps and targeted expiration\u00d7",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0157,
+      "cv": 0.7547
+    },
+    {
+      "id": "h98",
+      "exp_id": "p98",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is saturated at 0.7704 and weak on interaction-heavy slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). A larger-capacity LightGBM with explicit coupon-occupation, coupon-CarryAway, an",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0199,
+      "cv": 0.7504
+    },
+    {
+      "id": "h99",
+      "exp_id": "p99",
+      "source": "planner",
+      "hypothesis": "The stack is saturated at 0.7704 and weak on interaction-heavy slices: expiration=2h, coupon=Restaurant(20-50), CarryAway=less1. Explicit coupon\u00d7CarryAway and expiration\u00d7coupon crosses plus ordinal mappings give a higher-capacity LightGBM d",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0101,
+      "cv": 0.7603
+    },
+    {
+      "id": "h100",
+      "exp_id": "p100",
+      "source": "planner",
+      "hypothesis": "Incumbent stack is saturated at 0.7704 and weak on interaction-heavy slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). A sparse L1-penalized linear model with balanced class_weight and explicit expiratio",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.1038,
+      "cv": 0.6666
+    },
+    {
+      "id": "h101",
+      "exp_id": "p101",
+      "source": "planner",
+      "hypothesis": "The incumbent stack plateaus at 0.7704, but diagnostics show interaction-heavy weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). Previous LightGBM attempts with default capacity failed; a higher-cap",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0196,
+      "cv": 0.7508
+    },
+    {
+      "id": "h102",
+      "exp_id": "p102",
+      "source": "planner",
+      "hypothesis": "XGBoost with balanced class weight and explicit coupon\u00d7CarryAway plus expiration\u00d7coupon crosses can target the weak interaction slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than LightGBM, whose recent attempts lo",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0164,
+      "cv": 0.7539
+    },
+    {
+      "id": "h103",
+      "exp_id": "p103",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued at cv 0.77037. p30 is an available but unused member that may provide complementary signal, especially for the weak slices expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50)",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0011,
+      "cv": 0.7693
+    },
+    {
+      "id": "h104",
+      "exp_id": "p104",
+      "source": "planner",
+      "hypothesis": "Recent GBDT attempts used only 100-800 trees or balanced class weighting, leaving interaction-heavy weak slices underfit. A high-capacity LightGBM with 3000 shallow trees at lr=0.03, moderate subsampling and explicit expiration\u00d7coupon and C",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0189,
+      "cv": 0.7514
+    },
+    {
+      "id": "h105",
+      "exp_id": "p105",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is saturated at 0.7704 and diagnostics show persistent weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM) plus dominant true-0 misclassifications. Existing menu feature_o",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.021,
+      "cv": 0.7493
+    },
+    {
+      "id": "h106",
+      "exp_id": "p106",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with ordinal encoding of time/age/income and a coupon match_lookup will capture the weak-slice signal (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) without overfitting. Balanced class weighti",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0753,
+      "cv": 0.695
+    },
+    {
+      "id": "h107",
+      "exp_id": "p107",
+      "source": "planner",
+      "hypothesis": "A moderately regularized LightGBM with balanced class weight and explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can correct the dominant true-0\u21921 confusion and the weak slices expiration=2h, CarryAway=less1, coupon=Restaur",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0214,
+      "cv": 0.749
+    },
+    {
+      "id": "h108",
+      "exp_id": "p108",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions plus ordinal temporal/demographic features can correct the dominant true-0\u21921 confusion and weak slices better than the saturated stack, while b",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.023,
+      "cv": 0.7474
+    },
+    {
+      "id": "h109",
+      "exp_id": "p109",
+      "source": "planner",
+      "hypothesis": "A LightGBM with coupon-driven match_lookup creates a direct cross-feature input for the weak coupon slices (Restaurant(20-50), CarryAway=less1), while ordinal time/age/income encode ordered structure. Moderate capacity and regularization av",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0153,
+      "cv": 0.755
+    },
+    {
+      "id": "h110",
+      "exp_id": "p110",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is saturated around 0.7704, but its weak slices are coupon/expiration-driven (expiration=2h, coupon=Restaurant(20-50), CarryAway=less1). A LightGBM with balanced class weight and an entity_rate feature over coupon+expira",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.026,
+      "cv": 0.7444
+    },
+    {
+      "id": "h111",
+      "exp_id": "p111",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with the hinted coupon match_lookup directly reads the venue-specific frequency column implied by the coupon value, giving trees an explicit per-row venue signal that should correct the weak slices coupon=Restaura",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0205,
+      "cv": 0.7499
+    },
+    {
+      "id": "h112",
+      "exp_id": "p112",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with balanced class weighting and explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can correct the dominant true-0\u21921 confusion and the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0161,
+      "cv": 0.7543
+    },
+    {
+      "id": "h113",
+      "exp_id": "p113",
+      "source": "planner",
+      "hypothesis": "Adding p43 to the incumbent stack introduces complementary signal that is not already captured by the existing members, improving correction of the dominant true-0\u21921 errors and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0009,
+      "cv": 0.7695
+    },
+    {
+      "id": "h114",
+      "exp_id": "p114",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity LightGBM with smoothed coupon\u00d7expiration target-rate prior and ordinal time/age/income encodings can correct the dominant true-0\u21921 confusion and weak slices expiration=2h/coupon=Restaurant(20-50), which stacks have plate",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0222,
+      "cv": 0.7481
+    },
+    {
+      "id": "h115",
+      "exp_id": "p115",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with the coupon->contextual-column match_lookup feature will expose the hidden coupon-context interaction that stacks plateaued on. The lookup reads the column named by the coupon value (e.g. CarryAway for 'Carry ou",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0136,
+      "cv": 0.7568
+    },
+    {
+      "id": "h116",
+      "exp_id": "p116",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity LightGBM with explicit coupon\u00d7expiration interaction (cross + smoothed entity_rate) and ordinal encodings for time/age/income can capture the weak-slice structure (expiration=2h, coupon=Restaurant(20-50), time=7AM) that ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0182,
+      "cv": 0.7522
+    },
+    {
+      "id": "h117",
+      "exp_id": "p117",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with the coupon->context match_lookup plus coupon\u00d7expiration cross can directly model the weak slices expiration=2h and coupon=Restaurant(20-50). Previous GBDTs failed partly due to low capacity/default regulariza",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0128,
+      "cv": 0.7576
+    },
+    {
+      "id": "h118",
+      "exp_id": "p118",
+      "source": "planner",
+      "hypothesis": "A moderate-capacity LightGBM with ordinal encodings only, and no leaky/interaction feature_ops that previously hurt, can better model the weak ordinal slices (CarryAway=less1, time=7AM, expiration=2h) than the plateaued stack. Balanced clas",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0141,
+      "cv": 0.7562
+    },
+    {
+      "id": "h119",
+      "exp_id": "p119",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with explicit coupon\u00d7expiration cross + smoothed entity_rate and ordinal maps for all ordered categoricals can capture weak-slice structure better than prior lower-capacity LightGBM attempts (p114/p116) and beat t",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0156,
+      "cv": 0.7548
+    },
+    {
+      "id": "h120",
+      "exp_id": "p120",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with ordinal encodings and coupon\u00d7expiration cross can learn the weak-slice interactions directly, while balanced class weight addresses the dominant true-0\u21921 confusion. Prior GBDT failures used lower capacity or le",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0168,
+      "cv": 0.7536
+    },
+    {
+      "id": "h121",
+      "exp_id": "p121",
+      "source": "planner",
+      "hypothesis": "A calibrated linear model with balanced class_weight and a match_lookup feature that reads the coupon-named venue column directly can sharpen the weak coupon slices (Restaurant(20-50), CarryAway=less1) where the stack still loses 48-59 exce",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0759,
+      "cv": 0.6945
+    },
+    {
+      "id": "h122",
+      "exp_id": "p122",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal encodings and coupon\u00d7expiration cross but substantially more trees (1000 vs prior ~100) can capture weak-slice interactions without leaky entity-rate features. The weak slices (expiration=2h, CarryAwa",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0157,
+      "cv": 0.7547
+    },
+    {
+      "id": "h123",
+      "exp_id": "p123",
+      "source": "planner",
+      "hypothesis": "XGBoost defaults (800 trees, lr 0.03) with moderate capacity and explicit weak-slice interactions can outperform LightGBM attempts that plateaued around 0.753-0.756. The cross features target expiration=2h, CarryAway=less1, and coupon=Resta",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0206,
+      "cv": 0.7498
+    },
+    {
+      "id": "h124",
+      "exp_id": "p124",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity LightGBM with ordinal encodings plus coupon\u00d7expiration cross can directly capture the weak-slice interactions (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that the stack still misses. Balanced c",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0175,
+      "cv": 0.7528
+    },
+    {
+      "id": "h125",
+      "exp_id": "p125",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity LightGBM with strong regularization and explicit weak-slice interactions can beat the incumbent stack by directly correcting the dominant true-0 misclassifications. Previous GBDTs used ~100-1000 trees and pla",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0214,
+      "cv": 0.749
+    },
+    {
+      "id": "h126",
+      "exp_id": "p126",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with ordinal encodings and explicit weak-slice interactions can beat the plateaued stack by exploiting monotone categorical effects that GBDTs overfit. The incumbent stack is stuck at 0.77037 after C swee",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.1018,
+      "cv": 0.6685
+    },
+    {
+      "id": "h127",
+      "exp_id": "p127",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity LightGBM with the coupon->context match_lookup and ordinal encodings can beat the plateaued stack on the documented weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, t",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0154,
+      "cv": 0.7549
+    },
+    {
+      "id": "h128",
+      "exp_id": "p128",
+      "source": "planner",
+      "hypothesis": "A moderately high-capacity LightGBM using the coupon->context match_lookup plus ordinal maps and weak-slice interactions can leverage the structured missing-signal in RestaurantLessThan20 and the documented weak slices better than the plate",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0174,
+      "cv": 0.753
+    },
+    {
+      "id": "h129",
+      "exp_id": "p129",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with ordinal maps, targeted weak-slice interactions, and the constant toCoupon_GEQ5min dropped can beat the plateaued stack by fitting the documented weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0189,
+      "cv": 0.7514
+    },
+    {
+      "id": "h130",
+      "exp_id": "p130",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with explicit interactions for the weak slices (expiration\u00d7coupon, CarryAway\u00d7occupation, time\u00d7coupon) can capture conditional patterns the stack misses, particularly expiration=2h and CarryAway=less1 errors. Previou",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0284,
+      "cv": 0.742
+    },
+    {
+      "id": "h131",
+      "exp_id": "p131",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon->context match_lookup, and explicit weak-slice interactions can capture conditional patterns the incumbent stack misses, especially expiration=2h and CarryAway=less1. Previous GBDTs were ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0181,
+      "cv": 0.7523
+    },
+    {
+      "id": "h132",
+      "exp_id": "p132",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with deeper trees, lower learning rate, and ordinal encoding of all ordered categoricals can capture conditional patterns in the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that the platea",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0145,
+      "cv": 0.7559
+    },
+    {
+      "id": "h133",
+      "exp_id": "p133",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with explicit weak-slice interactions can capture stable additive patterns (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that the plateaued stack and overfit GBDTs miss. Balanced class weight",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0861,
+      "cv": 0.6843
+    },
+    {
+      "id": "h134",
+      "exp_id": "p134",
+      "source": "planner",
+      "hypothesis": "A strongly regularized, high-capacity LightGBM with ordinal maps and two explicit weak-slice interactions can capture expiration=2h/coupon and CarryAway=less1/occupation conditional patterns that the incumbent stack misses. Unlike p131/p132",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0148,
+      "cv": 0.7556
+    },
+    {
+      "id": "h135",
+      "exp_id": "p135",
+      "source": "planner",
+      "hypothesis": "A LightGBM with ordinal maps and targeted weak-slice interactions can beat the incumbent stack by directly modeling expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50) conditional patterns. Using moderate depth and regularization a",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0198,
+      "cv": 0.7505
+    },
+    {
+      "id": "h136",
+      "exp_id": "p136",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps for all ordered categoricals and explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can capture the weak-slice conditional patterns that the incumbent stack misses. Moderate depth (",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0155,
+      "cv": 0.7548
+    },
+    {
+      "id": "h137",
+      "exp_id": "p137",
+      "source": "planner",
+      "hypothesis": "The incumbent stack misses weak-slice conditional patterns tied to coupon-specific venue behavior. A match_lookup feature that reads the venue-specific frequency column named by coupon gives LightGBM a direct, ordered signal for expiration=",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0095,
+      "cv": 0.7608
+    },
+    {
+      "id": "h138",
+      "exp_id": "p138",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with balanced class weights and explicit weak-slice interactions can improve recall on true-0 cases, which dominate the incumbent's errors. Ordinal maps preserve ordered categorical signal while one-hot e",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.1023,
+      "cv": 0.6681
+    },
+    {
+      "id": "h139",
+      "exp_id": "p139",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps for all ordered categoricals and explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can beat the incumbent stack by directly modeling weak slices (expiration=2h, CarryAway=less1, oc",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0153,
+      "cv": 0.755
+    },
+    {
+      "id": "h140",
+      "exp_id": "p140",
+      "source": "planner",
+      "hypothesis": "A moderately high-capacity LightGBM with ordinal maps for all ordered categoricals, explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions, balanced class weighting, and mild regularization can better fit the weak slices (expirati",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0152,
+      "cv": 0.7551
+    },
+    {
+      "id": "h141",
+      "exp_id": "p141",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is dominated by true-0 misclassifications on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). A LightGBM with a venue-specific match_lookup feature plus expiration\u00d7coupon interaction can capture co",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.014,
+      "cv": 0.7564
+    },
+    {
+      "id": "h142",
+      "exp_id": "p142",
+      "source": "planner",
+      "hypothesis": "Ordinal maps plus a coupon-based match_lookup venue-frequency feature and two explicit weak-slice interactions give LightGBM direct access to the strongest slice signals (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0108,
+      "cv": 0.7595
+    },
+    {
+      "id": "h143",
+      "exp_id": "p143",
+      "source": "planner",
+      "hypothesis": "A strongly regularized linear model with ordinal maps and explicit weak-slice interactions can provide a diverse, stable member for the stack. Balanced class weighting targets the dominant true-0 misclassification, while C=0.3 avoids overfi",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.101,
+      "cv": 0.6694
+    },
+    {
+      "id": "h144",
+      "exp_id": "p144",
+      "source": "planner",
+      "hypothesis": "A strongly regularized, balanced linear model with ordinal maps plus explicit weak-slice interactions (expiration x coupon, CarryAway x occupation) provides a diverse member that captures the dominant true-0 errors on expiration=2h, CarryAw",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.1044,
+      "cv": 0.666
+    },
+    {
+      "id": "h145",
+      "exp_id": "p145",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon-driven venue lookup, and explicit weak-slice interactions can beat the incumbent stack by capturing expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50) interactions directly, whi",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.014,
+      "cv": 0.7564
+    },
+    {
+      "id": "h146",
+      "exp_id": "p146",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon-driven venue lookup, and weak-slice interactions can capture conditional patterns the incumbent stack misses. Balanced class weighting directly targets the dominant true-0 misclassificati",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0178,
+      "cv": 0.7525
+    },
+    {
+      "id": "h147",
+      "exp_id": "p147",
+      "source": "planner",
+      "hypothesis": "A match_lookup feature reading the coupon-specific venue frequency column gives LightGBM a direct ordered signal for weak slices expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50). Balanced weights and moderate capacity target the",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0127,
+      "cv": 0.7577
+    },
+    {
+      "id": "h148",
+      "exp_id": "p148",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps plus explicit coupon interactions can beat the incumbent stack by directly modeling the weak slices expiration=2h, coupon=Restaurant(20-50), CarryAway=less1, and occupation=Student. Previous Ligh",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0143,
+      "cv": 0.756
+    },
+    {
+      "id": "h149",
+      "exp_id": "p149",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with explicit expiration-coupon, CarryAway-occupation, and coupon-time interactions can model the weak slices better than the incumbent stack. Unlike the failed balanced-weight runs, this uses unweighted loss with",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.025,
+      "cv": 0.7454
+    },
+    {
+      "id": "h150",
+      "exp_id": "p150",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity LightGBM with ordinal encodings and explicit expiration-coupon and CarryAway-occupation interactions can beat the incumbent stack on the weak slices. The previous high-capacity LightGBM runs (p148/p149) used ",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0134,
+      "cv": 0.757
+    },
+    {
+      "id": "h151",
+      "exp_id": "p151",
+      "source": "planner",
+      "hypothesis": "A stronger LightGBM with ordinal maps for all ordered categoricals plus explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can capture weak-slice conditional patterns the stack misses. Compared with refuted p136, adding balanc",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.015,
+      "cv": 0.7554
+    },
+    {
+      "id": "h152",
+      "exp_id": "p152",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with ordinal maps plus a coupon-driven match_lookup can beat the incumbent stack by exploiting the coupon column's cross-column signal. The incumbent stack is plateaued at 0.77037, and prior high-capacity LightGBM r",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.01,
+      "cv": 0.7604
+    },
+    {
+      "id": "h153",
+      "exp_id": "p153",
+      "source": "planner",
+      "hypothesis": "A regularized linear model with ordinal maps, cross interactions for expiration\u00d7coupon and CarryAway\u00d7occupation, and the coupon match_lookup can capture weak-slice structure the stack misses. The incumbent stack is plateaued at 0.77037 and ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0745,
+      "cv": 0.6959
+    },
+    {
+      "id": "h154",
+      "exp_id": "p154",
+      "source": "planner",
+      "hypothesis": "A high-capacity LightGBM with ordinal maps and the coupon match_lookup can beat the incumbent stack by modeling coupon-specific venue features directly; prior LightGBM attempts without sufficient capacity/lookup failed at 0.755-0.760, but i",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0145,
+      "cv": 0.7559
+    },
+    {
+      "id": "h155",
+      "exp_id": "p155",
+      "source": "planner",
+      "hypothesis": "A stronger LightGBM with the coupon match_lookup and balanced class weights can beat the plateaued stack by directly exploiting coupon-specific venue features. Prior LightGBM attempts with num_leaves=31/64 and lookup failed around 0.755-0.7",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0139,
+      "cv": 0.7565
+    },
+    {
+      "id": "h156",
+      "exp_id": "p156",
+      "source": "planner",
+      "hypothesis": "A higher-capacity LightGBM with ordinal maps and explicit weak-slice interactions (expiration x coupon, CarryAway x occupation) can beat the incumbent stack by directly modeling the dominant true-0 misclassifications and weak slices expirat",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.023,
+      "cv": 0.7474
+    },
+    {
+      "id": "h157",
+      "exp_id": "p157",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 uses an older member set (b02,b01,s01,s04,p04,p13,s02,p23); the hints now list a fresh available member pool (p137, p152, p78, p99) that the current stack does not exploit. Swapping in these newer, likely complementa",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7682
+    },
+    {
+      "id": "h158",
+      "exp_id": "p158",
+      "source": "planner",
+      "hypothesis": "The incumbent stack (C=2.0) plateaued across the C sweep (2/3/4/8 all 0.77037) and the member swap that dropped the old base members (p157) regressed. Keeping the proven incumbent members and ADDING two fresh complementary members (p137, p1",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0014,
+      "cv": 0.7689
+    },
+    {
+      "id": "h159",
+      "exp_id": "p159",
+      "source": "planner",
+      "hypothesis": "A substantially higher-capacity Gradient Boosted Decision Tree model with ordinal mappings, weak-slice interactions, and coupon-driven venue lookup can outperform the incumbent stack by directly modeling the dominant true-0 misclassificatio",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0118,
+      "cv": 0.7585
+    },
+    {
+      "id": "h160",
+      "exp_id": "p160",
+      "source": "planner",
+      "hypothesis": "The weak slices are all interaction-driven (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). A moderate-capacity LightGBM with class_weight=balanced (to lift the dominant true-0 recall, currently 0.689), ordina",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0161,
+      "cv": 0.7543
+    },
+    {
+      "id": "h161",
+      "exp_id": "p161",
+      "source": "planner",
+      "hypothesis": "Prior GBDT attempts (p159, p160) regressed because they used default 100 trees (under-fit) or class_weight=balanced (which distorts the 0/1 boundary). A properly regularized, moderately deep LightGBM (600 trees, lr 0.03, num_leaves 63, subs",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.023,
+      "cv": 0.7474
+    },
+    {
+      "id": "h162",
+      "exp_id": "p162",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued across C sweeps (2/3/4/8 all 0.77037), so further C tuning is dead. The available member pool now includes p137, p152, p78, p99 which are not in the incumbent. Adding these diverse me",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0015,
+      "cv": 0.7688
+    },
+    {
+      "id": "h163",
+      "exp_id": "p163",
+      "source": "planner",
+      "hypothesis": "A much higher-capacity LightGBM with ordinal maps, targeted cross interactions for weak slices (expiration\u00d7coupon, CarryAway\u00d7occupation), and the coupon match_lookup can beat the plateaued stack by modeling slice-specific structure directly",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0155,
+      "cv": 0.7548
+    },
+    {
+      "id": "h164",
+      "exp_id": "p164",
+      "source": "planner",
+      "hypothesis": "A very high-capacity LightGBM with strong regularization and explicit interactions for the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) can beat the stack by modeling slice-specific patterns directly. Previous high",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0165,
+      "cv": 0.7538
+    },
+    {
+      "id": "h165",
+      "exp_id": "p165",
+      "source": "planner",
+      "hypothesis": "The stack plateaus at 0.7704 and its dominant error is true-0 misclassified as 1 (59% of errors), concentrated in slices defined by joint values of coupon/expiration/time/CarryAway. A single well-regularized LightGBM with an out-of-fold ent",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0412,
+      "cv": 0.7292
+    },
+    {
+      "id": "h166",
+      "exp_id": "p166",
+      "source": "planner",
+      "hypothesis": "The incumbent stack (0.7704) is dominated by true-0->pred-1 errors and weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), time=7AM. A single strong LightGBM with ordinal maps for the ordered categoricals plus explicit cro",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0237,
+      "cv": 0.7467
+    },
+    {
+      "id": "h167",
+      "exp_id": "p167",
+      "source": "planner",
+      "hypothesis": "The incumbent p61 stack uses a fixed member list (b02,b01,s01,s04,p04,p13,s02,p23) that has plateaued across C=2/3/4/8 at 0.77037, meaning the bottleneck is member diversity, not regularization. Swapping in the newer available members (p137",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7682
+    },
+    {
+      "id": "h168",
+      "exp_id": "p168",
+      "source": "planner",
+      "hypothesis": "Prior single-seed LightGBM attempts (p161 0.747, p163 0.755) underperform the stack largely due to variance and under-capacity. A well-regularized 700-tree LightGBM with ordinal maps for ordered categoricals, targeted crosses for the weak s",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0189,
+      "cv": 0.7514
+    },
+    {
+      "id": "h169",
+      "exp_id": "p169",
+      "source": "planner",
+      "hypothesis": "The incumbent's dominant failure is true-0 recall (0.689, 1227 of 2080 errors) concentrated in interaction-driven slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). A high-capacity regularized LightGBM (8",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0249,
+      "cv": 0.7455
+    },
+    {
+      "id": "h170",
+      "exp_id": "p170",
+      "source": "planner",
+      "hypothesis": "Recent gbdt attempts were all LightGBM (or catboost refused as too small a change) and refuted; switching backend to xgboost with a fresh regularization regime plus explicit crosses of the weak-slice columns (expiration=2h, CarryAway=less1,",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0181,
+      "cv": 0.7523
+    },
+    {
+      "id": "h171",
+      "exp_id": "p171",
+      "source": "planner",
+      "hypothesis": "Prior single-seed gbdt attempts (p168-170, ~0.75) were noisy and lost to the stack; averaging 3 seeds with balanced class weight to lift the dominant true-0 recall (0.689) and explicit crosses/entity-rate on the weak slices (expiration=2h, ",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.022,
+      "cv": 0.7484
+    },
+    {
+      "id": "h172",
+      "exp_id": "p172",
+      "source": "planner",
+      "hypothesis": "Prior single-seed gbdt attempts underperformed the stack partly from variance (single seed) and under-capacity. A 3-seed-averaged, balanced-class LightGBM with moderate capacity (1200 trees, lr 0.02, 63 leaves) plus explicit crosses of the ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0223,
+      "cv": 0.748
+    },
+    {
+      "id": "h173",
+      "exp_id": "p173",
+      "source": "planner",
+      "hypothesis": "CatBoost's ordered target statistics handle high-cardinality categorical crosses far better than LightGBM's split-by-split search. A CatBoost with explicit coupon\u00d7expiration\u00d7time and coupon\u00d7CarryAway\u00d7occupation crosses plus ordinal maps for",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0161,
+      "cv": 0.7543
+    },
+    {
+      "id": "h174",
+      "exp_id": "p174",
+      "source": "planner",
+      "hypothesis": "Every recent gbdt attempt used LightGBM/xgboost and lost ~0.02 to the stack; none tried catboost's ordered-target-statistics handling of the high-cardinality categoricals, which is exactly where the weak slices live. The match_lookup collap",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0205,
+      "cv": 0.7499
+    },
+    {
+      "id": "h175",
+      "exp_id": "p175",
+      "source": "planner",
+      "hypothesis": "The incumbent's errors concentrate on interaction-heavy slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM), which a single tree ensemble finds only split-by-split. A well-regularized LightGBM wit",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0315,
+      "cv": 0.7388
+    },
+    {
+      "id": "h176",
+      "exp_id": "p176",
+      "source": "planner",
+      "hypothesis": "Past gbdt attempts failed because they used default-ish capacity (100 trees, 31 leaves) or catboost, which underfit the interaction-heavy weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). A properly regularized but hig",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0197,
+      "cv": 0.7507
+    },
+    {
+      "id": "h177",
+      "exp_id": "p177",
+      "source": "planner",
+      "hypothesis": "The incumbent stack plateaus at 0.7704 with 59% of errors being true-0->pred-1, concentrated in joint slices of expiration/coupon/time/CarryAway. A single high-capacity CatBoost with ordinal maps, explicit crosses of exactly those weak-slic",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0142,
+      "cv": 0.7561
+    },
+    {
+      "id": "h178",
+      "exp_id": "p178",
+      "source": "planner",
+      "hypothesis": "The stack has been flat at 0.77037 across C=2,3,4,8 \u2014 but the flat plateau at these low values suggests the logistic stack is still regularized enough that its weights saturate. A much larger jump to C=16 removes virtually all shrinkage, le",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7704
+    },
+    {
+      "id": "h179",
+      "exp_id": "p179",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p61 uses members [b02,b01,s01,s04,p04,p13,s02,p23] and has plateaued at 0.77037 across every C value (2,3,4,8,16). The remaining stack_members_available pool (p137, p152, p78, p99) is untried in the incumbent's member se",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7682
+    },
+    {
+      "id": "h180",
+      "exp_id": "p180",
+      "source": "planner",
+      "hypothesis": "Prior single gbdt attempts (p176 lgbm 600x63, p177 catboost) were too high-capacity and overfit, landing 1.4-2.0 points below the stack. A moderately regularized LightGBM with the coupon->habit match_lookup, ordinal maps, and an out-of-fold",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0267,
+      "cv": 0.7437
+    }
+  ],
+  "search": {
+    "strategy": "hybrid+",
+    "incumbent": "p61",
+    "llm": {
+      "available": true,
+      "reason": null,
+      "ledger": "/home/user/sa/final/runs/ledgers/t-ae5afc7bebb3533a/llm_calls.jsonl",
+      "outages": 0
+    },
+    "planner": {
+      "rounds": 180,
+      "stop_reason": "max_rounds 180",
+      "incumbent": "p61",
+      "llm_error": null,
+      "llm_transient": false,
+      "minutes_used": 148.57,
+      "confirmed": 2,
+      "refuted": 173,
+      "inconclusive": 5
+    },
+    "ladder": null,
+    "heavy": null,
+    "random": null,
+    "portfolio": null,
+    "whitelist": null,
+    "diagnostics": true,
+    "schema": {
+      "rounds": 2,
+      "skipped": null,
+      "fallback": null,
+      "error": null,
+      "refused": false,
+      "incumbent": "s01"
+    },
+    "backends": {
+      "base": "s01",
+      "incumbent": "b03",
+      "rounds": 4,
+      "stop_reason": "max_rounds 4",
+      "minutes_used": 7.9
+    },
+    "analyst": {
+      "queued": 3,
+      "error": null,
+      "refused": false
+    }
+  },
+  "selection": {
+    "pick": "p61",
+    "final": "p61",
+    "reason": "best is also the simplest within one SE",
+    "holdout": {
+      "cv_mean": 0.7704,
+      "holdout": 0.7803,
+      "drop": -0.0099,
+      "threshold": 0.0301,
+      "floor_holdout": 0.7616,
+      "fallback": 0.0,
+      "reason": "holdout drop within the guard"
+    }
+  },
+  "llm_cost_cny": {
+    "task_cap": 18.0,
+    "attempt_cap": 16.0,
+    "spend": "stated in the deterministic LLM cost section, after the report call"
+  }
+}

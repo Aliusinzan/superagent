@@ -1,0 +1,291 @@
+{
+  "exp_id": "p33",
+  "status": "ok",
+  "minutes": 0.374,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 63,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A stronger balanced LightGBM using coupon-specific venue lookup plus all ordered categorical maps can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that dominate incumbent errors. The lookup converts coupon into the relevant venue frequency, giving the trees a direct route to slice-specific behavior without relying on saturated stack members.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 63,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A stronger balanced LightGBM using coupon-specific venue lookup plus all ordered categorical maps can directly target the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that dominate incumbent errors. The lookup converts coupon into the relevant venue frequency, giving the trees a direct route to slice-specific behavior without relying on saturated stack members.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Bar",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CoffeeHouse",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CarryAway",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "RestaurantLessThan20",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Restaurant20To50",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        },
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7536945812807881,
+      0.7405582922824302,
+      0.7656078860898138,
+      0.7573932092004381,
+      0.7656078860898138
+    ],
+    "mean": 0.7565723709886568,
+    "se": 0.004629725866983525,
+    "minutes": 0.283,
+    "metric": "accuracy"
+  }
+}

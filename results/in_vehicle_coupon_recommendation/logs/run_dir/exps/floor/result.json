@@ -1,0 +1,53 @@
+{
+  "exp_id": "floor",
+  "status": "ok",
+  "minutes": 0.131,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "name": "floor_gbdt",
+        "encoding": "onehot",
+        "n_estimators": 400,
+        "learning_rate": 0.03,
+        "colsample_bytree": 0.5,
+        "subsample": 0.8,
+        "min_child_samples": 10
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "name": "floor_gbdt",
+    "encoding": "onehot",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.5,
+    "subsample": 0.8,
+    "min_child_samples": 10
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7476737821565408,
+      0.7438423645320197,
+      0.7612267250821467,
+      0.7546549835706462,
+      0.7683461117196057
+    ],
+    "mean": 0.7551487934121919,
+    "se": 0.004444465318494163,
+    "minutes": 0.083,
+    "metric": "accuracy"
+  }
+}

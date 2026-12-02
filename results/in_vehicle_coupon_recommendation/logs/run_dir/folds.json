@@ -1,0 +1,21 @@
+{
+  "scheme": "stratified",
+  "reason": "val shares 0.0365 of full rows with train; no recurring entity that is unseen in val: stratified random folds",
+  "n_folds": 5,
+  "seeds": [
+    42
+  ],
+  "n_repeats": 1,
+  "holdout_rows": 1015,
+  "fold_sizes": [
+    1827,
+    1827,
+    1826,
+    1826,
+    1826
+  ],
+  "group_source": null,
+  "n_groups": null,
+  "pool_val": true,
+  "notes": []
+}

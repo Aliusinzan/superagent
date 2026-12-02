@@ -1,0 +1,18 @@
+{
+  "family": "gbdt",
+  "n_estimators": 300,
+  "learning_rate": 0.05,
+  "num_leaves": 63,
+  "min_child_samples": 20,
+  "subsample": 1.0,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "hypothesis": "The incumbent stack is saturated at 0.7704 and diagnostics show persistent weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM) plus dominant true-0 misclassifications. Existing menu feature_ops (cross, ordinal_map, entity_rate) have not been able to lift the stack, and prior LightGBM attempts with menu-only features were refuted. A custom make_features function can create explicit slice indicators, pairwise interaction flags, weak-slice counts, and group frequency features that directly encode the diagnosed error structure, giving a higher-capacity LightGBM base model the exact context it needs to correct these errors.",
+  "generated": {
+    "kind": "make_features",
+    "source": "import pandas as pd\nimport numpy as np\n\ndef make_features(df: pd.DataFrame) -> pd.DataFrame:\n    out = pd.DataFrame(index=df.index)\n\n    # 1) binary indicators for weak slices\n    out['weak_expiration_2h'] = (df['expiration'] == '2h').astype(int)\n    out['weak_CarryAway_less1'] = (df['CarryAway'] == 'less1').astype(int)\n    out['weak_coupon_Restaurant20_50'] = (df['coupon'] == 'Restaurant(20-50)').astype(int)\n    out['weak_occupation_Student'] = (df['occupation'] == 'Student').astype(int)\n    out['weak_time_7AM'] = (df['time'] == '7AM').astype(int)\n\n    # 2) pairwise interaction indicators among coupon, expiration, CarryAway, occupation, time, age\n    cols = ['coupon', 'expiration', 'CarryAway', 'occupation', 'time', 'age']\n    for i in range(len(cols)):\n        for j in range(i + 1, len(cols)):\n            c1, c2 = cols[i], cols[j]\n            combo = df[c1].astype(str) + '_' + df[c2].astype(str)\n            out[f'{c1}_{c2}_inter'] = combo.map(lambda s: hash(s) % 1000)\n\n    # 3) per-row deterministic hash-based frequency proxies (row-local, no frame-wide stats)\n    coupon_time = df['coupon'].astype(str) + '_' + df['time'].astype(str)\n    carry_occ = df['CarryAway'].astype(str) + '_' + df['occupation'].astype(str)\n    out['coupon_time_hash'] = coupon_time.map(lambda s: hash(s) % 1000)\n    out['CarryAway_occupation_hash'] = carry_occ.map(lambda s: hash(s) % 1000)\n\n    # 4) count of weak-slice conditions satisfied\n    weak_cols = ['weak_expiration_2h', 'weak_CarryAway_less1', 'weak_coupon_Restaurant20_50',\n                 'weak_occupation_Student', 'weak_time_7AM']\n    out['weak_slice_count'] = out[weak_cols].sum(axis=1)\n\n    return out",
+    "id": "p105.a2"
+  }
+}

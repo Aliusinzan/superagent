@@ -1,0 +1,81 @@
+{
+  "family": "gbdt",
+  "n_estimators": 500,
+  "learning_rate": 0.05,
+  "num_leaves": 64,
+  "min_child_samples": 40,
+  "subsample": 0.8,
+  "colsample_bytree": 0.6,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon-venue lookup and targeted interactions (coupon\u00d7CarryAway, expiration\u00d7coupon) can correct the dominant true-0 misclassifications on expiration=2h and CarryAway=less1 weak slices, which the incumbent stack still misses.",
+  "feature_ops": [
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Bar": "Bar",
+        "Carry out & Take away": "CarryAway",
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(20-50)": "Restaurant20To50",
+        "Restaurant(<20)": "RestaurantLessThan20"
+      }
+    },
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "CarryAway"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    }
+  ]
+}

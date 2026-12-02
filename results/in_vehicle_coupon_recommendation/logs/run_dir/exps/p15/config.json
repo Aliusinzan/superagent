@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Adding p13 (balanced LightGBM with ordinal maps and coupon interactions) to the incumbent stack provides complementary errors on weak slices despite its lower standalone CV, improving recall on true-0 misclassifications."
+}

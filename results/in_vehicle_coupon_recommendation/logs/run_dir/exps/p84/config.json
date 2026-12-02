@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p30"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The stack has plateaued at 0.77037 across C=2/3/4/8 with the same member set. Adding p30, an available but unused member, introduces a different learned view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) and may give the stack a complementary signal it currently lacks."
+}

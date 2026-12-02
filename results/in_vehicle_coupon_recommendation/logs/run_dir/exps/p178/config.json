@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 16.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The stack has been flat at 0.77037 across C=2,3,4,8 \u2014 but the flat plateau at these low values suggests the logistic stack is still regularized enough that its weights saturate. A much larger jump to C=16 removes virtually all shrinkage, letting the stack weight the complementary members (p13/s02/p23) fully to attack the dominant true-0->pred-1 confusion (59% of errors) and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). If the plateau is truly a data ceiling, this is refuted; if regularization is the binding constraint, a big jump is the only change large enough to clear the detectable threshold."
+}

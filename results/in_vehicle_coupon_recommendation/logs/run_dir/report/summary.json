@@ -1,0 +1,14 @@
+{
+  "time": "2026-12-02T00:57:44",
+  "attempts": [
+    {
+      "text": "This run tackled a binary tabular classification task (accuracy metric) over 21 features, with 8117 train rows, 2030 validation rows and 2537 test rows. Because the validation split shares 0.0365 of full rows with train and there is no recurring entity unseen in validation, the design used stratified random folds (5 folds, 1015 holdout rows) and pooled validation into training. The search was a hybrid+ strategy: a schema round over feature operations, a backend ladder, analyst-queued hypotheses, and a long planner loop that ran 180 rounds and stopped on max_rounds 180, with diagnostics enabled.\n\nThe ladder established a floor (`floor`, cv 0.7551) and a stack incumbent (`b03`, cv 0.7657). The schema round confirmed that 12 feature ops beat the floor (`s01`, cv 0.7607, gain 0.0056) but refuted a further single op (`s04`). The planner then mostly probed one theme: whether a single balanced, higher-capacity GBDT with ordinal maps, coupon crosses and match_lookup features could beat the stack on the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). That hypothesis was refuted repeatedly \u2014 `p02` through `p180` mostly landed between roughly 0.72 and 0.76, well under the stack. Stack-side edits fared better: adding `p04` was confirmed (`p06`, cv 0.7698), and raising stack regularization strength to C=2.0 was confirmed (`p61`, cv 0.7704). Further C increases (`p65`, `p70`, `p77`, `p178`) and member swaps or additions (`p157`, `p162`, `p167`, `p179`) produced no gain. Of 185 hypotheses, 4 were confirmed, 175 refuted and 6 inconclusive; two failed experiments (`p53`, `p92`) errored out.\n\nSelection picked `p61` as both best and simplest within one standard error. On the holdout it scored 0.7803 against cv 0.7704, a drop of -0.0099, inside the 0.0301 guard and above the 0.7616 floor. Cost caps were 18.0 task and 16.0 attempt CNY.",
+      "numbers": 32,
+      "untraceable": [],
+      "ok": true,
+      "finish_reason": "stop"
+    }
+  ],
+  "included": true,
+  "error": null
+}

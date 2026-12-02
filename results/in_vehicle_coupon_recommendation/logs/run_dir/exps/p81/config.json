@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p78"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack is saturated at 0.77037 across C=2/3/4/8 with its current member set. Adding the refuted p78 LightGBM member introduces a diverse, high-capacity tree view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that existing members under-represent, and the stack can shrink it if unhelpful."
+}

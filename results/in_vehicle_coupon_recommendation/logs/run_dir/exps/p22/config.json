@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Stack diversity matters more than individual member CV. Adding s02 (an untried member with different base/features) to the incumbent stack plus p13 provides complementary errors on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving fold-by-fold stacked accuracy over p06."
+}

@@ -1,0 +1,151 @@
+{
+  "names_meaningful": true,
+  "ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ],
+      "why": "Time of day is ordered; mapping to numeric position lets the model use the temporal sequence."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ],
+      "why": "Age categories are ordered; numeric position captures the age progression."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ],
+      "why": "Income brackets are ordered; numeric mapping preserves the income scale."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Bar",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "Bar visit frequency is ordered; numeric position captures frequency level."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CoffeeHouse",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "CoffeeHouse visit frequency is ordered; numeric mapping captures frequency level."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CarryAway",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "CarryAway visit frequency is ordered; numeric mapping captures frequency level."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "RestaurantLessThan20",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "RestaurantLessThan20 visit frequency is ordered; numeric mapping captures frequency level."
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Restaurant20To50",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "Restaurant20To50 visit frequency is ordered; numeric mapping captures frequency level."
+    },
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Carry out & Take away": "CarryAway",
+        "Bar": "Bar",
+        "Restaurant(20-50)": "Restaurant20To50"
+      },
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "Coupon type names a corresponding visit-frequency column; reading that column per row aligns coupon context with the driver's habit for that venue."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration"
+      ],
+      "why": "Coupon type and expiration interact: e.g. a 2-hour coffee coupon may behave differently than a 1-day restaurant coupon."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "coupon"
+      ],
+      "why": "Time of day and coupon type interact: acceptance may depend on the combination, such as coffee in the morning vs. bar in the evening."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "gender",
+        "has_children"
+      ],
+      "why": "Gender and parental status interact: family responsibilities may affect coupon acceptance differently by gender."
+    }
+  ]
+}

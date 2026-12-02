@@ -1,26 +1,26 @@
 # CLAUDE.md — project rules for Claude Code
 
-Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/SuperAgent — Tiered Build Strategy.md`. Work queue: `PLAN.md`.
+Project: AIAA 3102 General Algorithm SuperAgent. Spec: `docs/design/SuperAgent — Tiered Build Strategy.md`. Work queue: `docs/project_log/PLAN.md`.
 
-## Grading rubric (40 pts; verbatim copy `docs/Final Project Grading Rubric.md`, user 2026-11-21) — weigh every decision by this
+## Grading rubric (40 pts; verbatim copy `docs/course/Final Project Grading Rubric.md`, user 2026-11-21) — weigh every decision by this
 - **Performance, 12 pts — RELATIVE, not absolute.** Released task 1 (4) + task 2 (4) + unseen task (4), each ranked among groups with valid predictions: top 25% -> 4 pts, 25–50% -> 3, 50–75% -> 2, bottom 25% -> 1.5; nothing valid and nothing meaningful -> 0. Consequence: valid predictions on all three tasks are the biggest protection (bottom rank still earns ~4.5); beyond that only percentile matters — the absolute coupon 76.4 number matters less than beating our own floor and showing round-over-round improvement.
 - **General design & autonomous development, 12 pts — the evidence bucket.** Generality 5 (no manually prepared task-specific solutions — our no-routing-by-names rule is graded directly) + autonomy 7 (the agent analyzes, selects, experiments, improves on feedback, picks the final model, no human). Graded from logs, `hypotheses.jsonl`, fault recoveries, the ladder, and the ablation arms — **S20 evidence is the exhibit for these 7 pts, not optional**.
 - **Final presentation, 12 pts — team work, code can't win it.** Spoken 4 + slides 3 + demonstrated understanding of the *submitted* system 5 (via Q&A). Deliverable prep (S21: slides, mock Q&A, runbook, owners, [V1] numbers) serves this bucket.
 - **Execution, reproducibility & report, 4 pts.** Reproducibility 2: successful clean-clone execution, complete logs, resource-cap compliance — this is exactly the v0.3 nightly/Colab gate work and the Dec 3 README clean-clone check. Report 2: design, experiments, results, limitations.
 
 ## Starting a session (conserve usage)
-- Read the "Current status" section at the top of `PLAN.md`, and only the **last ~60 lines** of `DEVELOPMENT.md` (`tail -60`). Never read the whole log.
+- Read the "Current status" section at the top of `docs/project_log/PLAN.md`, and only the **last ~60 lines** of `docs/project_log/DEVELOPMENT.md` (`tail -60`). Never read the whole log.
 - Read only the code files the next module touches. The full spec in `docs/` is for looking up one module's row, not for reading end to end.
-- One or two modules per session. When they are committed, update "Current status" in `PLAN.md`, commit, and tell the user to start a fresh session.
-- **Long runs (user rule, 2026-11-18):** whenever a long run is started (gpu2 job, Colab, a real-task or paid run, a big copy; anything that outlasts the session's useful work), commit and push (`origin` and `gpu2`) first, then end the session and tell the user when to start the next one: an estimated finish time (clock time, with the basis for the estimate) and what the next session checks first. Record the same in `PLAN.md` "Current status".
+- One or two modules per session. When they are committed, update "Current status" in `docs/project_log/PLAN.md`, commit, and tell the user to start a fresh session.
+- **Long runs (user rule, 2026-11-18):** whenever a long run is started (gpu2 job, Colab, a real-task or paid run, a big copy; anything that outlasts the session's useful work), commit and push (`origin` and `gpu2`) first, then end the session and tell the user when to start the next one: an estimated finish time (clock time, with the basis for the estimate) and what the next session checks first. Record the same in `docs/project_log/PLAN.md` "Current status".
 - **Stop only at module boundaries.** Never end a session mid-module. If the session is getting long, finish and commit the current module first, then stop. Do not start a new module that cannot be finished in the same session.
 
 ## Always
-- **Log every step in `DEVELOPMENT.md`** (append a timestamped entry after every change, however small: code, config, machine setup, test results, failures, decisions). Do this before moving on.
+- **Log every step in `docs/project_log/DEVELOPMENT.md`** (append a timestamped entry after every change, however small: code, config, machine setup, test results, failures, decisions). Do this before moving on.
 - One module per commit, with its tests passing. A red test suite blocks the next module.
-- **Push after every module.** Once a module's commit is in (tests green, dev log updated), run `git push origin main` and `git push gpu2 main`. Log the push in `DEVELOPMENT.md`.
-- **Open targets stay at the top.** `PLAN.md` "Current status" starts with an "Open targets" block (e.g. the coupon 75.8% gap). Every session mentions these to the user at the start and at the end, and carries the block forward unchanged until the target is met or formally restated.
-- If a module's acceptance test fails three times, write a note in `BLOCKED.md` and move to the next module.
+- **Push after every module.** Once a module's commit is in (tests green, dev log updated), run `git push origin main` and `git push gpu2 main`. Log the push in `docs/project_log/DEVELOPMENT.md`.
+- **Open targets stay at the top.** `docs/project_log/PLAN.md` "Current status" starts with an "Open targets" block (e.g. the coupon 75.8% gap). Every session mentions these to the user at the start and at the end, and carries the block forward unchanged until the target is met or formally restated.
+- If a module's acceptance test fails three times, write a note in `docs/project_log/BLOCKED.md` and move to the next module.
 - Use `pathlib` and `encoding="utf-8"` everywhere. Guard every script that may spawn workers with `if __name__ == "__main__":`.
 - Code must run on Python >= 3.11 (the venv is 3.14). No 3.12+ only syntax.
 - Any LLM API call goes through `superagent/llm.py`. Nothing else may import `openai` or post HTTP requests.

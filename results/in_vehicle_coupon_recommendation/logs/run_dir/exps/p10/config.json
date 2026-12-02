@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "floor",
+    "p09"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Adding p09 (a balanced LightGBM with coupon match_lookup and weak-slice targeting) to the stack provides complementary errors on the dominant true-0 misclassifications despite its lower individual CV, improving stacked recall on weak slices like expiration=2h and CarryAway=less1."
+}

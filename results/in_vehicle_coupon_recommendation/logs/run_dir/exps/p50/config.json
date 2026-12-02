@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "floor"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Combining the incumbent stack with all complementary members that individually showed diverse errors (p13, s02, p23) plus a floor baseline gives the stack enough independent signals to correct the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), producing a fold-by-fold gain over p06."
+}

@@ -3,8 +3,8 @@
 Run after every paid run (on the main device, where the gitignored runs/ ledgers live) and
 commit the refreshed TRACKER.md together with that run's results:
 
-    python scripts/spending_report.py                 # reads ./runs, writes ./TRACKER.md
-    python scripts/spending_report.py --runs D:/x/runs --out TRACKER.md
+    python scripts/spending_report.py                 # reads ./runs, writes ./docs/project_log/TRACKER.md
+    python scripts/spending_report.py --runs D:/x/runs --out docs/project_log/TRACKER.md
 
 Two prices are shown for every billed call, both recomputed from the ledger's token counts:
   * official: prices.yaml `official:` (vendor list prices as of 2026-10-21; DeepSeek off-peak,
@@ -175,7 +175,7 @@ def render(rows: list[dict], unbilled: list[dict], by_model: dict, raw: dict, ru
           "exits: `.venv\\Scripts\\python scripts\\spending_report.py`",
           "2. Check the totals below against the run's own `costs` output; a mismatch line under "
           "\"Checks\" means a ledger or `prices.yaml` changed.",
-          "3. Log the new totals in `DEVELOPMENT.md` and commit `TRACKER.md` with that run's "
+          "3. Log the new totals in `docs/project_log/DEVELOPMENT.md` and commit `docs/project_log/TRACKER.md` with that run's "
           "results; push to `origin` and `gpu2`.",
           "4. A ledger outside `runs/` (another clone or worktree): `--runs <dir>`.", "",
           "## Accounting basis", "",
@@ -261,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--runs", type=Path, default=ROOT / "runs", help="folder searched for ledgers")
     ap.add_argument("--prices", type=Path, default=ROOT / "prices.yaml")
-    ap.add_argument("--out", type=Path, default=ROOT / "TRACKER.md")
+    ap.add_argument("--out", type=Path, default=ROOT / "docs" / "project_log" / "TRACKER.md")
     a = ap.parse_args(argv)
     raw = yaml.safe_load(a.prices.read_text(encoding="utf-8")) or {}
     prices = load_prices(a.prices)

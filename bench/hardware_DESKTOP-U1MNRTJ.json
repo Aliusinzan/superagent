@@ -1,0 +1,118 @@
+{
+  "machine": "DESKTOP-U1MNRTJ",
+  "hostname": "DESKTOP-U1MNRTJ",
+  "date": "2026-11-22 11:57:17",
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.10",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "cpu_threads": 8,
+  "ram_total_gb": 7.67,
+  "ram_available_gb": 1.91,
+  "margin_gb": 1.5,
+  "cuda": false,
+  "families": {
+    "gbdt_lightgbm": {
+      "seconds": 0.355,
+      "units": 160000000,
+      "sec_per_unit": 1.7207744360831682e-09,
+      "sec_per_tree": 0.00039796695112954126,
+      "sec_per_cat_unit": 2.3363501221922572e-08,
+      "first_fit_s": 7.896,
+      "small_s": 0.08,
+      "cat_s": 0.267,
+      "device": "cpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
+    },
+    "gbdt_xgboost": {
+      "seconds": 1.205,
+      "units": 160000000,
+      "sec_per_unit": 6.1418013784329506e-09,
+      "sec_per_tree": 0.0011137053972723556,
+      "sec_per_cat_unit": 6.0544002568853e-08,
+      "first_fit_s": 0.258,
+      "small_s": 0.225,
+      "cat_s": 0.707,
+      "device": "cpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
+    },
+    "gbdt_catboost": {
+      "seconds": 1.237,
+      "units": 160000000,
+      "sec_per_unit": 6.2988358396230925e-09,
+      "sec_per_tree": 0.0011451698283288028,
+      "sec_per_cat_unit": 3.9578515429216704e-07,
+      "first_fit_s": 0.362,
+      "small_s": 0.232,
+      "cat_s": 3.395,
+      "device": "cpu",
+      "rows": 20000,
+      "feats": 40,
+      "trees": 200,
+      "cat_rows": 10000
+    },
+    "linear": {
+      "seconds": 0.018,
+      "units": 800000,
+      "sec_per_unit": 2.193437499954598e-08
+    },
+    "tfidf_linear": {
+      "seconds": 1.193,
+      "units": 806667,
+      "sec_per_unit": 1.4793000085580333e-06,
+      "docs": 10000
+    },
+    "embed_text": {
+      "seconds": 40.829,
+      "units": 33792,
+      "sec_per_unit": 0.0012082443152225885,
+      "rows_per_s": 25.1,
+      "load_s": 25.97,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      }
+    },
+    "embed_image": {
+      "seconds": 44.52,
+      "units": 11264,
+      "sec_per_unit": 0.003952441752485537,
+      "rows_per_s": 11.5,
+      "load_s": 1.49,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
+    },
+    "finetune_text": {
+      "seconds": 263.71,
+      "units": 33792,
+      "sec_per_unit": 0.00780391797466854,
+      "rows_per_s": 3.9,
+      "load_s": 2.12,
+      "ref": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "tokens": 128
+      },
+      "sec_per_unit_16": 0.0013368132161458543,
+      "rows_per_s_16": 22.7
+    },
+    "finetune_image": {
+      "seconds": 104.03,
+      "units": 5632,
+      "sec_per_unit": 0.018471236487926035,
+      "rows_per_s": 2.5,
+      "load_s": 4.05,
+      "ref": {
+        "model": "facebook/dinov2-small",
+        "size": 224
+      }
+    }
+  },
+  "bench_minutes": 9.65
+}

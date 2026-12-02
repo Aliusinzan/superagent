@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "floor"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Combining all previously promising complementary members (p13, s02, floor) with the incumbent stack provides maximum diversity on the dominant true-0 misclassification slice and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), yielding a fold-by-fold improvement over p06."
+}

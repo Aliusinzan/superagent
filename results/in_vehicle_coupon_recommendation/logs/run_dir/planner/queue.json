@@ -1,0 +1,591 @@
+[
+  {
+    "runner": {
+      "family": "gbdt",
+      "n_estimators": 900,
+      "learning_rate": 0.03,
+      "num_leaves": 63,
+      "min_child_samples": 40,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 5.0,
+      "encoding": "native",
+      "seed": 42,
+      "drop_cols": [
+        "toCoupon_GEQ5min",
+        "direction_opp"
+      ],
+      "hypothesis": "The incumbent stack plateaus at 0.7704 with 59% of errors true-0->pred-1, concentrated in joint slices of expiration=2h / CarryAway=less1 / coupon=Restaurant(20-50) / time=7AM. A single well-regularized LightGBM (seed-averaged, moderate depth, subsample+colsample, lambda) with the coupon match_lookup (the coupon value names which dining-frequency column is the relevant one), ordinal maps for ordered categoricals, an explicit expiration x coupon x time cross, and an out-of-fold entity_rate on the joint weak-slice key should give the trees a cleaner view of exactly the confusions the stack misses.",
+      "feature_ops": [
+        {
+          "op": "match_lookup",
+          "key": "coupon",
+          "table": {
+            "Bar": "Bar",
+            "Coffee House": "CoffeeHouse",
+            "Carry out & Take away": "CarryAway",
+            "Restaurant(<20)": "RestaurantLessThan20",
+            "Restaurant(20-50)": "Restaurant20To50"
+          },
+          "order": [
+            "never",
+            "less1",
+            "1~3",
+            "4~8",
+            "gt8"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "time",
+          "order": [
+            "7AM",
+            "10AM",
+            "2PM",
+            "6PM",
+            "10PM"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "age",
+          "order": [
+            "below21",
+            "21",
+            "26",
+            "31",
+            "36",
+            "41",
+            "46",
+            "50plus"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "income",
+          "order": [
+            "Less than $12500",
+            "$12500 - $24999",
+            "$25000 - $37499",
+            "$37500 - $49999",
+            "$50000 - $62499",
+            "$62500 - $74999",
+            "$75000 - $87499",
+            "$87500 - $99999",
+            "$100000 or More"
+          ]
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "expiration",
+            "coupon",
+            "time"
+          ]
+        },
+        {
+          "op": "entity_rate",
+          "cols": [
+            "expiration",
+            "coupon",
+            "CarryAway",
+            "time"
+          ],
+          "smoothing": 20.0
+        }
+      ],
+      "seed_avg": 3
+    },
+    "key": "9ac86bb7160ea626",
+    "proposal": {
+      "action": "experiment",
+      "config": {
+        "family": "gbdt",
+        "backend": "lightgbm",
+        "encoding": "native",
+        "colsample_bytree": 0.8,
+        "subsample": 0.8,
+        "num_leaves": 63,
+        "min_child_samples": 40,
+        "reg_lambda": 5.0,
+        "n_estimators": 900,
+        "learning_rate": 0.03,
+        "seed_avg": 3,
+        "feature_ops": [
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Bar": "Bar",
+              "Coffee House": "CoffeeHouse",
+              "Carry out & Take away": "CarryAway",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon",
+              "time"
+            ]
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "expiration",
+              "coupon",
+              "CarryAway",
+              "time"
+            ],
+            "smoothing": 20.0
+          }
+        ],
+        "drop_cols": [
+          "toCoupon_GEQ5min",
+          "direction_opp"
+        ]
+      },
+      "codegen": null,
+      "hypothesis": "The incumbent stack plateaus at 0.7704 with 59% of errors true-0->pred-1, concentrated in joint slices of expiration=2h / CarryAway=less1 / coupon=Restaurant(20-50) / time=7AM. A single well-regularized LightGBM (seed-averaged, moderate depth, subsample+colsample, lambda) with the coupon match_lookup (the coupon value names which dining-frequency column is the relevant one), ordinal maps for ordered categoricals, an explicit expiration x coupon x time cross, and an out-of-fold entity_rate on the joint weak-slice key should give the trees a cleaner view of exactly the confusions the stack misses.",
+      "evidence": "Incumbent diagnostics: top confusion true 0 -> pred 1 (1227, 59% of errors); weak slices expiration=2h (z -2.9), CarryAway=less1 (z -3.8), coupon=Restaurant(20-50) (z -3.5), time=7AM (z -2.0). structure.ordinal_candidates gives the orders for time/age/income; hints.lookup_candidates shows coupon names which dining column applies. The stack has been flat at 0.77037 across C=2/3/4/8/16 (p178 refuted, gain 0.0), so stack-side tuning is exhausted; a fresh capacity+feature gbdt is the strongest untried idea. Prior gbdt p177 (catboost) regressed to 0.756, so this uses LightGBM with heavier regularization and seed_avg=3 to avoid that overfit.",
+      "predicted_gain": 0.003,
+      "est_minutes": 6.0
+    },
+    "minutes": 1.809,
+    "ratio": 0.001658374792703151,
+    "proposed_round": 180,
+    "slot": "A"
+  },
+  {
+    "runner": {
+      "family": "gbdt",
+      "backend": "catboost",
+      "device": "cpu",
+      "n_estimators": 1500,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 20,
+      "subsample": 1.0,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 0.0,
+      "encoding": "native",
+      "seed": 42,
+      "drop_cols": [
+        "toCoupon_GEQ5min"
+      ],
+      "hypothesis": "The incumbent's dominant error is true-0 -> predicted-1 (1227, 59%) concentrated on slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM. A CatBoost model that gives the trees an OOF entity-rate over exactly those slice columns (coupon\u00d7expiration\u00d7time and coupon\u00d7CarryAway\u00d7occupation) plus explicit crosses should let the model separate the 0-class in those slices directly, unlike prior gbdt attempts that only added crosses without target-encoded rates.",
+      "feature_ops": [
+        {
+          "op": "ordinal_map",
+          "col": "time",
+          "order": [
+            "7AM",
+            "10AM",
+            "2PM",
+            "6PM",
+            "10PM"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "age",
+          "order": [
+            "below21",
+            "21",
+            "26",
+            "31",
+            "36",
+            "41",
+            "46",
+            "50plus"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "income",
+          "order": [
+            "Less than $12500",
+            "$12500 - $24999",
+            "$25000 - $37499",
+            "$37500 - $49999",
+            "$50000 - $62499",
+            "$62500 - $74999",
+            "$75000 - $87499",
+            "$87500 - $99999",
+            "$100000 or More"
+          ]
+        },
+        {
+          "op": "entity_rate",
+          "cols": [
+            "coupon",
+            "expiration",
+            "time"
+          ],
+          "smoothing": 10.0
+        },
+        {
+          "op": "entity_rate",
+          "cols": [
+            "coupon",
+            "CarryAway",
+            "occupation"
+          ],
+          "smoothing": 10.0
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "coupon",
+            "expiration",
+            "time"
+          ]
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "coupon",
+            "CarryAway",
+            "occupation"
+          ]
+        }
+      ]
+    },
+    "key": "026d4aa7462b85c8",
+    "proposal": {
+      "action": "experiment",
+      "config": {
+        "family": "gbdt",
+        "backend": "catboost",
+        "encoding": "native",
+        "colsample_bytree": 0.8,
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "expiration",
+              "time"
+            ],
+            "smoothing": 10.0
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "CarryAway",
+              "occupation"
+            ],
+            "smoothing": 10.0
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration",
+              "time"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ],
+        "drop_cols": [
+          "toCoupon_GEQ5min"
+        ]
+      },
+      "codegen": null,
+      "hypothesis": "The incumbent's dominant error is true-0 -> predicted-1 (1227, 59%) concentrated on slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM. A CatBoost model that gives the trees an OOF entity-rate over exactly those slice columns (coupon\u00d7expiration\u00d7time and coupon\u00d7CarryAway\u00d7occupation) plus explicit crosses should let the model separate the 0-class in those slices directly, unlike prior gbdt attempts that only added crosses without target-encoded rates.",
+      "evidence": "Weak slices: expiration=2h (z -2.9), CarryAway=less1 (z -3.8), coupon=Restaurant(20-50) (z -3.5), occupation=Student (z -3.0), time=7AM (z -2.0). Prior catboost p173 (crosses only, no entity_rate) reached 0.7543 \u2014 below the stack but the best gbdt; adding OOF entity-rate over the failing slice columns is the untried lever. Gate detectable gain 0.00234.",
+      "predicted_gain": 0.003,
+      "est_minutes": 6.0
+    },
+    "minutes": 4.932,
+    "ratio": 0.0006082725060827251,
+    "proposed_round": 174,
+    "slot": "B"
+  },
+  {
+    "runner": {
+      "family": "gbdt",
+      "backend": "catboost",
+      "device": "cpu",
+      "n_estimators": 1500,
+      "learning_rate": 0.05,
+      "num_leaves": 64,
+      "min_child_samples": 40,
+      "subsample": 1.0,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 5.0,
+      "encoding": "native",
+      "seed": 42,
+      "class_weight": "balanced",
+      "hypothesis": "Recent gbdt attempts were all LightGBM/xgboost single-seed and refuted at ~0.75, but they never tried catboost (refused only for being too small a change) with 3-seed averaging. CatBoost's ordered target statistics handle the categorical interactions (coupon x expiration, coupon x CarryAway) that drive the dominant true-0->1 errors, and balanced weighting lifts true-0 recall (0.689). Crosses plus an OOF entity-rate on the weak-slice columns (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) give the trees the interaction directly.",
+      "feature_ops": [
+        {
+          "op": "ordinal_map",
+          "col": "time",
+          "order": [
+            "7AM",
+            "10AM",
+            "2PM",
+            "6PM",
+            "10PM"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "income",
+          "order": [
+            "Less than $12500",
+            "$12500 - $24999",
+            "$25000 - $37499",
+            "$37500 - $49999",
+            "$50000 - $62499",
+            "$62500 - $74999",
+            "$75000 - $87499",
+            "$87500 - $99999",
+            "$100000 or More"
+          ]
+        },
+        {
+          "op": "ordinal_map",
+          "col": "age",
+          "order": [
+            "below21",
+            "21",
+            "26",
+            "31",
+            "36",
+            "41",
+            "46",
+            "50plus"
+          ]
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "coupon",
+            "expiration"
+          ]
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "coupon",
+            "CarryAway"
+          ]
+        },
+        {
+          "op": "cross",
+          "cols": [
+            "coupon",
+            "time"
+          ]
+        },
+        {
+          "op": "entity_rate",
+          "cols": [
+            "coupon",
+            "expiration",
+            "CarryAway"
+          ],
+          "smoothing": 20.0
+        }
+      ],
+      "seed_avg": 3
+    },
+    "key": "7faf43b76422e45a",
+    "proposal": {
+      "action": "experiment",
+      "config": {
+        "family": "gbdt",
+        "backend": "catboost",
+        "class_weight": "balanced",
+        "encoding": "native",
+        "n_estimators": 1500,
+        "learning_rate": 0.05,
+        "num_leaves": 64,
+        "min_child_samples": 40,
+        "reg_lambda": 5.0,
+        "colsample_bytree": 0.8,
+        "seed_avg": 3,
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "time"
+            ]
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "expiration",
+              "CarryAway"
+            ],
+            "smoothing": 20.0
+          }
+        ]
+      },
+      "codegen": null,
+      "hypothesis": "Recent gbdt attempts were all LightGBM/xgboost single-seed and refuted at ~0.75, but they never tried catboost (refused only for being too small a change) with 3-seed averaging. CatBoost's ordered target statistics handle the categorical interactions (coupon x expiration, coupon x CarryAway) that drive the dominant true-0->1 errors, and balanced weighting lifts true-0 recall (0.689). Crosses plus an OOF entity-rate on the weak-slice columns (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) give the trees the interaction directly.",
+      "evidence": "Incumbent diagnostics: true-0 recall 0.689 with 1227/2080 errors being 0->1; weak slices expiration=2h (z -2.9), CarryAway=less1 (z -3.8), coupon=Restaurant(20-50) (z -3.5) are all coupon/expiration/CarryAway interactions. p169-171 gbdt all ~0.745-0.752 (refuted) but were LightGBM/xgboost single-seed; catboost with seed_avg=3 and these crosses is untried and a materially different model.",
+      "predicted_gain": 0.003,
+      "est_minutes": 6.0
+    },
+    "minutes": 14.796,
+    "ratio": 0.00020275750202757503,
+    "proposed_round": 172,
+    "slot": "A"
+  }
+]

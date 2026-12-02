@@ -1,0 +1,78 @@
+{
+  "family": "gbdt",
+  "n_estimators": 800,
+  "learning_rate": 0.02,
+  "num_leaves": 127,
+  "min_child_samples": 60,
+  "subsample": 0.8,
+  "colsample_bytree": 0.7,
+  "reg_lambda": 5.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "The incumbent's dominant failure is true-0 recall (0.689, 1227 of 2080 errors) concentrated in interaction-driven slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student). A high-capacity regularized LightGBM (800 trees, lr 0.02, num_leaves 127, min_child 60, reg_lambda 5, seed_avg 3) with balanced class weights to lift class-0 recall plus explicit crosses on those interaction pairs gives a standalone model strong and diverse enough to beat the plateaued stack member pool.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "expiration"
+      ]
+    }
+  ],
+  "seed_avg": 3
+}

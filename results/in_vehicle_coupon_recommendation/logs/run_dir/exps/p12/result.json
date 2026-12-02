@@ -1,0 +1,167 @@
+{
+  "exp_id": "p12",
+  "status": "ok",
+  "minutes": 0.342,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 10,
+        "subsample": 0.8,
+        "colsample_bytree": 0.6,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A stronger balanced LightGBM with coupon-to-venue match_lookup and ordinal maps can improve recall on the dominant true-0 error slice by giving the model direct access to the coupon-specific venue interaction, especially for expiration=2h and CarryAway=less1 weak slices.",
+        "feature_ops": [
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            }
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.8,
+    "colsample_bytree": 0.6,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A stronger balanced LightGBM with coupon-to-venue match_lookup and ordinal maps can improve recall on the dominant true-0 error slice by giving the model direct access to the coupon-specific venue interaction, especially for expiration=2h and CarryAway=less1 weak slices.",
+    "feature_ops": [
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        }
+      },
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7629994526546251,
+      0.7378215654077723,
+      0.76013143483023,
+      0.7524644030668127,
+      0.7568455640744798
+    ],
+    "mean": 0.7540524840067839,
+    "se": 0.0044202257125826126,
+    "minutes": 0.258,
+    "metric": "accuracy"
+  }
+}

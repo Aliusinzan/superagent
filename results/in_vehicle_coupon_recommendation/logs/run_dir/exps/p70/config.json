@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 4.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack p61 (C=2.0) and p65 (C=3.0) both achieve 0.77037, suggesting regularization is still limiting complementary member weighting. Raising C to 4.0 further reduces shrinkage, allowing the stack to weight p13/s02/p23 more aggressively to correct the dominant true-0 misclassifications (1227 errors, 59% of total) and weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)."
+}

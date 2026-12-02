@@ -1,0 +1,58 @@
+{
+  "candidates": [
+    {
+      "name": "floor",
+      "cv_mean": 0.7551487934121919,
+      "cv_se": 0.004444465318494163,
+      "family": "gbdt"
+    },
+    {
+      "name": "s01",
+      "cv_mean": 0.7607337545434762,
+      "cv_se": 0.005219430055458197,
+      "family": "gbdt"
+    },
+    {
+      "name": "b03",
+      "cv_mean": 0.7656605223701194,
+      "cv_se": 0.004524592156076518,
+      "family": "stack"
+    },
+    {
+      "name": "p06",
+      "cv_mean": 0.7698218459747334,
+      "cv_se": 0.004403590164508329,
+      "family": "stack"
+    },
+    {
+      "name": "p61",
+      "cv_mean": 0.7703693112500757,
+      "cv_se": 0.003975165095950018,
+      "family": "stack"
+    }
+  ],
+  "pick_final": {
+    "pick_name": "p61",
+    "best_name": "p61",
+    "band": 0.003975165095950018,
+    "reason": "best is also the simplest within one SE"
+  },
+  "pick": "p61",
+  "final": "p61",
+  "holdout": {
+    "pick": "p61",
+    "cv_mean": 0.7703693112500757,
+    "holdout": 0.780295566502463,
+    "drop": -0.009926255252387328,
+    "se": 0.01506567365039929,
+    "threshold": 0.03013134730079858,
+    "overfit": false,
+    "floor": "floor",
+    "floor_holdout": 0.761576354679803,
+    "fallback": false,
+    "final": "p61",
+    "reason": "holdout drop within the guard",
+    "pick_holdout_se": 0.014531778452766068,
+    "floor_holdout_se": 0.013569951431258812
+  }
+}

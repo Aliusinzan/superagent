@@ -1,0 +1,121 @@
+{
+  "family": "gbdt",
+  "backend": "xgboost",
+  "device": "cpu",
+  "n_estimators": 1200,
+  "learning_rate": 0.03,
+  "num_leaves": 63,
+  "min_child_samples": 40,
+  "subsample": 0.8,
+  "colsample_bytree": 0.7,
+  "reg_lambda": 5.0,
+  "encoding": "native",
+  "seed": 42,
+  "hypothesis": "Recent gbdt attempts were all LightGBM (or catboost refused as too small a change) and refuted; switching backend to xgboost with a fresh regularization regime plus explicit crosses of the weak-slice columns (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), time=7AM) and an out-of-fold entity_rate on their joint key gives a model whose errors are less correlated with the stack members, so the stack can exploit it. Standalone it may not beat the stack, but slot-B is a diverse member candidate.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CarryAway",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Restaurant20To50",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Bar",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "expiration"
+      ]
+    },
+    {
+      "op": "entity_rate",
+      "cols": [
+        "coupon",
+        "expiration",
+        "CarryAway",
+        "time"
+      ],
+      "smoothing": 20.0
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+pass 1 pro   DeepSeek-V4-Pro: replay=False usage={'prompt_tokens': 52, 'completion_tokens': 20, 'reasoning_tokens': 0} finish=stop official CNY 0.000504 platform CNY 0.000252 json=ok answer=ok self-reported family=GPT
+pass 1 flash DeepSeek-V4.1-Flash: replay=False usage={'prompt_tokens': 53, 'completion_tokens': 20, 'reasoning_tokens': 0} finish=stop official CNY 0.000133 platform CNY 0.000066 json=ok answer=ok self-reported family=unknown
+pass 2 pro   DeepSeek-V4-Pro: replay=True usage={'prompt_tokens': 52, 'completion_tokens': 20, 'reasoning_tokens': 0} finish=stop official CNY 0.000000 json=ok answer=ok self-reported family=GPT
+pass 2 flash DeepSeek-V4.1-Flash: replay=True usage={'prompt_tokens': 53, 'completion_tokens': 20, 'reasoning_tokens': 0} finish=stop official CNY 0.000000 json=ok answer=ok self-reported family=unknown
+ledger total CNY 0.000637; OK; summary runs/llm_smoke/deepseek/20261201-222820/summary.json

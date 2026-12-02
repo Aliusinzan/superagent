@@ -1,0 +1,1308 @@
+{
+  "rows": 9132,
+  "metric": "accuracy",
+  "score": 0.76982,
+  "accuracy": 0.76982,
+  "per_class": [
+    {
+      "class": "0",
+      "support": 3941,
+      "recall": 0.6871,
+      "precision": 0.7571,
+      "f1": 0.7204
+    },
+    {
+      "class": "1",
+      "support": 5191,
+      "recall": 0.8326,
+      "precision": 0.778,
+      "f1": 0.8044
+    }
+  ],
+  "confusions": [
+    {
+      "true": "0",
+      "pred": "1",
+      "count": 1233,
+      "share_of_errors": 0.5866
+    },
+    {
+      "true": "1",
+      "pred": "0",
+      "count": 869,
+      "share_of_errors": 0.4134
+    }
+  ],
+  "calibration": {
+    "basis": "p(class 1)",
+    "ece": 0.0178,
+    "brier": 0.3213,
+    "bins": [
+      {
+        "lo": 0.0,
+        "hi": 0.1,
+        "n": 703,
+        "mean_conf": 0.0628,
+        "observed": 0.0469
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 849,
+        "mean_conf": 0.1484,
+        "observed": 0.1331
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 683,
+        "mean_conf": 0.2496,
+        "observed": 0.2313
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 649,
+        "mean_conf": 0.3494,
+        "observed": 0.379
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 693,
+        "mean_conf": 0.4503,
+        "observed": 0.4603
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 733,
+        "mean_conf": 0.5509,
+        "observed": 0.5989
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 872,
+        "mean_conf": 0.6516,
+        "observed": 0.6743
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 1234,
+        "mean_conf": 0.753,
+        "observed": 0.7528
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 1567,
+        "mean_conf": 0.8522,
+        "observed": 0.8322
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 1149,
+        "mean_conf": 0.9355,
+        "observed": 0.9243
+      }
+    ]
+  },
+  "slices": [
+    {
+      "dimension": "categorical:temperature",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "30",
+          "n": 1688,
+          "accuracy": 0.7595,
+          "z": -1.01,
+          "errors": 406,
+          "share_of_errors": 0.1931,
+          "excess_errors": 17.5,
+          "weak": false
+        },
+        {
+          "value": "55",
+          "n": 2787,
+          "accuracy": 0.7775,
+          "z": 0.97,
+          "errors": 620,
+          "share_of_errors": 0.295,
+          "excess_errors": -21.5,
+          "weak": false
+        },
+        {
+          "value": "80",
+          "n": 4657,
+          "accuracy": 0.7689,
+          "z": -0.14,
+          "errors": 1076,
+          "share_of_errors": 0.5119,
+          "excess_errors": 4.1,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:time",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "10AM",
+          "n": 1630,
+          "accuracy": 0.7644,
+          "z": -0.52,
+          "errors": 384,
+          "share_of_errors": 0.1827,
+          "excess_errors": 8.8,
+          "weak": false
+        },
+        {
+          "value": "10PM",
+          "n": 1476,
+          "accuracy": 0.7595,
+          "z": -0.94,
+          "errors": 355,
+          "share_of_errors": 0.1689,
+          "excess_errors": 15.3,
+          "weak": false
+        },
+        {
+          "value": "2PM",
+          "n": 1445,
+          "accuracy": 0.791,
+          "z": 1.91,
+          "errors": 302,
+          "share_of_errors": 0.1437,
+          "excess_errors": -30.6,
+          "weak": false
+        },
+        {
+          "value": "6PM",
+          "n": 2306,
+          "accuracy": 0.784,
+          "z": 1.62,
+          "errors": 498,
+          "share_of_errors": 0.2369,
+          "excess_errors": -32.8,
+          "weak": false
+        },
+        {
+          "value": "7AM",
+          "n": 2275,
+          "accuracy": 0.7525,
+          "z": -1.96,
+          "errors": 563,
+          "share_of_errors": 0.2678,
+          "excess_errors": 39.3,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:coupon",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "Bar",
+          "n": 1468,
+          "accuracy": 0.7875,
+          "z": 1.61,
+          "errors": 312,
+          "share_of_errors": 0.1484,
+          "excess_errors": -25.9,
+          "weak": false
+        },
+        {
+          "value": "Carry out & Take away",
+          "n": 1747,
+          "accuracy": 0.7813,
+          "z": 1.14,
+          "errors": 382,
+          "share_of_errors": 0.1817,
+          "excess_errors": -20.1,
+          "weak": false
+        },
+        {
+          "value": "Coffee House",
+          "n": 2842,
+          "accuracy": 0.7569,
+          "z": -1.64,
+          "errors": 691,
+          "share_of_errors": 0.3287,
+          "excess_errors": 36.8,
+          "weak": false
+        },
+        {
+          "value": "Restaurant(20-50)",
+          "n": 1064,
+          "accuracy": 0.7246,
+          "z": -3.5,
+          "errors": 293,
+          "share_of_errors": 0.1394,
+          "excess_errors": 48.1,
+          "weak": true
+        },
+        {
+          "value": "Restaurant(<20)",
+          "n": 2011,
+          "accuracy": 0.7892,
+          "z": 2.06,
+          "errors": 424,
+          "share_of_errors": 0.2017,
+          "excess_errors": -38.9,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:expiration",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "1d",
+          "n": 5115,
+          "accuracy": 0.784,
+          "z": 2.4,
+          "errors": 1105,
+          "share_of_errors": 0.5257,
+          "excess_errors": -72.4,
+          "weak": false
+        },
+        {
+          "value": "2h",
+          "n": 4017,
+          "accuracy": 0.7518,
+          "z": -2.71,
+          "errors": 997,
+          "share_of_errors": 0.4743,
+          "excess_errors": 72.4,
+          "weak": true
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:gender",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "Female",
+          "n": 4691,
+          "accuracy": 0.7794,
+          "z": 1.55,
+          "errors": 1035,
+          "share_of_errors": 0.4924,
+          "excess_errors": -44.8,
+          "weak": false
+        },
+        {
+          "value": "Male",
+          "n": 4441,
+          "accuracy": 0.7597,
+          "z": -1.6,
+          "errors": 1067,
+          "share_of_errors": 0.5076,
+          "excess_errors": 44.8,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:age",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "21",
+          "n": 1910,
+          "accuracy": 0.7539,
+          "z": -1.65,
+          "errors": 470,
+          "share_of_errors": 0.2236,
+          "excess_errors": 30.4,
+          "weak": false
+        },
+        {
+          "value": "26",
+          "n": 1865,
+          "accuracy": 0.7946,
+          "z": 2.55,
+          "errors": 383,
+          "share_of_errors": 0.1822,
+          "excess_errors": -46.3,
+          "weak": false
+        },
+        {
+          "value": "31",
+          "n": 1491,
+          "accuracy": 0.7646,
+          "z": -0.48,
+          "errors": 351,
+          "share_of_errors": 0.167,
+          "excess_errors": 7.8,
+          "weak": false
+        },
+        {
+          "value": "36",
+          "n": 922,
+          "accuracy": 0.7983,
+          "z": 2.05,
+          "errors": 186,
+          "share_of_errors": 0.0885,
+          "excess_errors": -26.2,
+          "weak": false
+        },
+        {
+          "value": "41",
+          "n": 812,
+          "accuracy": 0.7451,
+          "z": -1.68,
+          "errors": 207,
+          "share_of_errors": 0.0985,
+          "excess_errors": 20.1,
+          "weak": false
+        },
+        {
+          "value": "46",
+          "n": 466,
+          "accuracy": 0.7575,
+          "z": -0.63,
+          "errors": 113,
+          "share_of_errors": 0.0538,
+          "excess_errors": 5.7,
+          "weak": false
+        },
+        {
+          "value": "50plus",
+          "n": 1269,
+          "accuracy": 0.7699,
+          "z": 0.01,
+          "errors": 292,
+          "share_of_errors": 0.1389,
+          "excess_errors": -0.1,
+          "weak": false
+        },
+        {
+          "value": "below21",
+          "n": 397,
+          "accuracy": 0.7481,
+          "z": -1.03,
+          "errors": 100,
+          "share_of_errors": 0.0476,
+          "excess_errors": 8.6,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:maritalStatus",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "Divorced",
+          "n": 377,
+          "accuracy": 0.8037,
+          "z": 1.56,
+          "errors": 74,
+          "share_of_errors": 0.0352,
+          "excess_errors": -12.8,
+          "weak": false
+        },
+        {
+          "value": "Married partner",
+          "n": 3681,
+          "accuracy": 0.7607,
+          "z": -1.32,
+          "errors": 881,
+          "share_of_errors": 0.4191,
+          "excess_errors": 33.7,
+          "weak": false
+        },
+        {
+          "value": "Single",
+          "n": 3394,
+          "accuracy": 0.7767,
+          "z": 0.95,
+          "errors": 758,
+          "share_of_errors": 0.3606,
+          "excess_errors": -23.2,
+          "weak": false
+        },
+        {
+          "value": "Unmarried partner",
+          "n": 1580,
+          "accuracy": 0.7734,
+          "z": 0.34,
+          "errors": 358,
+          "share_of_errors": 0.1703,
+          "excess_errors": -5.7,
+          "weak": false
+        },
+        {
+          "value": "Widowed",
+          "n": 100,
+          "accuracy": 0.69,
+          "z": -1.9,
+          "errors": 31,
+          "share_of_errors": 0.0147,
+          "excess_errors": 8.0,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:has_children",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "0",
+          "n": 5316,
+          "accuracy": 0.7694,
+          "z": -0.08,
+          "errors": 1226,
+          "share_of_errors": 0.5833,
+          "excess_errors": 2.4,
+          "weak": false
+        },
+        {
+          "value": "1",
+          "n": 3816,
+          "accuracy": 0.7704,
+          "z": 0.09,
+          "errors": 876,
+          "share_of_errors": 0.4167,
+          "excess_errors": -2.4,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:education",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "Associates degree",
+          "n": 851,
+          "accuracy": 0.7744,
+          "z": 0.32,
+          "errors": 192,
+          "share_of_errors": 0.0913,
+          "excess_errors": -3.9,
+          "weak": false
+        },
+        {
+          "value": "Bachelors degree",
+          "n": 3077,
+          "accuracy": 0.766,
+          "z": -0.5,
+          "errors": 720,
+          "share_of_errors": 0.3425,
+          "excess_errors": 11.7,
+          "weak": false
+        },
+        {
+          "value": "Graduate degree (Masters or Doctorate)",
+          "n": 1326,
+          "accuracy": 0.7549,
+          "z": -1.29,
+          "errors": 325,
+          "share_of_errors": 0.1546,
+          "excess_errors": 19.8,
+          "weak": false
+        },
+        {
+          "value": "High School Graduate",
+          "n": 647,
+          "accuracy": 0.7821,
+          "z": 0.74,
+          "errors": 141,
+          "share_of_errors": 0.0671,
+          "excess_errors": -7.9,
+          "weak": false
+        },
+        {
+          "value": "Some High School",
+          "n": 58,
+          "accuracy": 0.7414,
+          "z": -0.51,
+          "errors": 15,
+          "share_of_errors": 0.0071,
+          "excess_errors": 1.6,
+          "weak": false
+        },
+        {
+          "value": "Some college - no degree",
+          "n": 3173,
+          "accuracy": 0.7766,
+          "z": 0.9,
+          "errors": 709,
+          "share_of_errors": 0.3373,
+          "excess_errors": -21.4,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:occupation",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(other)",
+          "n": 1518,
+          "accuracy": 0.7787,
+          "z": 0.82,
+          "errors": 336,
+          "share_of_errors": 0.1598,
+          "excess_errors": -13.4,
+          "weak": false
+        },
+        {
+          "value": "Arts Design Entertainment Sports & Media",
+          "n": 468,
+          "accuracy": 0.7372,
+          "z": -1.68,
+          "errors": 123,
+          "share_of_errors": 0.0585,
+          "excess_errors": 15.3,
+          "weak": false
+        },
+        {
+          "value": "Business & Financial",
+          "n": 387,
+          "accuracy": 0.7674,
+          "z": -0.11,
+          "errors": 90,
+          "share_of_errors": 0.0428,
+          "excess_errors": 0.9,
+          "weak": false
+        },
+        {
+          "value": "Computer & Mathematical",
+          "n": 1014,
+          "accuracy": 0.7811,
+          "z": 0.85,
+          "errors": 222,
+          "share_of_errors": 0.1056,
+          "excess_errors": -11.4,
+          "weak": false
+        },
+        {
+          "value": "Education&Training&Library",
+          "n": 662,
+          "accuracy": 0.7734,
+          "z": 0.22,
+          "errors": 150,
+          "share_of_errors": 0.0714,
+          "excess_errors": -2.4,
+          "weak": false
+        },
+        {
+          "value": "Food Preparation & Serving Related",
+          "n": 226,
+          "accuracy": 0.8142,
+          "z": 1.58,
+          "errors": 42,
+          "share_of_errors": 0.02,
+          "excess_errors": -10.0,
+          "weak": false
+        },
+        {
+          "value": "Healthcare Practitioners & Technical",
+          "n": 180,
+          "accuracy": 0.8278,
+          "z": 1.85,
+          "errors": 31,
+          "share_of_errors": 0.0147,
+          "excess_errors": -10.4,
+          "weak": false
+        },
+        {
+          "value": "Management",
+          "n": 590,
+          "accuracy": 0.7373,
+          "z": -1.88,
+          "errors": 155,
+          "share_of_errors": 0.0737,
+          "excess_errors": 19.2,
+          "weak": false
+        },
+        {
+          "value": "Office & Administrative Support",
+          "n": 448,
+          "accuracy": 0.7701,
+          "z": 0.01,
+          "errors": 103,
+          "share_of_errors": 0.049,
+          "excess_errors": -0.1,
+          "weak": false
+        },
+        {
+          "value": "Retired",
+          "n": 355,
+          "accuracy": 0.7324,
+          "z": -1.68,
+          "errors": 95,
+          "share_of_errors": 0.0452,
+          "excess_errors": 13.3,
+          "weak": false
+        },
+        {
+          "value": "Sales & Related",
+          "n": 783,
+          "accuracy": 0.7803,
+          "z": 0.7,
+          "errors": 172,
+          "share_of_errors": 0.0818,
+          "excess_errors": -8.2,
+          "weak": false
+        },
+        {
+          "value": "Student",
+          "n": 1138,
+          "accuracy": 0.7329,
+          "z": -2.96,
+          "errors": 304,
+          "share_of_errors": 0.1446,
+          "excess_errors": 42.1,
+          "weak": true
+        },
+        {
+          "value": "Unemployed",
+          "n": 1363,
+          "accuracy": 0.7953,
+          "z": 2.24,
+          "errors": 279,
+          "share_of_errors": 0.1327,
+          "excess_errors": -34.7,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:income",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "$100000 or More",
+          "n": 1272,
+          "accuracy": 0.7508,
+          "z": -1.61,
+          "errors": 317,
+          "share_of_errors": 0.1508,
+          "excess_errors": 24.2,
+          "weak": false
+        },
+        {
+          "value": "$12500 - $24999",
+          "n": 1301,
+          "accuracy": 0.7663,
+          "z": -0.3,
+          "errors": 304,
+          "share_of_errors": 0.1446,
+          "excess_errors": 4.5,
+          "weak": false
+        },
+        {
+          "value": "$25000 - $37499",
+          "n": 1458,
+          "accuracy": 0.7942,
+          "z": 2.21,
+          "errors": 300,
+          "share_of_errors": 0.1427,
+          "excess_errors": -35.6,
+          "weak": false
+        },
+        {
+          "value": "$37500 - $49999",
+          "n": 1281,
+          "accuracy": 0.7838,
+          "z": 1.19,
+          "errors": 277,
+          "share_of_errors": 0.1318,
+          "excess_errors": -17.9,
+          "weak": false
+        },
+        {
+          "value": "$50000 - $62499",
+          "n": 1180,
+          "accuracy": 0.7695,
+          "z": -0.03,
+          "errors": 272,
+          "share_of_errors": 0.1294,
+          "excess_errors": 0.4,
+          "weak": false
+        },
+        {
+          "value": "$62500 - $74999",
+          "n": 605,
+          "accuracy": 0.757,
+          "z": -0.75,
+          "errors": 147,
+          "share_of_errors": 0.0699,
+          "excess_errors": 7.7,
+          "weak": false
+        },
+        {
+          "value": "$75000 - $87499",
+          "n": 614,
+          "accuracy": 0.7785,
+          "z": 0.51,
+          "errors": 136,
+          "share_of_errors": 0.0647,
+          "excess_errors": -5.3,
+          "weak": false
+        },
+        {
+          "value": "$87500 - $99999",
+          "n": 644,
+          "accuracy": 0.75,
+          "z": -1.19,
+          "errors": 161,
+          "share_of_errors": 0.0766,
+          "excess_errors": 12.8,
+          "weak": false
+        },
+        {
+          "value": "Less than $12500",
+          "n": 777,
+          "accuracy": 0.758,
+          "z": -0.78,
+          "errors": 188,
+          "share_of_errors": 0.0894,
+          "excess_errors": 9.2,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:Bar",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(missing)",
+          "n": 86,
+          "accuracy": 0.6977,
+          "z": -1.59,
+          "errors": 26,
+          "share_of_errors": 0.0124,
+          "excess_errors": 6.2,
+          "weak": false
+        },
+        {
+          "value": "1~3",
+          "n": 1787,
+          "accuracy": 0.7616,
+          "z": -0.82,
+          "errors": 426,
+          "share_of_errors": 0.2027,
+          "excess_errors": 14.7,
+          "weak": false
+        },
+        {
+          "value": "4~8",
+          "n": 775,
+          "accuracy": 0.7523,
+          "z": -1.16,
+          "errors": 192,
+          "share_of_errors": 0.0913,
+          "excess_errors": 13.6,
+          "weak": false
+        },
+        {
+          "value": "gt8",
+          "n": 256,
+          "accuracy": 0.8516,
+          "z": 3.11,
+          "errors": 38,
+          "share_of_errors": 0.0181,
+          "excess_errors": -20.9,
+          "weak": false
+        },
+        {
+          "value": "less1",
+          "n": 2527,
+          "accuracy": 0.7598,
+          "z": -1.2,
+          "errors": 607,
+          "share_of_errors": 0.2888,
+          "excess_errors": 25.3,
+          "weak": false
+        },
+        {
+          "value": "never",
+          "n": 3701,
+          "accuracy": 0.7803,
+          "z": 1.52,
+          "errors": 813,
+          "share_of_errors": 0.3868,
+          "excess_errors": -38.9,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:CoffeeHouse",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(missing)",
+          "n": 151,
+          "accuracy": 0.7682,
+          "z": -0.05,
+          "errors": 35,
+          "share_of_errors": 0.0167,
+          "excess_errors": 0.2,
+          "weak": false
+        },
+        {
+          "value": "1~3",
+          "n": 2322,
+          "accuracy": 0.7537,
+          "z": -1.85,
+          "errors": 572,
+          "share_of_errors": 0.2721,
+          "excess_errors": 37.5,
+          "weak": false
+        },
+        {
+          "value": "4~8",
+          "n": 1284,
+          "accuracy": 0.7578,
+          "z": -1.02,
+          "errors": 311,
+          "share_of_errors": 0.148,
+          "excess_errors": 15.4,
+          "weak": false
+        },
+        {
+          "value": "gt8",
+          "n": 821,
+          "accuracy": 0.799,
+          "z": 1.99,
+          "errors": 165,
+          "share_of_errors": 0.0785,
+          "excess_errors": -24.0,
+          "weak": false
+        },
+        {
+          "value": "less1",
+          "n": 2456,
+          "accuracy": 0.7622,
+          "z": -0.9,
+          "errors": 584,
+          "share_of_errors": 0.2778,
+          "excess_errors": 18.7,
+          "weak": false
+        },
+        {
+          "value": "never",
+          "n": 2098,
+          "accuracy": 0.7927,
+          "z": 2.49,
+          "errors": 435,
+          "share_of_errors": 0.2069,
+          "excess_errors": -47.9,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:CarryAway",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(missing)",
+          "n": 110,
+          "accuracy": 0.6818,
+          "z": -2.19,
+          "errors": 35,
+          "share_of_errors": 0.0167,
+          "excess_errors": 9.7,
+          "weak": true
+        },
+        {
+          "value": "1~3",
+          "n": 3370,
+          "accuracy": 0.7757,
+          "z": 0.81,
+          "errors": 756,
+          "share_of_errors": 0.3597,
+          "excess_errors": -19.7,
+          "weak": false
+        },
+        {
+          "value": "4~8",
+          "n": 3076,
+          "accuracy": 0.7796,
+          "z": 1.29,
+          "errors": 678,
+          "share_of_errors": 0.3225,
+          "excess_errors": -30.0,
+          "weak": false
+        },
+        {
+          "value": "gt8",
+          "n": 1143,
+          "accuracy": 0.7857,
+          "z": 1.27,
+          "errors": 245,
+          "share_of_errors": 0.1166,
+          "excess_errors": -18.1,
+          "weak": false
+        },
+        {
+          "value": "less1",
+          "n": 1321,
+          "accuracy": 0.7245,
+          "z": -3.92,
+          "errors": 364,
+          "share_of_errors": 0.1732,
+          "excess_errors": 59.9,
+          "weak": true
+        },
+        {
+          "value": "never",
+          "n": 112,
+          "accuracy": 0.7857,
+          "z": 0.4,
+          "errors": 24,
+          "share_of_errors": 0.0114,
+          "excess_errors": -1.8,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:RestaurantLessThan20",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(missing)",
+          "n": 98,
+          "accuracy": 0.6837,
+          "z": -2.03,
+          "errors": 31,
+          "share_of_errors": 0.0147,
+          "excess_errors": 8.4,
+          "weak": true
+        },
+        {
+          "value": "1~3",
+          "n": 3883,
+          "accuracy": 0.7608,
+          "z": -1.34,
+          "errors": 929,
+          "share_of_errors": 0.442,
+          "excess_errors": 35.2,
+          "weak": false
+        },
+        {
+          "value": "4~8",
+          "n": 2560,
+          "accuracy": 0.7598,
+          "z": -1.21,
+          "errors": 615,
+          "share_of_errors": 0.2926,
+          "excess_errors": 25.7,
+          "weak": false
+        },
+        {
+          "value": "gt8",
+          "n": 946,
+          "accuracy": 0.8224,
+          "z": 3.84,
+          "errors": 168,
+          "share_of_errors": 0.0799,
+          "excess_errors": -49.7,
+          "weak": false
+        },
+        {
+          "value": "less1",
+          "n": 1487,
+          "accuracy": 0.7801,
+          "z": 0.94,
+          "errors": 327,
+          "share_of_errors": 0.1556,
+          "excess_errors": -15.3,
+          "weak": false
+        },
+        {
+          "value": "never",
+          "n": 158,
+          "accuracy": 0.7975,
+          "z": 0.83,
+          "errors": 32,
+          "share_of_errors": 0.0152,
+          "excess_errors": -4.4,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:Restaurant20To50",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "(missing)",
+          "n": 133,
+          "accuracy": 0.7218,
+          "z": -1.32,
+          "errors": 37,
+          "share_of_errors": 0.0176,
+          "excess_errors": 6.4,
+          "weak": false
+        },
+        {
+          "value": "1~3",
+          "n": 2353,
+          "accuracy": 0.7709,
+          "z": 0.13,
+          "errors": 539,
+          "share_of_errors": 0.2564,
+          "excess_errors": -2.6,
+          "weak": false
+        },
+        {
+          "value": "4~8",
+          "n": 523,
+          "accuracy": 0.7878,
+          "z": 0.97,
+          "errors": 111,
+          "share_of_errors": 0.0528,
+          "excess_errors": -9.4,
+          "weak": false
+        },
+        {
+          "value": "gt8",
+          "n": 189,
+          "accuracy": 0.8466,
+          "z": 2.51,
+          "errors": 29,
+          "share_of_errors": 0.0138,
+          "excess_errors": -14.5,
+          "weak": false
+        },
+        {
+          "value": "less1",
+          "n": 4388,
+          "accuracy": 0.7607,
+          "z": -1.43,
+          "errors": 1050,
+          "share_of_errors": 0.4995,
+          "excess_errors": 40.0,
+          "weak": false
+        },
+        {
+          "value": "never",
+          "n": 1546,
+          "accuracy": 0.7827,
+          "z": 1.2,
+          "errors": 336,
+          "share_of_errors": 0.1598,
+          "excess_errors": -19.9,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:toCoupon_GEQ5min",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "1",
+          "n": 9132,
+          "accuracy": 0.7698,
+          "z": 0.0,
+          "errors": 2102,
+          "share_of_errors": 1.0,
+          "excess_errors": 0.0,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:toCoupon_GEQ15min",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "0",
+          "n": 3988,
+          "accuracy": 0.7703,
+          "z": 0.07,
+          "errors": 916,
+          "share_of_errors": 0.4358,
+          "excess_errors": -2.0,
+          "weak": false
+        },
+        {
+          "value": "1",
+          "n": 5144,
+          "accuracy": 0.7694,
+          "z": -0.06,
+          "errors": 1186,
+          "share_of_errors": 0.5642,
+          "excess_errors": 2.0,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:toCoupon_GEQ25min",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "0",
+          "n": 8043,
+          "accuracy": 0.7695,
+          "z": -0.07,
+          "errors": 1854,
+          "share_of_errors": 0.882,
+          "excess_errors": 2.7,
+          "weak": false
+        },
+        {
+          "value": "1",
+          "n": 1089,
+          "accuracy": 0.7723,
+          "z": 0.19,
+          "errors": 248,
+          "share_of_errors": 0.118,
+          "excess_errors": -2.7,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:direction_same",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "0",
+          "n": 7159,
+          "accuracy": 0.7739,
+          "z": 0.81,
+          "errors": 1619,
+          "share_of_errors": 0.7702,
+          "excess_errors": -28.9,
+          "weak": false
+        },
+        {
+          "value": "1",
+          "n": 1973,
+          "accuracy": 0.7552,
+          "z": -1.54,
+          "errors": 483,
+          "share_of_errors": 0.2298,
+          "excess_errors": 28.9,
+          "weak": false
+        }
+      ]
+    },
+    {
+      "dimension": "categorical:direction_opp",
+      "kind": "categorical value",
+      "bins": [
+        {
+          "value": "0",
+          "n": 1973,
+          "accuracy": 0.7552,
+          "z": -1.54,
+          "errors": 483,
+          "share_of_errors": 0.2298,
+          "excess_errors": 28.9,
+          "weak": false
+        },
+        {
+          "value": "1",
+          "n": 7159,
+          "accuracy": 0.7739,
+          "z": 0.81,
+          "errors": 1619,
+          "share_of_errors": 0.7702,
+          "excess_errors": -28.9,
+          "weak": false
+        }
+      ]
+    }
+  ],
+  "weak_slices": [
+    {
+      "dimension": "categorical:expiration",
+      "value": "2h",
+      "n": 4017,
+      "accuracy": 0.7518,
+      "z": -2.71,
+      "errors": 997,
+      "share_of_errors": 0.4743,
+      "excess_errors": 72.4,
+      "weak": true
+    },
+    {
+      "dimension": "categorical:CarryAway",
+      "value": "less1",
+      "n": 1321,
+      "accuracy": 0.7245,
+      "z": -3.92,
+      "errors": 364,
+      "share_of_errors": 0.1732,
+      "excess_errors": 59.9,
+      "weak": true
+    },
+    {
+      "dimension": "categorical:coupon",
+      "value": "Restaurant(20-50)",
+      "n": 1064,
+      "accuracy": 0.7246,
+      "z": -3.5,
+      "errors": 293,
+      "share_of_errors": 0.1394,
+      "excess_errors": 48.1,
+      "weak": true
+    },
+    {
+      "dimension": "categorical:occupation",
+      "value": "Student",
+      "n": 1138,
+      "accuracy": 0.7329,
+      "z": -2.96,
+      "errors": 304,
+      "share_of_errors": 0.1446,
+      "excess_errors": 42.1,
+      "weak": true
+    },
+    {
+      "dimension": "categorical:CarryAway",
+      "value": "(missing)",
+      "n": 110,
+      "accuracy": 0.6818,
+      "z": -2.19,
+      "errors": 35,
+      "share_of_errors": 0.0167,
+      "excess_errors": 9.7,
+      "weak": true
+    },
+    {
+      "dimension": "categorical:RestaurantLessThan20",
+      "value": "(missing)",
+      "n": 98,
+      "accuracy": 0.6837,
+      "z": -2.03,
+      "errors": 31,
+      "share_of_errors": 0.0147,
+      "excess_errors": 8.4,
+      "weak": true
+    }
+  ],
+  "noise_floor": {
+    "duplicate_groups": 192,
+    "conflicting_groups": 50,
+    "forced_errors": 50,
+    "errors": 2102,
+    "share_of_errors": 0.0238
+  },
+  "gaps": {},
+  "exp_id": "p06"
+}

@@ -1,0 +1,141 @@
+{
+  "exp_id": "s02",
+  "status": "ok",
+  "minutes": 0.152,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 400,
+        "learning_rate": 0.03,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "subsample": 0.8,
+        "colsample_bytree": 0.5,
+        "reg_lambda": 0.0,
+        "encoding": "onehot",
+        "seed": 42,
+        "name": "schema_r1_kept",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "gender",
+              "has_children"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "subsample": 0.8,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 0.0,
+    "encoding": "onehot",
+    "seed": 42,
+    "name": "schema_r1_kept",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        },
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "gender",
+          "has_children"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7531472359058566,
+      0.7432950191570882,
+      0.7694414019715224,
+      0.7650602409638554,
+      0.768893756845564
+    ],
+    "mean": 0.7599675309687773,
+    "se": 0.0050983159480864565,
+    "minutes": 0.1,
+    "metric": "accuracy"
+  }
+}

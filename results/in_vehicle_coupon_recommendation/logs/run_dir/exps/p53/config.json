@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.9,
+  "hypothesis": "The incumbent stack is over-regularized and under-uses diverse members. Lowering stack C to 0.5 and tightening drop_corr_above to 0.9 keeps more complementary signals (p13, s02, p23) after decorrelation, which should correct the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) fold-by-fold."
+}

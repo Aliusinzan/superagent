@@ -1,0 +1,50 @@
+{
+  "exp_id": "p92",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p23",
+      "p43"
+    ],
+    "C": 2.0,
+    "drop_corr_above": 0.9,
+    "hypothesis": "The incumbent stack (C=2.0, drop_corr_above=0.98) is saturated with correlated members, so complementary signal from p43 is being discarded. Lowering drop_corr_above to 0.9 and adding p43 keeps more independent variance while preserving the C=2.0 weighting that improved over C=1.0."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "s02",
+          "p23",
+          "p43"
+        ],
+        "C": 2.0,
+        "drop_corr_above": 0.9,
+        "hypothesis": "The incumbent stack (C=2.0, drop_corr_above=0.98) is saturated with correlated members, so complementary signal from p43 is being discarded. Lowering drop_corr_above to 0.9 and adding p43 keeps more independent variance while preserving the C=2.0 weighting that improved over C=1.0."
+      },
+      "status": "failed:error"
+    }
+  ],
+  "status": "failed:error",
+  "error": {
+    "kind": "error",
+    "type": "ValueError",
+    "message": "fewer than two members left after the correlation filter"
+  },
+  "minutes": 0.0
+}

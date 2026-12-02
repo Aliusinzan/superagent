@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "p137",
+    "b01",
+    "s01",
+    "p152",
+    "p78",
+    "s04",
+    "p99"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack p61 uses members [b02,b01,s01,s04,p04,p13,s02,p23] and has plateaued at 0.77037 across every C value (2,3,4,8,16). The remaining stack_members_available pool (p137, p152, p78, p99) is untried in the incumbent's member set; swapping in these complementary members may supply signal the current members lack on the dominant true-0->pred-1 confusion and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))."
+}

@@ -1,0 +1,13 @@
+{
+  "exp_id": "p105",
+  "attempt": 1,
+  "kind": "make_features",
+  "time": "2026-12-01T23:43:11",
+  "code_sha": "59b07d22f3cc7dbb",
+  "dry_run_rows": 203,
+  "dry_run_seconds": 0.87,
+  "stage": "shape",
+  "outcome": "rejected",
+  "error": "make_features must compute each row from that row alone: its output on the sample differs from its output on the two halves of the sample (it uses other rows, e.g. frame-wide statistics or ranks)",
+  "traceback": "Traceback (most recent call last):\n  File \"<path>/codegen.py\", line 528, in dry_run_worker\n    raise CodegenRejected(\"shape\", \"make_features must compute each row from that row alone: \"\n    ...<2 lines>...\n                                   \"statistics or ranks)\")\nCodegenRejected: shape: make_features must compute each row from that row alone: its output on the sample differs from its output on the two halves of the sample (it uses other rows, e.g. frame-wide statistics or ranks)"
+}

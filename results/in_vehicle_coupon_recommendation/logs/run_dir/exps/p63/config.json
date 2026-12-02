@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "floor"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent p61 stack improved by raising C to 2.0, but it still lacks the calibrated floor member. Adding floor to p61's member set provides a stable baseline that helps the logistic stack correct residual true-0 misclassifications on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) without disturbing the confirmed C=2.0 weighting."
+}

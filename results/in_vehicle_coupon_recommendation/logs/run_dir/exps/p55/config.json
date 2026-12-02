@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p30"
+  ],
+  "C": 0.75,
+  "drop_corr_above": 0.95,
+  "incumbent": "p06",
+  "hypothesis": "The incumbent p06 stack under-uses diverse members because default C=1.0 and drop_corr_above=0.98 are too strict. Relaxing regularization to C=0.75 while keeping a moderately tight decorrelation filter at 0.95 preserves complementary signals from p13, s02, and p30, which target the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). This should improve fold-by-fold stacked accuracy enough to beat p06."
+}

@@ -1,0 +1,216 @@
+{
+  "stages": {
+    "load": {
+      "status": "done",
+      "result": {
+        "modality": "tabular",
+        "metric": "accuracy",
+        "n_classes": 2,
+        "n_rows": {
+          "train": 8117,
+          "val": 2030,
+          "test": 2537
+        },
+        "warnings": []
+      },
+      "seconds": 6.19,
+      "ended": "2026-12-01T22:28:33"
+    },
+    "weights": {
+      "status": "done",
+      "result": {
+        "needed": 0,
+        "missing_before": []
+      },
+      "seconds": 0.02,
+      "ended": "2026-12-01T22:28:33"
+    },
+    "structure": {
+      "status": "done",
+      "result": {
+        "parallel": [],
+        "antisymmetric": false,
+        "group_source": null
+      },
+      "seconds": 0.13,
+      "ended": "2026-12-01T22:28:34"
+    },
+    "profile": {
+      "status": "done",
+      "result": {
+        "leak_suspects": 0
+      },
+      "seconds": 0.51,
+      "ended": "2026-12-01T22:28:34"
+    },
+    "seal": {
+      "status": "done",
+      "result": {
+        "test_rows": 2537,
+        "n_inputs": 7,
+        "pooled_val_rows": 2030
+      },
+      "seconds": 0.34,
+      "ended": "2026-12-01T22:28:34"
+    },
+    "folds": {
+      "status": "done",
+      "result": {
+        "scheme": "stratified",
+        "reason": "val shares 0.0365 of full rows with train; no recurring entity that is unseen in val: stratified random folds",
+        "n_folds": 5,
+        "seeds": [
+          42
+        ],
+        "n_repeats": 1,
+        "holdout_rows": 1015,
+        "fold_sizes": [
+          1827,
+          1827,
+          1826,
+          1826,
+          1826
+        ],
+        "group_source": null,
+        "n_groups": null,
+        "pool_val": true,
+        "notes": []
+      },
+      "seconds": 0.03,
+      "ended": "2026-12-01T22:28:34"
+    },
+    "floor": {
+      "status": "done",
+      "result": {
+        "exp_id": "floor",
+        "family": "gbdt",
+        "metric": "accuracy",
+        "cv": 0.7551487934121919,
+        "se": 0.004444465318494163,
+        "val": null,
+        "minutes": 0.131
+      },
+      "seconds": 7.85,
+      "ended": "2026-12-01T22:28:42"
+    },
+    "search": {
+      "status": "done",
+      "result": {
+        "strategy": "hybrid+",
+        "incumbent": "p61",
+        "llm": {
+          "available": true,
+          "reason": null,
+          "ledger": "/home/user/sa/final/runs/ledgers/t-ae5afc7bebb3533a/llm_calls.jsonl",
+          "outages": 0
+        },
+        "planner": {
+          "rounds": 180,
+          "stop_reason": "max_rounds 180",
+          "incumbent": "p61",
+          "llm_error": null,
+          "llm_transient": false,
+          "minutes_used": 148.57,
+          "confirmed": 2,
+          "refuted": 173,
+          "inconclusive": 5
+        },
+        "ladder": null,
+        "heavy": null,
+        "random": null,
+        "portfolio": null,
+        "whitelist": null,
+        "diagnostics": true,
+        "schema": {
+          "rounds": 2,
+          "skipped": null,
+          "fallback": null,
+          "error": null,
+          "refused": false,
+          "incumbent": "s01"
+        },
+        "backends": {
+          "base": "s01",
+          "incumbent": "b03",
+          "rounds": 4,
+          "stop_reason": "max_rounds 4",
+          "minutes_used": 7.9
+        },
+        "analyst": {
+          "queued": 3,
+          "error": null,
+          "refused": false
+        }
+      },
+      "seconds": 8898.93,
+      "ended": "2026-12-02T00:57:01"
+    },
+    "select": {
+      "status": "done",
+      "result": {
+        "final": "p61",
+        "pick": "p61",
+        "candidates": [
+          "floor",
+          "s01",
+          "b03",
+          "p06",
+          "p61"
+        ],
+        "fallback": false,
+        "reason": "best is also the simplest within one SE"
+      },
+      "seconds": 38.18,
+      "ended": "2026-12-02T00:57:39"
+    },
+    "package": {
+      "status": "done",
+      "result": {
+        "exp_id": "p61",
+        "rows": 2537,
+        "standalone_identical": true,
+        "standalone_attempt": "gpu",
+        "standalone_errors": [],
+        "standalone_seconds": 3.5,
+        "report": {
+          "included": true,
+          "error": null,
+          "attempts": 1
+        }
+      },
+      "seconds": 17.74,
+      "ended": "2026-12-02T00:57:57"
+    }
+  },
+  "events": [
+    {
+      "ts": "2026-12-01T22:28:27",
+      "event": "start",
+      "attempt": 1
+    },
+    {
+      "ts": "2026-12-02T00:57:57",
+      "event": "finished"
+    }
+  ],
+  "attempts": 1,
+  "heartbeat": "2026-12-02T00:57:57",
+  "task_dir": "/home/user/sa_data/tasks/in_vehicle_coupon_recommendation",
+  "strategy": "hybrid+",
+  "budget_min": 720.0,
+  "diagnostics": true,
+  "pool_val": true,
+  "t_start": 1796135307.7162323,
+  "stage_runs": {
+    "load": 1,
+    "weights": 1,
+    "structure": 1,
+    "profile": 1,
+    "seal": 1,
+    "folds": 1,
+    "floor": 1,
+    "search": 1,
+    "select": 1,
+    "package": 1
+  }
+}

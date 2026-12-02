@@ -1,0 +1,66 @@
+{
+  "family": "linear",
+  "C": 0.25,
+  "penalty": "l2",
+  "scaling": "standard",
+  "encoding": "onehot",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A strongly regularized linear model with balanced class_weight and explicit weak-slice crosses can outperform the saturated stack by reducing the dominant true-0 to predicted-1 errors. The stack has plateaued at 0.77037 across C=2/3/4/8, while recent GBDTs were far below, so a different model family with direct linear slice adjustments is the strongest untried idea.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    }
+  ]
+}

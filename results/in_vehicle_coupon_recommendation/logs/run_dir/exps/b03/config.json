@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "s01",
+    "b01",
+    "b02"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "s01",
+  "name": "backend_stack",
+  "hypothesis": "default ladder rung backend_stack"
+}

@@ -1,0 +1,209 @@
+{
+  "exp_id": "p146",
+  "status": "ok",
+  "minutes": 0.449,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 30,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon-driven venue lookup, and weak-slice interactions can capture conditional patterns the incumbent stack misses. Balanced class weighting directly targets the dominant true-0 misclassification (1227 errors, 59% of total), which stack members under-correct.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 30,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon-driven venue lookup, and weak-slice interactions can capture conditional patterns the incumbent stack misses. Balanced class weighting directly targets the dominant true-0 misclassification (1227 errors, 59% of total), which stack members under-correct.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        },
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7465790914066777,
+      0.7389162561576355,
+      0.7650602409638554,
+      0.7502738225629791,
+      0.7617743702081051
+    ],
+    "mean": 0.7525207562598506,
+    "se": 0.004838918076605758,
+    "minutes": 0.34,
+    "metric": "accuracy"
+  }
+}

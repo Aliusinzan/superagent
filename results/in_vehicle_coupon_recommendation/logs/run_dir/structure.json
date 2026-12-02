@@ -1,0 +1,249 @@
+{
+  "parallel": [],
+  "antisymmetry": null,
+  "entities": {
+    "candidates": [],
+    "duplicate_feature_rows": 156,
+    "val_rows_seen_in_train": 0.0365,
+    "conflicting_groups": 43,
+    "conflicting_rows": 86,
+    "noise_floor_errors": 43,
+    "noise_floor_error_rate": 0.0053
+  },
+  "constants": {
+    "constant": [
+      "toCoupon_GEQ5min"
+    ],
+    "complementary": [
+      [
+        "direction_same",
+        "direction_opp"
+      ]
+    ],
+    "nested": [
+      [
+        "toCoupon_GEQ25min",
+        "toCoupon_GEQ15min"
+      ],
+      [
+        "toCoupon_GEQ25min",
+        "direction_opp"
+      ]
+    ]
+  },
+  "missing": [
+    {
+      "column": "Bar",
+      "missing": 70,
+      "missing_frac": 0.0086,
+      "p_value": 0.4251522223861224,
+      "signal": false
+    },
+    {
+      "column": "CoffeeHouse",
+      "missing": 127,
+      "missing_frac": 0.0156,
+      "p_value": 0.62695981965544,
+      "signal": false
+    },
+    {
+      "column": "CarryAway",
+      "missing": 91,
+      "missing_frac": 0.0112,
+      "p_value": 0.1494587738939427,
+      "signal": false
+    },
+    {
+      "column": "RestaurantLessThan20",
+      "missing": 88,
+      "missing_frac": 0.0108,
+      "p_value": 0.0233673478301713,
+      "signal": true
+    },
+    {
+      "column": "Restaurant20To50",
+      "missing": 122,
+      "missing_frac": 0.015,
+      "p_value": 0.2813350845262951,
+      "signal": false
+    }
+  ],
+  "ordinal": [
+    {
+      "column": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ],
+      "levels": 5,
+      "anchors": {
+        "7AM": 7.0,
+        "10AM": 10.0,
+        "2PM": 14.0,
+        "6PM": 18.0,
+        "10PM": 22.0
+      }
+    },
+    {
+      "column": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ],
+      "levels": 8,
+      "anchors": {
+        "below21": 20.5,
+        "21": 21.0,
+        "26": 26.0,
+        "31": 31.0,
+        "36": 36.0,
+        "41": 41.0,
+        "46": 46.0,
+        "50plus": 50.5
+      }
+    },
+    {
+      "column": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ],
+      "levels": 9,
+      "anchors": {
+        "Less than $12500": 12499.5,
+        "$12500 - $24999": 18749.5,
+        "$25000 - $37499": 31249.5,
+        "$37500 - $49999": 43749.5,
+        "$50000 - $62499": 56249.5,
+        "$62500 - $74999": 68749.5,
+        "$75000 - $87499": 81249.5,
+        "$87500 - $99999": 93749.5,
+        "$100000 or More": 100000.5
+      }
+    },
+    {
+      "column": "Bar",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "levels": 5,
+      "anchors": {
+        "never": 0.0,
+        "less1": 0.5,
+        "1~3": 2.0,
+        "4~8": 6.0,
+        "gt8": 8.5
+      }
+    },
+    {
+      "column": "CoffeeHouse",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "levels": 5,
+      "anchors": {
+        "never": 0.0,
+        "less1": 0.5,
+        "1~3": 2.0,
+        "4~8": 6.0,
+        "gt8": 8.5
+      }
+    },
+    {
+      "column": "CarryAway",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "levels": 5,
+      "anchors": {
+        "never": 0.0,
+        "less1": 0.5,
+        "1~3": 2.0,
+        "4~8": 6.0,
+        "gt8": 8.5
+      }
+    },
+    {
+      "column": "RestaurantLessThan20",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "levels": 5,
+      "anchors": {
+        "never": 0.0,
+        "less1": 0.5,
+        "1~3": 2.0,
+        "4~8": 6.0,
+        "gt8": 8.5
+      }
+    },
+    {
+      "column": "Restaurant20To50",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "levels": 5,
+      "anchors": {
+        "never": 0.0,
+        "less1": 0.5,
+        "1~3": 2.0,
+        "4~8": 6.0,
+        "gt8": 8.5
+      }
+    }
+  ],
+  "nested_chains": [
+    {
+      "chain": [
+        "toCoupon_GEQ25min",
+        "toCoupon_GEQ15min"
+      ],
+      "constant_members": [
+        "toCoupon_GEQ5min"
+      ],
+      "n_columns": 3,
+      "merged_levels": {
+        "0": 3524,
+        "1": 3620,
+        "2": 973
+      }
+    }
+  ],
+  "pooled_val_rows": 2030
+}

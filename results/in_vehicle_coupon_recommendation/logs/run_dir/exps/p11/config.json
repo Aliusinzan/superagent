@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p09"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Adding p09 (balanced LightGBM with coupon match_lookup and ordinal maps) to the current stack provides diverse errors on weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), even though p09 underperforms standalone; the stack can exploit its complementary signal."
+}

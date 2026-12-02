@@ -1,0 +1,139 @@
+{
+  "exp_id": "p47",
+  "status": "ok",
+  "minutes": 0.527,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 127,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "drop_cols": [
+          "toCoupon_GEQ5min",
+          "toCoupon_GEQ25min",
+          "direction_opp"
+        ],
+        "class_weight": "balanced",
+        "hypothesis": "A higher-capacity balanced LightGBM with match_lookup reading the venue column named by the coupon value adds a direct, semantically aligned feature for coupon-specific weak slices (especially coupon=Restaurant(20-50) and CarryAway=less1), while explicit coupon-expiration/CarryAway crosses target the largest excess-error slices.",
+        "feature_ops": [
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 127,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "drop_cols": [
+      "toCoupon_GEQ5min",
+      "toCoupon_GEQ25min",
+      "direction_opp"
+    ],
+    "class_weight": "balanced",
+    "hypothesis": "A higher-capacity balanced LightGBM with match_lookup reading the venue column named by the coupon value adds a direct, semantically aligned feature for coupon-specific weak slices (especially coupon=Restaurant(20-50) and CarryAway=less1), while explicit coupon-expiration/CarryAway crosses target the largest excess-error slices.",
+    "feature_ops": [
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        },
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "CarryAway"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7520525451559934,
+      0.7411056376573618,
+      0.7776560788608982,
+      0.7584884994523549,
+      0.7634173055859803
+    ],
+    "mean": 0.7585440133425176,
+    "se": 0.006063246709537532,
+    "minutes": 0.401,
+    "metric": "accuracy"
+  }
+}

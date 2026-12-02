@@ -1,0 +1,197 @@
+{
+  "exp_id": "p88",
+  "status": "ok",
+  "minutes": 0.576,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 1200,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 20,
+        "subsample": 0.9,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "drop_cols": [
+          "toCoupon_GEQ5min",
+          "toCoupon_GEQ25min",
+          "direction_opp"
+        ],
+        "class_weight": "balanced",
+        "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps for ordered demographic/time features and explicit crosses for the three largest weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)/Student) can reduce the dominant true-0 misclassifications enough to beat the stacked incumbent.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 1200,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 20,
+    "subsample": 0.9,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "drop_cols": [
+      "toCoupon_GEQ5min",
+      "toCoupon_GEQ25min",
+      "direction_opp"
+    ],
+    "class_weight": "balanced",
+    "hypothesis": "A higher-capacity balanced LightGBM with ordinal maps for ordered demographic/time features and explicit crosses for the three largest weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)/Student) can reduce the dominant true-0 misclassifications enough to beat the stacked incumbent.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "CarryAway"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7383689107827038,
+      0.735632183908046,
+      0.7639649507119387,
+      0.7524644030668127,
+      0.755750273822563
+    ],
+    "mean": 0.7492361444584128,
+    "se": 0.00535237227352459,
+    "minutes": 0.438,
+    "metric": "accuracy"
+  }
+}

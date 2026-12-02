@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "p137",
+    "b01",
+    "s01",
+    "p152",
+    "p78",
+    "s04",
+    "p99"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent stack p61 uses an older member set (b02,b01,s01,s04,p04,p13,s02,p23); the hints now list a fresh available member pool (p137, p152, p78, p99) that the current stack does not exploit. Swapping in these newer, likely complementary members at the same C=2.0 regularization should add fold-by-fold diversity that corrects the dominant true-0->1 errors (59% of errors) and the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) without the plateau seen in the C-only sweep (p61/p65/p70/p77 all at 0.77037)."
+}

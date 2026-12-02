@@ -1,0 +1,167 @@
+{
+  "exp_id": "p127",
+  "status": "ok",
+  "minutes": 1.261,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 2000,
+        "learning_rate": 0.03,
+        "num_leaves": 128,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A substantially higher-capacity LightGBM with the coupon->context match_lookup and ordinal encodings can beat the plateaued stack on the documented weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM). Previous GBDTs were too shallow/regularized; this uses 2000 trees, lr=0.03, num_leaves=128, min_child_samples=10, and mild regularization to learn slice-specific interactions fold by fold.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Bar": "Bar",
+              "Carry out & Take away": "CarryAway",
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(20-50)": "Restaurant20To50",
+              "Restaurant(<20)": "RestaurantLessThan20"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 2000,
+    "learning_rate": 0.03,
+    "num_leaves": 128,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A substantially higher-capacity LightGBM with the coupon->context match_lookup and ordinal encodings can beat the plateaued stack on the documented weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, time=7AM). Previous GBDTs were too shallow/regularized; this uses 2000 trees, lr=0.03, num_leaves=128, min_child_samples=10, and mild regularization to learn slice-specific interactions fold by fold.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Bar": "Bar",
+          "Carry out & Take away": "CarryAway",
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(20-50)": "Restaurant20To50",
+          "Restaurant(<20)": "RestaurantLessThan20"
+        }
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7487684729064039,
+      0.746031746031746,
+      0.76013143483023,
+      0.7595837897042717,
+      0.76013143483023
+    ],
+    "mean": 0.7549293756605764,
+    "se": 0.0031057281356995222,
+    "minutes": 0.996,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p30"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued at cv 0.77037. p30 is an available but unused member that may provide complementary signal, especially for the weak slices expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50). Adding it to the stack could improve fold-by-fold accuracy."
+}

@@ -1,0 +1,173 @@
+{
+  "exp_id": "p125",
+  "status": "ok",
+  "minutes": 3.602,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 3000,
+        "learning_rate": 0.01,
+        "num_leaves": 255,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A substantially higher-capacity LightGBM with strong regularization and explicit weak-slice interactions can beat the incumbent stack by directly correcting the dominant true-0 misclassifications. Previous GBDTs used ~100-1000 trees and plateaued near 0.753-0.756; using 3000 trees at lr=0.01 with num_leaves=255 gives enough capacity to exploit coupon\u00d7expiration and CarryAway\u00d7occupation interactions without overfitting via subsample/colsample/reg_lambda.",
+        "feature_ops": [
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 3000,
+    "learning_rate": 0.01,
+    "num_leaves": 255,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A substantially higher-capacity LightGBM with strong regularization and explicit weak-slice interactions can beat the incumbent stack by directly correcting the dominant true-0 misclassifications. Previous GBDTs used ~100-1000 trees and plateaued near 0.753-0.756; using 3000 trees at lr=0.01 with num_leaves=255 gives enough capacity to exploit coupon\u00d7expiration and CarryAway\u00d7occupation interactions without overfitting via subsample/colsample/reg_lambda.",
+    "feature_ops": [
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7504105090311987,
+      0.729064039408867,
+      0.7650602409638554,
+      0.7486308871851041,
+      0.7519167579408543
+    ],
+    "mean": 0.7490164869059758,
+    "se": 0.005770640182426529,
+    "minutes": 2.97,
+    "metric": "accuracy"
+  }
+}

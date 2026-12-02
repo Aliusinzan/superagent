@@ -1,0 +1,307 @@
+{
+  "exp_id": "p57",
+  "status": "ok",
+  "minutes": 0.212,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 400,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "drop_cols": [
+          "toCoupon_GEQ5min",
+          "toCoupon_GEQ25min",
+          "direction_opp"
+        ],
+        "class_weight": "balanced",
+        "hypothesis": "A balanced LightGBM with ordinal venue/time encodings and explicit crosses for the diagnosed weak slices can recover true-0 errors that dominate the incumbent's mistakes, especially expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), and occupation=Student.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "occupation"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "CarryAway"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "drop_cols": [
+      "toCoupon_GEQ5min",
+      "toCoupon_GEQ25min",
+      "direction_opp"
+    ],
+    "class_weight": "balanced",
+    "hypothesis": "A balanced LightGBM with ordinal venue/time encodings and explicit crosses for the diagnosed weak slices can recover true-0 errors that dominate the incumbent's mistakes, especially expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), and occupation=Student.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Bar",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CoffeeHouse",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "CarryAway",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "RestaurantLessThan20",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "Restaurant20To50",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "CarryAway"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "occupation"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "CarryAway"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7471264367816092,
+      0.7487684729064039,
+      0.7617743702081051,
+      0.7497261774370209,
+      0.7639649507119387
+    ],
+    "mean": 0.7542720816090156,
+    "se": 0.003551416894440109,
+    "minutes": 0.146,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "task_dir": "/home/user/sa_data/tasks/in_vehicle_coupon_recommendation",
+  "inputs": {
+    "C_test.npy": "f75d06aef6f78e0a0dd864ed6fda00a4a9b578ecfccf11751d773c1d5fccca75",
+    "C_train.npy": "abd27e72fd8df1e5ddbe8843a7139d6d5190414acb1a861e886df91394c88ff7",
+    "C_val.npy": "55a78d33a2ae4e4adb62ff4129cb2702a71fffb68b20541a2f89fd8e1ead4c55",
+    "Readme.md": "289f7684d1d8170dccbb7e64e6b196c6881b1c6b982a939c1e0475f8486c6493",
+    "info.json": "b85dc7e6829a3714e02bd2b8b38f9219c78907a059608d6b827268a1e2326274",
+    "y_train.npy": "d5979f4acf17fef499e0380d7bea415f254690bad469320e47b5d4edcf76c503",
+    "y_val.npy": "f700e343250fae2f441adf84ae2c7aef85e25be05ba2019c184e718347b9178a"
+  },
+  "sealed_test_X": "ba1703ae7bb293e5eeaf15ba9a37dbc1a6c5e505d1ebaa510faca2e5300fd7ec",
+  "test_rows": 2537,
+  "pooled_val_rows": 2030
+}

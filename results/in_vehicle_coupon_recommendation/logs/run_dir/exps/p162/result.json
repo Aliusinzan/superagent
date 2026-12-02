@@ -1,0 +1,153 @@
+{
+  "exp_id": "p162",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p23",
+      "p137",
+      "p152",
+      "p78",
+      "p99"
+    ],
+    "C": 2.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p61",
+    "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued across C sweeps (2/3/4/8 all 0.77037), so further C tuning is dead. The available member pool now includes p137, p152, p78, p99 which are not in the incumbent. Adding these diverse members gives the logistic stack new complementary signal to reduce the dominant true-0 -> predicted-1 errors (59% of all errors) and lift weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "s02",
+          "p23",
+          "p137",
+          "p152",
+          "p78",
+          "p99"
+        ],
+        "C": 2.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p61",
+        "hypothesis": "The incumbent stack p61 uses 8 members and has plateaued across C sweeps (2/3/4/8 all 0.77037), so further C tuning is dead. The available member pool now includes p137, p152, p78, p99 which are not in the incumbent. Adding these diverse members gives the logistic stack new complementary signal to reduce the dominant true-0 -> predicted-1 errors (59% of all errors) and lift weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7690202517788725,
+      0.7515051997810619,
+      0.7792990142387732,
+      0.7699890470974808,
+      0.7743702081051479
+    ],
+    "mean": 0.7688367442002673,
+    "se": 0.004700118222441099,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13",
+        "s02",
+        "p23",
+        "p137",
+        "p152",
+        "p78",
+        "p99"
+      ],
+      "kept": [
+        "b02",
+        "p137",
+        "s01",
+        "b01",
+        "s04",
+        "p99",
+        "p04"
+      ],
+      "dropped": [
+        {
+          "name": "p152",
+          "corr": 0.98647,
+          "with": "p137",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p78",
+          "corr": 0.98578,
+          "with": "p137",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "s02",
+          "corr": 0.9876,
+          "with": "s04",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p23",
+          "corr": 0.98202,
+          "with": "p99",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p13",
+          "corr": 0.99061,
+          "with": "p99",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 2.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.0015325670498084198,
+        "se": 0.0011664690116702466,
+        "lower": -0.0026301730702326534,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p61"
+      },
+      "keep": false,
+      "reason": "gate vs p61: lower bound not above zero",
+      "weights": [
+        [
+          0.150075,
+          0.162178,
+          0.145125,
+          0.161581,
+          0.093335,
+          0.029728,
+          0.142823
+        ]
+      ],
+      "intercept": [
+        0.004844
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

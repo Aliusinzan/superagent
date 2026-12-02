@@ -1,0 +1,119 @@
+{
+  "names_meaningful": true,
+  "ops": [
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ],
+      "why": "Age categories are ordered; numeric position captures the age progression."
+    },
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Carry out & Take away": "CarryAway",
+        "Bar": "Bar",
+        "Restaurant(20-50)": "Restaurant20To50"
+      },
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ],
+      "why": "Coupon type names a corresponding visit-frequency column; reading that column per row aligns coupon context with the driver's habit for that venue."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "gender",
+        "has_children"
+      ],
+      "why": "Gender and parental status interact: family responsibilities may affect coupon acceptance differently by gender."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "time"
+      ],
+      "why": "Coupon type and time of day may interact in acceptance, e.g. coffee in the morning vs. bar in the evening."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "gender"
+      ],
+      "why": "Coupon type and gender may interact, as preferences for coffee, bar, or restaurant coupons could differ by gender."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "has_children"
+      ],
+      "why": "Coupon type and parental status may interact, since family-oriented coupons may be accepted differently by those with children."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "gender"
+      ],
+      "why": "Time of day and gender may interact in coupon acceptance patterns."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "has_children"
+      ],
+      "why": "Time of day and parental status may interact, as parents' schedules differ from non-parents."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "time"
+      ],
+      "why": "Expiration length and time of day may interact; short-expiration coupons may be more attractive at certain times."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ],
+      "why": "Expiration length and coupon type may interact; e.g. a 2-hour coffee coupon vs. a 1-day restaurant coupon."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "maritalStatus",
+        "has_children"
+      ],
+      "why": "Marital status and parental status may interact in coupon acceptance."
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "income",
+        "has_children"
+      ],
+      "why": "Income and parental status may interact; family financial constraints could affect coupon acceptance."
+    }
+  ]
+}

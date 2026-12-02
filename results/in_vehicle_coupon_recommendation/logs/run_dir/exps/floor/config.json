@@ -1,0 +1,10 @@
+{
+  "family": "gbdt",
+  "name": "floor_gbdt",
+  "encoding": "onehot",
+  "n_estimators": 400,
+  "learning_rate": 0.03,
+  "colsample_bytree": 0.5,
+  "subsample": 0.8,
+  "min_child_samples": 10
+}

@@ -1,0 +1,102 @@
+{
+  "exp_id": "p07",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "floor"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p06",
+    "hypothesis": "Adding the floor member to the current stack provides a calibrated baseline that helps the stack correct residual errors on weak slices, especially the dominant true-0 misclassifications, without hurting fold-by-fold consistency."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "floor"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p06",
+        "hypothesis": "Adding the floor member to the current stack provides a calibrated baseline that helps the stack correct residual errors on weak slices, especially the dominant true-0 misclassifications, without hurting fold-by-fold consistency."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7723043240284619,
+      0.752599890530925,
+      0.7782037239868566,
+      0.7705366922234392,
+      0.7771084337349398
+    ],
+    "mean": 0.7701506129009246,
+    "se": 0.0046156215913654075,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "floor"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p04",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.00032876692619110415,
+        "se": 0.0006616377831617634,
+        "lower": -0.00029381079072452723,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p06"
+      },
+      "keep": false,
+      "reason": "gate vs p06: lower bound not above zero",
+      "weights": [
+        [
+          0.248129,
+          0.125954,
+          0.180087,
+          0.183985,
+          0.19746,
+          -0.036287
+        ]
+      ],
+      "intercept": [
+        0.006668
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

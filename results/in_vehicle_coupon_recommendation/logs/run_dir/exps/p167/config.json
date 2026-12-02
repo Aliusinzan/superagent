@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "p137",
+    "b01",
+    "s01",
+    "p152",
+    "p78",
+    "s04",
+    "p99"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent p61 stack uses a fixed member list (b02,b01,s01,s04,p04,p13,s02,p23) that has plateaued across C=2/3/4/8 at 0.77037, meaning the bottleneck is member diversity, not regularization. Swapping in the newer available members (p137, p152, p78, p99) that were not in p61 gives the logistic stack fresh complementary signals to correct the dominant true-0->1 errors (59% of errors) and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50))."
+}

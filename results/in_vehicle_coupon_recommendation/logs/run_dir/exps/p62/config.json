@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "floor"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.985,
+  "incumbent": "p06",
+  "hypothesis": "Adding floor plus p23 to the strongest prior stack variant gives both a calibrated baseline and a diverse member, while slightly relaxing decorrelation to 0.985 preserves more complementary signal than p06 without the over-regularization that hurt C=0.8."
+}

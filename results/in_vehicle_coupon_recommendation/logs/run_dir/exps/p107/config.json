@@ -1,0 +1,55 @@
+{
+  "family": "gbdt",
+  "n_estimators": 1200,
+  "learning_rate": 0.03,
+  "num_leaves": 64,
+  "min_child_samples": 20,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A moderately regularized LightGBM with balanced class weight and explicit expiration\u00d7coupon and CarryAway\u00d7occupation interactions can correct the dominant true-0\u21921 confusion and the weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student without the overfitting seen in the 3000-tree attempt.",
+  "feature_ops": [
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    }
+  ]
+}

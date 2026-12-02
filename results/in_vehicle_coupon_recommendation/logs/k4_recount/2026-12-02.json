@@ -1,0 +1,34 @@
+{
+ "DeepSeek-V4-Pro": {
+  "calls": 61,
+  "api_in": 427244,
+  "api_out": 41480,
+  "tok_in": 427183,
+  "tok_out": 41480,
+  "in_diff_pct": -0.01,
+  "out_diff_pct": 0.0
+ },
+ "DeepSeek-V4.1-Flash": {
+  "calls": 53,
+  "api_in": 402476,
+  "api_out": 31188,
+  "tok_in": 402367,
+  "tok_out": 31188,
+  "in_diff_pct": -0.03,
+  "out_diff_pct": 0.0
+ },
+ "TOTAL": {
+  "calls": 114,
+  "api_in": 829720,
+  "api_out": 72668,
+  "tok_in": 829550,
+  "tok_out": 72668,
+  "in_diff_pct": -0.02,
+  "out_diff_pct": 0.0
+ },
+ "per_call_in_ratio_p5_p50_p95": [
+  0.9997,
+  0.9999,
+  0.9999
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "exp_id": "p105",
+  "kind": "make_features",
+  "brief": "Create interaction and context features targeting the weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student, and time=7AM. Specifically: (1) binary indicators for each weak slice; (2) pairwise interaction indicators among coupon, expiration, CarryAway, occupation, time, and age; (3) smoothed target-rate features computed per coupon-time and per CarryAway-occupation combinations using out-of-fold logic is not available in make_features, so instead compute simple",
+  "attempts": 3,
+  "repairs": 2,
+  "accepted": false,
+  "final_stage": "gate",
+  "final_outcome": "not_better",
+  "code_sha": "b0ec5812882b7a29",
+  "minutes": 0.689,
+  "gate": {
+    "n_pairs": 5,
+    "dropped_pairs": 0,
+    "confidence": 0.8,
+    "mean_diff": -0.021025676073453382,
+    "se": 0.0015566680540049693,
+    "lower": -0.02249044557078568,
+    "accept": false,
+    "reason": "lower bound not above zero"
+  },
+  "rewrites": []
+}

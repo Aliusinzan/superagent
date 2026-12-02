@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 0.8,
+  "drop_corr_above": 0.99,
+  "hypothesis": "The incumbent p06 stack under-uses the diverse p13/s02/p23 members because default C=1.0 and drop_corr_above=0.98 are too strict. Mildly relaxing C to 0.8 while keeping a slightly higher decorrelation threshold 0.99 preserves complementary signals for the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), yielding a fold-by-fold gain over p06."
+}

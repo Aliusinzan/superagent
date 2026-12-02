@@ -1,0 +1,76 @@
+{
+  "fold_scores": [
+    0.7728516694033936,
+    0.7553366174055829,
+    0.7771084337349398,
+    0.7699890470974808,
+    0.7765607886089814
+  ],
+  "mean": 0.7703693112500757,
+  "se": 0.003975165095950018,
+  "metric": "accuracy",
+  "val_score": null,
+  "stack": {
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p23"
+    ],
+    "kept": [
+      "b02",
+      "s01",
+      "b01",
+      "s04",
+      "p23",
+      "p04"
+    ],
+    "dropped": [
+      {
+        "name": "s02",
+        "corr": 0.9876,
+        "with": "s04",
+        "reason": "corr > 0.98"
+      },
+      {
+        "name": "p13",
+        "corr": 0.98219,
+        "with": "p23",
+        "reason": "corr > 0.98"
+      }
+    ],
+    "C": 16.0,
+    "drop_corr_above": 0.98,
+    "gate": {
+      "n_pairs": 5,
+      "dropped_pairs": 0,
+      "confidence": 0.8,
+      "mean_diff": 0.0,
+      "se": 0.0,
+      "lower": 0.0,
+      "accept": false,
+      "reason": "no gain on any fold",
+      "incumbent": "p61"
+    },
+    "keep": false,
+    "reason": "gate vs p61: no gain on any fold",
+    "weights": [
+      [
+        0.237424,
+        0.10252,
+        0.17153,
+        0.163217,
+        0.0622,
+        0.175732
+      ]
+    ],
+    "intercept": [
+      0.013995
+    ]
+  },
+  "keep": false
+}

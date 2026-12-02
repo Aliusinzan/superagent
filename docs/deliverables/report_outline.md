@@ -22,7 +22,7 @@ from structure; val pooled into train, TA Q3) -> `floor` (structure-routed defau
 engineer, analyst, planner rounds, codegen, stacker, ladder on outage) -> `select` -> `package` -> `verify`.
 
 Figure 1: architecture diagram (stages, run-folder records, LLM roles, sandbox boundary). [TEAM draws; source: the
-stage list above and `docs/SuperAgent — Architecture & Build Plan.md`]
+stage list above and `docs/design/SuperAgent — Architecture & Build Plan.md`]
 
 Key components to describe (half a paragraph each): menu of admissible families and its refusals (`menu.py`), the
 planner's hypothesis record (`hypotheses.jsonl`), the cost governor (pro -> flash at 75%, planner stop at 90% of

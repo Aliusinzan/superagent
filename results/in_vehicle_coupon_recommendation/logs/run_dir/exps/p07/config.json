@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "floor"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p06",
+  "hypothesis": "Adding the floor member to the current stack provides a calibrated baseline that helps the stack correct residual errors on weak slices, especially the dominant true-0 misclassifications, without hurting fold-by-fold consistency."
+}

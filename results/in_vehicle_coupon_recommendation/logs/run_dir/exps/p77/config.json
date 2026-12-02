@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 8.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The stack has plateaued at C=2/3/4 (cv unchanged at 0.77037), indicating regularization is still preventing the logistic stack from fully weighting complementary members. Raising C to 8.0 sharply reduces shrinkage and may unlock a larger fold-by-fold gain than the flat C sweep so far."
+}

@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p43"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack p61 (C=2.0) has plateaued at 0.77037 with the current 8 members. Adding p43, an available complementary member not yet in the stack, injects new error diversity that can correct the dominant true-0->1 misclassifications (1227 errors, 59% of total) and weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student."
+}

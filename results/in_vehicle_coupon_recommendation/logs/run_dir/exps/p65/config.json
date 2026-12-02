@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23"
+  ],
+  "C": 3.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "p61 improved by raising C from 1.0 to 2.0, suggesting the logistic stack is still under-weighting complementary members. Raising C to 3.0 further reduces regularization, letting the stack weight p13/s02/p23 more aggressively to correct the dominant true-0 misclassifications and weak slices."
+}

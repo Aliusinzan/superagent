@@ -1,0 +1,129 @@
+{
+  "family": "gbdt",
+  "n_estimators": 1200,
+  "learning_rate": 0.03,
+  "num_leaves": 96,
+  "min_child_samples": 25,
+  "subsample": 0.85,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "The weak slices are concentrated in coupon-specific venue behaviors (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)). A match_lookup that reads the venue-frequency column named by the coupon value gives LightGBM a direct coupon-venue interaction feature, while higher capacity (1200 trees, lr=0.03, 96 leaves) lets it exploit this and the ordinal maps to separate true-0 cases better than the plateaued stack.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Bar",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CoffeeHouse",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CarryAway",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "RestaurantLessThan20",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Restaurant20To50",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Carry out & Take away": "CarryAway",
+        "Bar": "Bar",
+        "Restaurant(20-50)": "Restaurant20To50"
+      },
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    }
+  ]
+}

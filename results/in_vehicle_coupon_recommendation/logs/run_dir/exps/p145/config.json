@@ -1,0 +1,87 @@
+{
+  "family": "gbdt",
+  "n_estimators": 800,
+  "learning_rate": 0.03,
+  "num_leaves": 127,
+  "min_child_samples": 10,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "hypothesis": "A higher-capacity LightGBM with ordinal maps, coupon-driven venue lookup, and explicit weak-slice interactions can beat the incumbent stack by capturing expiration=2h, CarryAway=less1, and coupon=Restaurant(20-50) interactions directly, which the stack's base members appear to miss.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Bar": "Bar",
+        "Carry out & Take away": "CarryAway",
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Restaurant(20-50)": "Restaurant20To50"
+      },
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    }
+  ]
+}

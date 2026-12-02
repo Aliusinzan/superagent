@@ -1,0 +1,5 @@
+{
+  "kind": "error",
+  "type": "ValueError",
+  "message": "fewer than two members left after the correlation filter"
+}

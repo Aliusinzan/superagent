@@ -1,0 +1,4 @@
+--- start 2026-12-01 23:00:45
+[worker] gbdt: train 10147, val 0
+[worker] CV 0.7482 ± 0.0038, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

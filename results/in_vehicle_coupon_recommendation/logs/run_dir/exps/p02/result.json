@@ -1,0 +1,125 @@
+{
+  "exp_id": "p02",
+  "status": "ok",
+  "minutes": 0.304,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 600,
+        "learning_rate": 0.03,
+        "num_leaves": 63,
+        "min_child_samples": 10,
+        "subsample": 0.8,
+        "colsample_bytree": 0.5,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "hypothesis": "Target-rate encodings of coupon x expiration x time and coupon x occupation plus key crosses let trees exploit the weak slices directly instead of splitting them out.",
+        "feature_ops": [
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "expiration",
+              "time"
+            ],
+            "smoothing": 10.0
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "occupation"
+            ],
+            "smoothing": 10.0
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "CoffeeHouse"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 600,
+    "learning_rate": 0.03,
+    "num_leaves": 63,
+    "min_child_samples": 10,
+    "subsample": 0.8,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "hypothesis": "Target-rate encodings of coupon x expiration x time and coupon x occupation plus key crosses let trees exploit the weak slices directly instead of splitting them out.",
+    "feature_ops": [
+      {
+        "op": "entity_rate",
+        "cols": [
+          "coupon",
+          "expiration",
+          "time"
+        ],
+        "smoothing": 10.0
+      },
+      {
+        "op": "entity_rate",
+        "cols": [
+          "coupon",
+          "occupation"
+        ],
+        "smoothing": 10.0
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "CoffeeHouse"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7498631636562672,
+      0.7443897099069513,
+      0.7530120481927711,
+      0.7491785323110625,
+      0.7667031763417306
+    ],
+    "mean": 0.7526293260817566,
+    "se": 0.003779356058077838,
+    "minutes": 0.232,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "family": "gbdt",
+  "n_estimators": 700,
+  "learning_rate": 0.03,
+  "num_leaves": 63,
+  "min_child_samples": 40,
+  "subsample": 0.8,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "The incumbent stack (0.7704) is dominated by true-0->pred-1 errors and weak slices expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), time=7AM. A single strong LightGBM with ordinal maps for the ordered categoricals plus explicit crosses of exactly those weak-slice columns (expiration x coupon, CarryAway x occupation, time x coupon), balanced class weights to lift the 0 recall, and seed_avg=3 for variance reduction should model these interactions directly and beat the stack fold by fold.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CarryAway",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "Bar",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "CoffeeHouse",
+      "order": [
+        "never",
+        "less1",
+        "1~3",
+        "4~8",
+        "gt8"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "coupon"
+      ]
+    }
+  ],
+  "seed_avg": 3
+}

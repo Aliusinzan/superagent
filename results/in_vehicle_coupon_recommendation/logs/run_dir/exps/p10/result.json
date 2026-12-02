@@ -1,0 +1,107 @@
+{
+  "exp_id": "p10",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "floor",
+      "p09"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p06",
+    "hypothesis": "Adding p09 (a balanced LightGBM with coupon match_lookup and weak-slice targeting) to the stack provides complementary errors on the dominant true-0 misclassifications despite its lower individual CV, improving stacked recall on weak slices like expiration=2h and CarryAway=less1."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "floor",
+          "p09"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p06",
+        "hypothesis": "Adding p09 (a balanced LightGBM with coupon match_lookup and weak-slice targeting) to the stack provides complementary errors on the dominant true-0 misclassifications despite its lower individual CV, improving stacked recall on weak slices like expiration=2h and CarryAway=less1."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7668308702791461,
+      0.7520525451559934,
+      0.7782037239868566,
+      0.7661555312157722,
+      0.7727272727272727
+    ],
+    "mean": 0.7671939886730081,
+    "se": 0.004372099408428272,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "floor",
+        "p09"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p04",
+        "p09",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.0026278573017252116,
+        "se": 0.0011535132932367865,
+        "lower": -0.0037132724500309267,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p06"
+      },
+      "keep": false,
+      "reason": "gate vs p06: lower bound not above zero",
+      "weights": [
+        [
+          0.179388,
+          0.143676,
+          0.165357,
+          0.107136,
+          0.162324,
+          0.158098,
+          -0.031753
+        ]
+      ],
+      "intercept": [
+        0.035696
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

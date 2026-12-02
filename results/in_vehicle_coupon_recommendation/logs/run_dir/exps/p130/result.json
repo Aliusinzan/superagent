@@ -1,0 +1,157 @@
+{
+  "exp_id": "p130",
+  "status": "ok",
+  "minutes": 1.243,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 3000,
+        "learning_rate": 0.03,
+        "num_leaves": 64,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A high-capacity LightGBM with explicit interactions for the weak slices (expiration\u00d7coupon, CarryAway\u00d7occupation, time\u00d7coupon) can capture conditional patterns the stack misses, particularly expiration=2h and CarryAway=less1 errors. Previous GBDTs lacked these cross features and were too shallow.",
+        "feature_ops": [
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "time",
+              "coupon"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 3000,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A high-capacity LightGBM with explicit interactions for the weak slices (expiration\u00d7coupon, CarryAway\u00d7occupation, time\u00d7coupon) can capture conditional patterns the stack misses, particularly expiration=2h and CarryAway=less1 errors. Previous GBDTs lacked these cross features and were too shallow.",
+    "feature_ops": [
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "time",
+          "coupon"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7323481116584565,
+      0.7318007662835249,
+      0.7497261774370209,
+      0.7469879518072289,
+      0.7491785323110625
+    ],
+    "mean": 0.7420083078994587,
+    "se": 0.004082203933021203,
+    "minutes": 0.991,
+    "metric": "accuracy"
+  }
+}

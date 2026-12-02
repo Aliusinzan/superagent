@@ -1,0 +1,159 @@
+{
+  "exp_id": "p106",
+  "status": "ok",
+  "minutes": 0.236,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "linear",
+        "C": 0.1,
+        "penalty": "l2",
+        "scaling": "standard",
+        "encoding": "onehot",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A strongly regularized linear model with ordinal encoding of time/age/income and a coupon match_lookup will capture the weak-slice signal (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) without overfitting. Balanced class weighting targets the dominant true-0 misclassifications.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "linear",
+    "C": 0.1,
+    "penalty": "l2",
+    "scaling": "standard",
+    "encoding": "onehot",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A strongly regularized linear model with ordinal encoding of time/age/income and a coupon match_lookup will capture the weak-slice signal (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) without overfitting. Balanced class weighting targets the dominant true-0 misclassifications.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        }
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7000547345374931,
+      0.6896551724137931,
+      0.6987951807228916,
+      0.6955093099671413,
+      0.6911281489594743
+    ],
+    "mean": 0.6950285093201586,
+    "se": 0.0020465517719591357,
+    "minutes": 0.16,
+    "metric": "accuracy"
+  }
+}

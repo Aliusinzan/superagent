@@ -1,0 +1,195 @@
+{
+  "exp_id": "p43",
+  "status": "ok",
+  "minutes": 0.614,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 127,
+        "min_child_samples": 10,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A higher-capacity balanced LightGBM with ordered maps, coupon-venue lookup, and coupon\u00d7expiration plus coupon\u00d7CarryAway interactions can directly target the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving fold-by-fold accuracy over the stack incumbent.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Bar": "Bar",
+              "Carry out & Take away": "CarryAway",
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(20-50)": "Restaurant20To50",
+              "Restaurant(<20)": "RestaurantLessThan20"
+            }
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "CarryAway"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 127,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A higher-capacity balanced LightGBM with ordered maps, coupon-venue lookup, and coupon\u00d7expiration plus coupon\u00d7CarryAway interactions can directly target the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving fold-by-fold accuracy over the stack incumbent.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Bar": "Bar",
+          "Carry out & Take away": "CarryAway",
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(20-50)": "Restaurant20To50",
+          "Restaurant(<20)": "RestaurantLessThan20"
+        }
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "CarryAway"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7542419266557198,
+      0.7422003284072249,
+      0.7710843373493976,
+      0.7623220153340635,
+      0.7683461117196057
+    ],
+    "mean": 0.7596389438932023,
+    "se": 0.005230887976292795,
+    "minutes": 0.478,
+    "metric": "accuracy"
+  }
+}

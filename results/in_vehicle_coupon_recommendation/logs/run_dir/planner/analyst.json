@@ -1,0 +1,33 @@
+{
+  "time": "2026-12-01T22:36:21",
+  "outcomes": [
+    {
+      "slot": "analyst1",
+      "outcome": "admitted",
+      "ratio": 0.01965601965601966,
+      "minutes": 0.407,
+      "hypothesis": "Target-rate encodings of coupon x expiration x time and coupon x occupation plus key crosses let trees exploit the weak slices directly instead of splitting them out."
+    },
+    {
+      "slot": "analyst2",
+      "outcome": "admitted",
+      "ratio": 0.005342831700801425,
+      "minutes": 1.123,
+      "hypothesis": "Balanced class weights plus slower/lower-lr boosting on the ordinal-mapped features reduce the 0->1 bias and lift minority recall."
+    },
+    {
+      "slot": "analyst3",
+      "outcome": "admitted",
+      "ratio": 0.04,
+      "minutes": 0.1,
+      "hypothesis": "A stack over the four diverse GBDT members (two backends, native/onehot, with and without lookup) beats the current 3-member stack."
+    }
+  ],
+  "queued": [
+    "9f0c9bb25bc4d048",
+    "002ce00eb006f1a1",
+    "2cfb5d0ea73b2c84"
+  ],
+  "failed": [],
+  "error": null
+}

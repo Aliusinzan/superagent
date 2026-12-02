@@ -1,0 +1,117 @@
+{
+  "exp_id": "p40",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "floor",
+      "p23"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p06",
+    "hypothesis": "Adding floor and p23 to the incumbent stack plus p13 provides a calibrated baseline and an additional diverse member, targeting the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than p06 alone."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "floor",
+          "p23"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p06",
+        "hypothesis": "Adding floor and p23 to the incumbent stack plus p13 provides a calibrated baseline and an additional diverse member, targeting the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) better than p06 alone."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7706622879036672,
+      0.7542419266557198,
+      0.7771084337349398,
+      0.7705366922234392,
+      0.776013143483023
+    ],
+    "mean": 0.7697124968001579,
+    "se": 0.0040946182581262265,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13",
+        "floor",
+        "p23"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p23",
+        "p04",
+        "floor"
+      ],
+      "dropped": [
+        {
+          "name": "p13",
+          "corr": 0.98219,
+          "with": "p23",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.00010934917457561255,
+        "se": 0.0008375752987188751,
+        "lower": -0.0008974778614372497,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p06"
+      },
+      "keep": false,
+      "reason": "gate vs p06: lower bound not above zero",
+      "weights": [
+        [
+          0.23031,
+          0.126636,
+          0.174042,
+          0.187672,
+          0.076754,
+          0.175539,
+          -0.067957
+        ]
+      ],
+      "intercept": [
+        0.019229
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

@@ -1,0 +1,66 @@
+{
+  "family": "gbdt",
+  "n_estimators": 400,
+  "learning_rate": 0.03,
+  "num_leaves": 15,
+  "min_child_samples": 60,
+  "subsample": 0.8,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 5.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "The stack plateaus at 0.7704 and its dominant error is true-0 misclassified as 1 (59% of errors), concentrated in slices defined by joint values of coupon/expiration/time/CarryAway. A single well-regularized LightGBM with an out-of-fold entity_rate feature on that joint key gives the model the slice-level target prevalence directly, which should correct the 0->1 over-prediction. Prior LightGBM failures used high capacity (many leaves, low lr, aggressive interactions) that overfit; this run is deliberately shallow (15 leaves, 60 min child, lr 0.03/400 trees, L2=5) so it can add complementary signal rather than repeat the 0.754 overfit regime.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "entity_rate",
+      "cols": [
+        "coupon",
+        "expiration",
+        "time",
+        "CarryAway"
+      ],
+      "smoothing": 20.0
+    }
+  ]
+}

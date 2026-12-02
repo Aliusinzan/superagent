@@ -1,0 +1,124 @@
+{
+  "exp_id": "p69",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p23",
+      "p43"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "hypothesis": "The incumbent stack p61 with C=2.0 already uses eight members and achieves 0.77037. Adding p43, an available but unused member, provides additional complementary signal for the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving fold-by-fold stacked accuracy."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "s02",
+          "p23",
+          "p43"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "hypothesis": "The incumbent stack p61 with C=2.0 already uses eight members and achieves 0.77037. Adding p43, an available but unused member, provides additional complementary signal for the dominant true-0 misclassifications and weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)), improving fold-by-fold stacked accuracy."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7695675971538041,
+      0.7547892720306514,
+      0.7792990142387732,
+      0.7683461117196057,
+      0.7754654983570646
+    ],
+    "mean": 0.7694934986999798,
+    "se": 0.004179408955177278,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13",
+        "s02",
+        "p23",
+        "p43"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p43",
+        "p23",
+        "p04"
+      ],
+      "dropped": [
+        {
+          "name": "s02",
+          "corr": 0.9876,
+          "with": "s04",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p13",
+          "corr": 0.98219,
+          "with": "p23",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.005913728057475453,
+        "se": 0.0031328181737215874,
+        "lower": 0.0029658571290848263,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "b02"
+      },
+      "keep": true,
+      "reason": "gate vs b02: lower bound above zero",
+      "weights": [
+        [
+          0.203743,
+          0.125994,
+          0.176244,
+          0.139605,
+          0.062885,
+          0.026026,
+          0.161776
+        ]
+      ],
+      "intercept": [
+        0.01644
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

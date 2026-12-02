@@ -1,0 +1,4 @@
+--- start 2026-12-01 22:28:55
+[worker] schema_r1_bundle: train 10147, val 0
+[worker] CV 0.7607 ± 0.0052, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

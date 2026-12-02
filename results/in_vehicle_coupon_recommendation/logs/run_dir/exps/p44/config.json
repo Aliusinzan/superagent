@@ -1,0 +1,42 @@
+{
+  "family": "gbdt",
+  "n_estimators": 800,
+  "learning_rate": 0.03,
+  "num_leaves": 64,
+  "min_child_samples": 20,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "drop_cols": [
+    "toCoupon_GEQ5min",
+    "toCoupon_GEQ25min",
+    "direction_opp"
+  ],
+  "class_weight": "balanced",
+  "hypothesis": "A higher-capacity balanced LightGBM with explicit coupon interactions for the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50), occupation=Student) can directly improve recall on the dominant true-0 errors and beat the incumbent stack fold by fold.",
+  "feature_ops": [
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "CarryAway"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "occupation"
+      ]
+    }
+  ]
+}

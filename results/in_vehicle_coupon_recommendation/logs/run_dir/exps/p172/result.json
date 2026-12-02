@@ -1,0 +1,225 @@
+{
+  "exp_id": "p172",
+  "status": "ok",
+  "minutes": 1.486,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 1200,
+        "learning_rate": 0.02,
+        "num_leaves": 63,
+        "min_child_samples": 40,
+        "subsample": 0.8,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "Prior single-seed gbdt attempts underperformed the stack partly from variance (single seed) and under-capacity. A 3-seed-averaged, balanced-class LightGBM with moderate capacity (1200 trees, lr 0.02, 63 leaves) plus explicit crosses of the weak-slice columns and an OOF entity-rate over the weak-slice combination should recover true-0 recall (0.689) and lift fold-by-fold accuracy above 0.7704.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "occupation",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "time",
+              "expiration"
+            ]
+          },
+          {
+            "op": "entity_rate",
+            "cols": [
+              "expiration",
+              "coupon",
+              "CarryAway",
+              "time",
+              "occupation"
+            ],
+            "smoothing": 20.0
+          }
+        ],
+        "seed_avg": 3
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 1200,
+    "learning_rate": 0.02,
+    "num_leaves": 63,
+    "min_child_samples": 40,
+    "subsample": 0.8,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "Prior single-seed gbdt attempts underperformed the stack partly from variance (single seed) and under-capacity. A 3-seed-averaged, balanced-class LightGBM with moderate capacity (1200 trees, lr 0.02, 63 leaves) plus explicit crosses of the weak-slice columns and an OOF entity-rate over the weak-slice combination should recover true-0 recall (0.689) and lift fold-by-fold accuracy above 0.7704.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "occupation",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "time",
+          "expiration"
+        ]
+      },
+      {
+        "op": "entity_rate",
+        "cols": [
+          "expiration",
+          "coupon",
+          "CarryAway",
+          "time",
+          "occupation"
+        ],
+        "smoothing": 20.0
+      }
+    ],
+    "seed_avg": 3
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7443897099069513,
+      0.7416529830322933,
+      0.7502738225629791,
+      0.7458926615553122,
+      0.7579408543263965
+    ],
+    "mean": 0.7480300062767864,
+    "se": 0.002843818262196941,
+    "minutes": 1.201,
+    "metric": "accuracy"
+  }
+}

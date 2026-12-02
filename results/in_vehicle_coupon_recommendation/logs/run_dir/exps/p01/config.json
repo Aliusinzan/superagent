@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "b03",
+  "hypothesis": "A stack over the four diverse GBDT members (two backends, native/onehot, with and without lookup) beats the current 3-member stack."
+}

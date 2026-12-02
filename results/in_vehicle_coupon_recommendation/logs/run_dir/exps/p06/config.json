@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "b03",
+  "hypothesis": "Adding p04 (LightGBM with balanced class weight and weak-slice crosses) to the stack provides complementary errors on class 0 despite its lower individual CV, improving stacked recall on the dominant true-0 error slice."
+}

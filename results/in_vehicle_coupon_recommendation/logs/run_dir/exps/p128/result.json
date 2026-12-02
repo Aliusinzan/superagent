@@ -1,0 +1,179 @@
+{
+  "exp_id": "p128",
+  "status": "ok",
+  "minutes": 0.73,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 2000,
+        "learning_rate": 0.015,
+        "num_leaves": 64,
+        "min_child_samples": 30,
+        "subsample": 0.9,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 5.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A moderately high-capacity LightGBM using the coupon->context match_lookup plus ordinal maps and weak-slice interactions can leverage the structured missing-signal in RestaurantLessThan20 and the documented weak slices better than the plateaued stack. Previous GBDTs were either too shallow (p125/p127 around 0.749-0.755) or duplicate; this config uses 2000 trees at lr=0.015 with balanced weights and stronger regularization to directly model true-0 confusion.",
+        "feature_ops": [
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 2000,
+    "learning_rate": 0.015,
+    "num_leaves": 64,
+    "min_child_samples": 30,
+    "subsample": 0.9,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 5.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A moderately high-capacity LightGBM using the coupon->context match_lookup plus ordinal maps and weak-slice interactions can leverage the structured missing-signal in RestaurantLessThan20 and the documented weak slices better than the plateaued stack. Previous GBDTs were either too shallow (p125/p127 around 0.749-0.755) or duplicate; this config uses 2000 trees at lr=0.015 with balanced weights and stronger regularization to directly model true-0 confusion.",
+    "feature_ops": [
+      {
+        "op": "match_lookup",
+        "key": "coupon",
+        "table": {
+          "Coffee House": "CoffeeHouse",
+          "Restaurant(<20)": "RestaurantLessThan20",
+          "Carry out & Take away": "CarryAway",
+          "Bar": "Bar",
+          "Restaurant(20-50)": "Restaurant20To50"
+        },
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "coupon",
+          "expiration"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7553366174055829,
+      0.7339901477832512,
+      0.7606790799561884,
+      0.7508214676889375,
+      0.7639649507119387
+    ],
+    "mean": 0.7529584527091797,
+    "se": 0.0052477140139062075,
+    "minutes": 0.578,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "family": "linear",
+  "C": 0.5,
+  "penalty": "l2",
+  "scaling": "standard",
+  "encoding": "onehot",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A strongly regularized linear model with explicit weak-slice interactions can capture stable additive patterns (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) that the plateaued stack and overfit GBDTs miss. Balanced class weight targets the dominant true-0 errors.",
+  "feature_ops": [
+    {
+      "op": "cross",
+      "cols": [
+        "expiration",
+        "coupon"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "CarryAway",
+        "occupation"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "time",
+        "coupon"
+      ]
+    }
+  ]
+}

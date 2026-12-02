@@ -1,0 +1,161 @@
+{
+  "exp_id": "p114",
+  "status": "ok",
+  "minutes": 0.39,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "gbdt",
+        "n_estimators": 800,
+        "learning_rate": 0.03,
+        "num_leaves": 63,
+        "min_child_samples": 20,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "encoding": "native",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A moderate-capacity LightGBM with smoothed coupon\u00d7expiration target-rate prior and ordinal time/age/income encodings can correct the dominant true-0\u21921 confusion and weak slices expiration=2h/coupon=Restaurant(20-50), which stacks have plateaued on.",
+        "feature_ops": [
+          {
+            "op": "entity_rate",
+            "cols": [
+              "coupon",
+              "expiration"
+            ],
+            "smoothing": 10.0
+          },
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 63,
+    "min_child_samples": 20,
+    "subsample": 0.9,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A moderate-capacity LightGBM with smoothed coupon\u00d7expiration target-rate prior and ordinal time/age/income encodings can correct the dominant true-0\u21921 confusion and weak slices expiration=2h/coupon=Restaurant(20-50), which stacks have plateaued on.",
+    "feature_ops": [
+      {
+        "op": "entity_rate",
+        "cols": [
+          "coupon",
+          "expiration"
+        ],
+        "smoothing": 10.0
+      },
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7443897099069513,
+      0.7432950191570882,
+      0.7502738225629791,
+      0.7464403066812705,
+      0.7562979189485214
+    ],
+    "mean": 0.748139355451362,
+    "se": 0.0023614858749486933,
+    "minutes": 0.291,
+    "metric": "accuracy"
+  }
+}

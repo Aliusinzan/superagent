@@ -1,0 +1,74 @@
+{
+  "family": "gbdt",
+  "n_estimators": 400,
+  "learning_rate": 0.05,
+  "num_leaves": 63,
+  "min_child_samples": 30,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A balanced LightGBM with coupon\u00d7expiration cross, coupon match_lookup to directly read the venue-specific frequency columns, and ordinal maps can capture the weak-slice interactions (expiration=2h, coupon=Restaurant(20-50), CarryAway=less1) that the incumbent stack misses. Moderate capacity avoids the overfitting seen in p16/p18 while remaining diverse enough to later join the stack.",
+  "feature_ops": [
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration"
+      ]
+    },
+    {
+      "op": "match_lookup",
+      "key": "coupon",
+      "table": {
+        "Coffee House": "CoffeeHouse",
+        "Restaurant(<20)": "RestaurantLessThan20",
+        "Carry out & Take away": "CarryAway",
+        "Bar": "Bar",
+        "Restaurant(20-50)": "Restaurant20To50"
+      }
+    },
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    }
+  ]
+}

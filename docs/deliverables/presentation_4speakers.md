@@ -861,7 +861,7 @@ read**, **prompts to give an AI assistant** (Claude, ChatGPT, Copilot, or any as
 #### Topic 1: The problem, the rules and the grading (30 min)
 - **Learn:** what the course asks for (one general agent, unseen task, ≤ RMB 20 per task, no human help); how the
   40 points are split; why "no task-specific logic" is a hard rule.
-- **Read:** `docs/AIAA3102 - Final Project - Full Assignment Requirements.md`, `docs/Final Project Grading Rubric.md`,
+- **Read:** `docs/course/AIAA3102 - Final Project - Full Assignment Requirements.md`, `docs/course/Final Project Grading Rubric.md`,
   `README.md`, the "Grading rubric" and "Never" sections of `CLAUDE.md`.
 - **Ask the AI:** *"From these two documents, list every constraint the agent must satisfy, and for each one say how
   a program could violate it by accident."*

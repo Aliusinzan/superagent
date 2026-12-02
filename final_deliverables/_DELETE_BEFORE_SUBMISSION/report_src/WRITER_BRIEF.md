@@ -33,7 +33,7 @@ tables), plus an appendix. Then run `uv run --no-project --with markdown python 
 ## What the report must contain (course requirement + grading)
 
 Course §6: "`report.pdf`, describing the system design, main experiments, results, and limitations." The rubric
-(`superagent_v1.0/docs/Final Project Grading Rubric.md`) gives 2 pts to the report directly, but the report is
+(`superagent_v1.0/docs/course/Final Project Grading Rubric.md`) gives 2 pts to the report directly, but the report is
 also the evidence for **generality (5 pts) and autonomy (7 pts)**: show that nothing is task-specific, and that the
 agent analyses, plans, experiments, improves on feedback and selects the final model without humans. Use the
 structure, page budget and source pointers in **`../REPORT_OUTLINE.md`** (same parent folder) section by section;
@@ -46,8 +46,8 @@ it is detailed and lists the file behind every claim.
 | Section plan, claims and citations | `_DELETE_BEFORE_SUBMISSION/REPORT_OUTLINE.md` |
 | Source code at v1.0 | `superagent_v1.0/superagent/*.py` (module docstrings explain each stage) |
 | Frozen settings | `superagent_v1.0/config.yaml`, `prices.yaml` |
-| Requirements and rubric | `superagent_v1.0/docs/AIAA3102 - Final Project - Full Assignment Requirements.md`, `.../Final Project Grading Rubric.md` |
-| Architecture rationale | `superagent_v1.0/docs/SuperAgent — Architecture & Build Plan.md`, `SuperAgent — Tiered Build Strategy.md` |
+| Requirements and rubric | `superagent_v1.0/docs/course/AIAA3102 - Final Project - Full Assignment Requirements.md`, `.../Final Project Grading Rubric.md` |
+| Architecture rationale | `superagent_v1.0/docs/design/SuperAgent — Architecture & Build Plan.md`, `SuperAgent — Tiered Build Strategy.md` |
 | Development history (search, do not read end to end; it is ~470 KB) | `superagent_v1.0/DEVELOPMENT.md` |
 | Talk script + Q&A (consistent wording) | `superagent_v1.0/docs/deliverables/presentation_4speakers.md`, `mock_qa.md` |
 | AI usage statement draft | `AI_usage_statement_DRAFT.md` |

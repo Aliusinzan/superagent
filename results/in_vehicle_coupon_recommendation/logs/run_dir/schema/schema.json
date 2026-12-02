@@ -1,0 +1,749 @@
+{
+  "time": "2026-12-01T22:28:42",
+  "base": "floor",
+  "rounds": [
+    {
+      "round": 1,
+      "ops": [
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          "why": "Time of day is ordered; mapping to numeric position lets the model use the temporal sequence."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          "why": "Age categories are ordered; numeric position captures the age progression."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          "why": "Income brackets are ordered; numeric mapping preserves the income scale."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "Bar visit frequency is ordered; numeric position captures frequency level."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "CoffeeHouse visit frequency is ordered; numeric mapping captures frequency level."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "CarryAway visit frequency is ordered; numeric mapping captures frequency level."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "RestaurantLessThan20 visit frequency is ordered; numeric mapping captures frequency level."
+        },
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "Restaurant20To50 visit frequency is ordered; numeric mapping captures frequency level."
+        },
+        {
+          "op": {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "Coupon type names a corresponding visit-frequency column; reading that column per row aligns coupon context with the driver's habit for that venue."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          "why": "Coupon type and expiration interact: e.g. a 2-hour coffee coupon may behave differently than a 1-day restaurant coupon."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "time",
+              "coupon"
+            ]
+          },
+          "why": "Time of day and coupon type interact: acceptance may depend on the combination, such as coffee in the morning vs. bar in the evening."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "gender",
+              "has_children"
+            ]
+          },
+          "why": "Gender and parental status interact: family responsibilities may affect coupon acceptance differently by gender."
+        }
+      ],
+      "bundle": {
+        "exp_id": "s01",
+        "status": "ok",
+        "minutes": 0.181,
+        "cv": 0.76073,
+        "se": 0.00522,
+        "vs_floor": {
+          "mean_diff": 0.00558,
+          "lower": 0.00335,
+          "accept": true
+        }
+      },
+      "loo": [
+        {
+          "op": 1,
+          "status": "ok",
+          "loo_gain": 0.0023,
+          "loo_se": 0.00246,
+          "cv_without": 0.75843,
+          "kept": false
+        },
+        {
+          "op": 2,
+          "status": "ok",
+          "loo_gain": 0.00208,
+          "loo_se": 0.00168,
+          "cv_without": 0.75865,
+          "kept": true
+        },
+        {
+          "op": 3,
+          "status": "ok",
+          "loo_gain": -0.00044,
+          "loo_se": 0.0027,
+          "cv_without": 0.76117,
+          "kept": false
+        },
+        {
+          "op": 4,
+          "status": "ok",
+          "loo_gain": -0.00175,
+          "loo_se": 0.00095,
+          "cv_without": 0.76249,
+          "kept": false
+        },
+        {
+          "op": 5,
+          "status": "ok",
+          "loo_gain": 0.00121,
+          "loo_se": 0.00255,
+          "cv_without": 0.75953,
+          "kept": false
+        },
+        {
+          "op": 6,
+          "status": "ok",
+          "loo_gain": -0.00153,
+          "loo_se": 0.00148,
+          "cv_without": 0.76227,
+          "kept": false
+        },
+        {
+          "op": 7,
+          "status": "ok",
+          "loo_gain": 0.00044,
+          "loo_se": 0.00129,
+          "cv_without": 0.7603,
+          "kept": false
+        },
+        {
+          "op": 8,
+          "status": "ok",
+          "loo_gain": -0.00033,
+          "loo_se": 0.00212,
+          "cv_without": 0.76106,
+          "kept": false
+        },
+        {
+          "op": 9,
+          "status": "ok",
+          "loo_gain": 0.00504,
+          "loo_se": 0.00276,
+          "cv_without": 0.7557,
+          "kept": true
+        },
+        {
+          "op": 10,
+          "status": "ok",
+          "loo_gain": -0.00197,
+          "loo_se": 0.00133,
+          "cv_without": 0.7627,
+          "kept": false
+        },
+        {
+          "op": 11,
+          "status": "ok",
+          "loo_gain": -0.00022,
+          "loo_se": 0.00141,
+          "cv_without": 0.76095,
+          "kept": false
+        },
+        {
+          "op": 12,
+          "status": "ok",
+          "loo_gain": 0.00142,
+          "loo_se": 0.00131,
+          "cv_without": 0.75931,
+          "kept": true
+        }
+      ],
+      "kept": {
+        "exp_id": "s02",
+        "status": "ok",
+        "minutes": 0.152,
+        "cv": 0.75997,
+        "se": 0.0051,
+        "vs_floor": {
+          "mean_diff": 0.00482,
+          "lower": 0.00282,
+          "accept": true
+        }
+      },
+      "best": {
+        "exp_id": "s01",
+        "ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Bar",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CoffeeHouse",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "CarryAway",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "RestaurantLessThan20",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "Restaurant20To50",
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "expiration"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "time",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "gender",
+              "has_children"
+            ]
+          }
+        ],
+        "cv": 0.7607337545434762
+      },
+      "hypothesis": {
+        "id": "sh01",
+        "status": "confirmed",
+        "observed_gain": 0.00558
+      }
+    },
+    {
+      "round": 2,
+      "ops": [
+        {
+          "op": {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          "why": "Age categories are ordered; numeric position captures the age progression."
+        },
+        {
+          "op": {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          },
+          "why": "Coupon type names a corresponding visit-frequency column; reading that column per row aligns coupon context with the driver's habit for that venue."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "gender",
+              "has_children"
+            ]
+          },
+          "why": "Gender and parental status interact: family responsibilities may affect coupon acceptance differently by gender."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "time"
+            ]
+          },
+          "why": "Coupon type and time of day may interact in acceptance, e.g. coffee in the morning vs. bar in the evening."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "gender"
+            ]
+          },
+          "why": "Coupon type and gender may interact, as preferences for coffee, bar, or restaurant coupons could differ by gender."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "coupon",
+              "has_children"
+            ]
+          },
+          "why": "Coupon type and parental status may interact, since family-oriented coupons may be accepted differently by those with children."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "time",
+              "gender"
+            ]
+          },
+          "why": "Time of day and gender may interact in coupon acceptance patterns."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "time",
+              "has_children"
+            ]
+          },
+          "why": "Time of day and parental status may interact, as parents' schedules differ from non-parents."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "time"
+            ]
+          },
+          "why": "Expiration length and time of day may interact; short-expiration coupons may be more attractive at certain times."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          "why": "Expiration length and coupon type may interact; e.g. a 2-hour coffee coupon vs. a 1-day restaurant coupon."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "maritalStatus",
+              "has_children"
+            ]
+          },
+          "why": "Marital status and parental status may interact in coupon acceptance."
+        },
+        {
+          "op": {
+            "op": "cross",
+            "cols": [
+              "income",
+              "has_children"
+            ]
+          },
+          "why": "Income and parental status may interact; family financial constraints could affect coupon acceptance."
+        }
+      ],
+      "bundle": {
+        "exp_id": "s03",
+        "status": "ok",
+        "minutes": 0.167,
+        "cv": 0.75767,
+        "se": 0.00626,
+        "vs_floor": {
+          "mean_diff": 0.00252,
+          "lower": -3e-05,
+          "accept": false
+        }
+      },
+      "loo": [
+        {
+          "op": 1,
+          "status": "ok",
+          "loo_gain": 0.00131,
+          "loo_se": 0.00211,
+          "cv_without": 0.75635,
+          "kept": false
+        },
+        {
+          "op": 2,
+          "status": "ok",
+          "loo_gain": 0.00559,
+          "loo_se": 0.00236,
+          "cv_without": 0.75208,
+          "kept": true
+        },
+        {
+          "op": 3,
+          "status": "ok",
+          "loo_gain": -0.00033,
+          "loo_se": 0.00117,
+          "cv_without": 0.758,
+          "kept": false
+        },
+        {
+          "op": 4,
+          "status": "ok",
+          "loo_gain": -0.00186,
+          "loo_se": 0.00259,
+          "cv_without": 0.75953,
+          "kept": false
+        },
+        {
+          "op": 5,
+          "status": "ok",
+          "loo_gain": -0.0012,
+          "loo_se": 0.00433,
+          "cv_without": 0.75887,
+          "kept": false
+        },
+        {
+          "op": 6,
+          "status": "ok",
+          "loo_gain": -0.0046,
+          "loo_se": 0.00285,
+          "cv_without": 0.76227,
+          "kept": false
+        },
+        {
+          "op": 7,
+          "status": "ok",
+          "loo_gain": -0.00339,
+          "loo_se": 0.00404,
+          "cv_without": 0.76106,
+          "kept": false
+        },
+        {
+          "op": 8,
+          "status": "ok",
+          "loo_gain": -0.00274,
+          "loo_se": 0.00248,
+          "cv_without": 0.7604,
+          "kept": false
+        },
+        {
+          "op": 9,
+          "status": "ok",
+          "loo_gain": -0.00044,
+          "loo_se": 0.00229,
+          "cv_without": 0.75811,
+          "kept": false
+        },
+        {
+          "op": 10,
+          "status": "ok",
+          "loo_gain": -0.00022,
+          "loo_se": 0.00375,
+          "cv_without": 0.75789,
+          "kept": false
+        },
+        {
+          "op": 11,
+          "status": "ok",
+          "loo_gain": -0.00285,
+          "loo_se": 0.00238,
+          "cv_without": 0.76051,
+          "kept": false
+        },
+        {
+          "op": 12,
+          "status": "ok",
+          "loo_gain": -0.00088,
+          "loo_se": 0.00364,
+          "cv_without": 0.75854,
+          "kept": false
+        }
+      ],
+      "kept": {
+        "exp_id": "s04",
+        "status": "ok",
+        "minutes": 0.147,
+        "cv": 0.7603,
+        "se": 0.00586,
+        "vs_floor": {
+          "mean_diff": 0.00515,
+          "lower": 0.00278,
+          "accept": true
+        }
+      },
+      "best": {
+        "exp_id": "s04",
+        "ops": [
+          {
+            "op": "match_lookup",
+            "key": "coupon",
+            "table": {
+              "Coffee House": "CoffeeHouse",
+              "Restaurant(<20)": "RestaurantLessThan20",
+              "Carry out & Take away": "CarryAway",
+              "Bar": "Bar",
+              "Restaurant(20-50)": "Restaurant20To50"
+            },
+            "order": [
+              "never",
+              "less1",
+              "1~3",
+              "4~8",
+              "gt8"
+            ]
+          }
+        ],
+        "cv": 0.7602959981439417
+      },
+      "hypothesis": {
+        "id": "sh02",
+        "status": "refuted",
+        "observed_gain": -0.00044
+      }
+    }
+  ],
+  "rejected": [],
+  "fallback": null,
+  "error": null,
+  "skipped": null,
+  "incumbent_before": "floor",
+  "incumbent": "s01",
+  "minutes": 4.863
+}

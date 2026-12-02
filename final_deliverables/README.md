@@ -5,8 +5,8 @@
 "All reported results must be generated using the same final submitted version").
 
 This folder (`D:\Superagent\Superagent Main working folder\final_deliverables`, OUTSIDE the git repo) is the staging area for the zip. When it is complete it is zipped as-is (minus the internal folder below)
-and uploaded. Source of the requirements: `docs/AIAA3102 - Final Project - Full Assignment Requirements.md` §6, the
-rubric `docs/Final Project Grading Rubric.md`, and the two task READMEs (both say: report **test accuracy**).
+and uploaded. Source of the requirements: `docs/course/AIAA3102 - Final Project - Full Assignment Requirements.md` §6, the
+rubric `docs/course/Final Project Grading Rubric.md`, and the two task READMEs (both say: report **test accuracy**).
 
 > **DELETE BEFORE ZIPPING:** the folder `_DELETE_BEFORE_SUBMISSION/` (internal roadmap + report outline working file), every `PLACEHOLDER.md`, and the `_DRAFT` files once their PDFs exist.
 > Also delete this folder's status columns (or the whole "Manifest" table) if the team prefers a clean README.

@@ -1,0 +1,165 @@
+{
+  "exp_id": "p143",
+  "status": "ok",
+  "minutes": 0.334,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "linear",
+        "C": 0.3,
+        "penalty": "l2",
+        "scaling": "standard",
+        "encoding": "onehot",
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "A strongly regularized linear model with ordinal maps and explicit weak-slice interactions can provide a diverse, stable member for the stack. Balanced class weighting targets the dominant true-0 misclassification, while C=0.3 avoids overfitting the noisy duplicate rows.",
+        "feature_ops": [
+          {
+            "op": "ordinal_map",
+            "col": "time",
+            "order": [
+              "7AM",
+              "10AM",
+              "2PM",
+              "6PM",
+              "10PM"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "age",
+            "order": [
+              "below21",
+              "21",
+              "26",
+              "31",
+              "36",
+              "41",
+              "46",
+              "50plus"
+            ]
+          },
+          {
+            "op": "ordinal_map",
+            "col": "income",
+            "order": [
+              "Less than $12500",
+              "$12500 - $24999",
+              "$25000 - $37499",
+              "$37500 - $49999",
+              "$50000 - $62499",
+              "$62500 - $74999",
+              "$75000 - $87499",
+              "$87500 - $99999",
+              "$100000 or More"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "expiration",
+              "coupon"
+            ]
+          },
+          {
+            "op": "cross",
+            "cols": [
+              "CarryAway",
+              "occupation"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "family": "linear",
+    "C": 0.3,
+    "penalty": "l2",
+    "scaling": "standard",
+    "encoding": "onehot",
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "A strongly regularized linear model with ordinal maps and explicit weak-slice interactions can provide a diverse, stable member for the stack. Balanced class weighting targets the dominant true-0 misclassification, while C=0.3 avoids overfitting the noisy duplicate rows.",
+    "feature_ops": [
+      {
+        "op": "ordinal_map",
+        "col": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "op": "ordinal_map",
+        "col": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "expiration",
+          "coupon"
+        ]
+      },
+      {
+        "op": "cross",
+        "cols": [
+          "CarryAway",
+          "occupation"
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6803503010399562,
+      0.6617405582922824,
+      0.663198247535597,
+      0.6774370208105148,
+      0.6642935377875137
+    ],
+    "mean": 0.6694039330931728,
+    "se": 0.0039224192551243695,
+    "minutes": 0.257,
+    "metric": "accuracy"
+  }
+}

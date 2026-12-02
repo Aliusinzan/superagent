@@ -1,0 +1,128 @@
+{
+  "exp_id": "p84",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13",
+      "s02",
+      "p23",
+      "p30"
+    ],
+    "C": 2.0,
+    "drop_corr_above": 0.98,
+    "hypothesis": "The stack has plateaued at 0.77037 across C=2/3/4/8 with the same member set. Adding p30, an available but unused member, introduces a different learned view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) and may give the stack a complementary signal it currently lacks."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13",
+          "s02",
+          "p23",
+          "p30"
+        ],
+        "C": 2.0,
+        "drop_corr_above": 0.98,
+        "hypothesis": "The stack has plateaued at 0.77037 across C=2/3/4/8 with the same member set. Adding p30, an available but unused member, introduces a different learned view of the weak slices (expiration=2h, CarryAway=less1, coupon=Restaurant(20-50)) and may give the stack a complementary signal it currently lacks."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7684729064039408,
+      0.7542419266557198,
+      0.776013143483023,
+      0.7699890470974808,
+      0.7776560788608982
+    ],
+    "mean": 0.7692746205002126,
+    "se": 0.004139997411346216,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13",
+        "s02",
+        "p23",
+        "p30"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p30",
+        "p04"
+      ],
+      "dropped": [
+        {
+          "name": "s02",
+          "corr": 0.9876,
+          "with": "s04",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p23",
+          "corr": 0.98059,
+          "with": "p30",
+          "reason": "corr > 0.98"
+        },
+        {
+          "name": "p13",
+          "corr": 0.98842,
+          "with": "p30",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 2.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.005694849857708184,
+        "se": 0.002889877763494828,
+        "lower": 0.002975577249719921,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "b02"
+      },
+      "keep": true,
+      "reason": "gate vs b02: lower bound above zero",
+      "weights": [
+        [
+          0.198239,
+          0.10511,
+          0.166961,
+          0.157323,
+          0.146915,
+          0.134964
+        ]
+      ],
+      "intercept": [
+        0.022888
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

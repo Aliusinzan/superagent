@@ -1,0 +1,1 @@
+verify ok: /home/user/sa/final/runs/coupon (p61; ledger CNY 12.557480000 official, CNY 6.278740000 platform bill, over 744 lines)

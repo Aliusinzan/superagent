@@ -1,0 +1,71 @@
+{
+  "family": "gbdt",
+  "n_estimators": 300,
+  "learning_rate": 0.05,
+  "num_leaves": 63,
+  "min_child_samples": 20,
+  "subsample": 0.9,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "encoding": "native",
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "A moderate-capacity LightGBM with explicit coupon\u00d7expiration interaction (cross + smoothed entity_rate) and ordinal encodings for time/age/income can capture the weak-slice structure (expiration=2h, coupon=Restaurant(20-50), time=7AM) that the stack has plateaued on. The prior LightGBM attempt used fewer estimators/default leaves; increasing capacity to 300 trees with 63 leaves and mild regularization should improve fold-by-fold calibration.",
+  "feature_ops": [
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration"
+      ]
+    },
+    {
+      "op": "entity_rate",
+      "cols": [
+        "coupon",
+        "expiration"
+      ],
+      "smoothing": 10.0
+    },
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    }
+  ]
+}

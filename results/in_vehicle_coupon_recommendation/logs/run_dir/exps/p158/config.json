@@ -1,0 +1,19 @@
+{
+  "family": "stack",
+  "members": [
+    "b02",
+    "b01",
+    "s01",
+    "s04",
+    "p04",
+    "p13",
+    "s02",
+    "p23",
+    "p137",
+    "p152"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p61",
+  "hypothesis": "The incumbent stack (C=2.0) plateaued across the C sweep (2/3/4/8 all 0.77037) and the member swap that dropped the old base members (p157) regressed. Keeping the proven incumbent members and ADDING two fresh complementary members (p137, p152) rather than replacing them should add fold-by-fold diversity without losing the established signal, targeting the dominant true-0 misclassifications."
+}

@@ -1,0 +1,102 @@
+{
+  "exp_id": "p15",
+  "config": {
+    "family": "stack",
+    "members": [
+      "b02",
+      "b01",
+      "s01",
+      "s04",
+      "p04",
+      "p13"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p06",
+    "hypothesis": "Adding p13 (balanced LightGBM with ordinal maps and coupon interactions) to the incumbent stack provides complementary errors on weak slices despite its lower standalone CV, improving recall on true-0 misclassifications."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "b02",
+          "b01",
+          "s01",
+          "s04",
+          "p04",
+          "p13"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p06",
+        "hypothesis": "Adding p13 (balanced LightGBM with ordinal maps and coupon interactions) to the incumbent stack provides complementary errors on weak slices despite its lower standalone CV, improving recall on true-0 misclassifications."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7717569786535303,
+      0.7542419266557198,
+      0.7771084337349398,
+      0.7710843373493976,
+      0.7765607886089814
+    ],
+    "mean": 0.7701504930005137,
+    "se": 0.004159568328683437,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "b02",
+        "b01",
+        "s01",
+        "s04",
+        "p04",
+        "p13"
+      ],
+      "kept": [
+        "b02",
+        "s01",
+        "b01",
+        "s04",
+        "p13",
+        "p04"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.00032864702578037084,
+        "se": 0.0007859601596452117,
+        "lower": -0.0004109136435638816,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "p06"
+      },
+      "keep": false,
+      "reason": "gate vs p06: lower bound not above zero",
+      "weights": [
+        [
+          0.220948,
+          0.107563,
+          0.173508,
+          0.169406,
+          0.071839,
+          0.164673
+        ]
+      ],
+      "intercept": [
+        0.013261
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

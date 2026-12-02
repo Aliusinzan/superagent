@@ -1,0 +1,800 @@
+{
+  "modality": "tabular",
+  "metric": "accuracy",
+  "n_classes": 2,
+  "rows": {
+    "train": 8117,
+    "val": 2030,
+    "test": 2537
+  },
+  "n_features": 21,
+  "class_balance": {
+    "0": {
+      "count": 3503,
+      "share": 0.4316
+    },
+    "1": {
+      "count": 4614,
+      "share": 0.5684
+    }
+  },
+  "duplicate_train_rows": 156,
+  "columns": {
+    "temperature": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 3,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "80",
+          "count": 4144,
+          "target_mean": 0.603
+        },
+        {
+          "value": "55",
+          "count": 2475,
+          "target_mean": 0.535
+        },
+        {
+          "value": "30",
+          "count": 1498,
+          "target_mean": 0.53
+        }
+      ]
+    },
+    "time": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "6PM",
+          "count": 2074,
+          "target_mean": 0.583
+        },
+        {
+          "value": "7AM",
+          "count": 2014,
+          "target_mean": 0.507
+        },
+        {
+          "value": "10AM",
+          "count": 1436,
+          "target_mean": 0.611
+        },
+        {
+          "value": "10PM",
+          "count": 1301,
+          "target_mean": 0.498
+        },
+        {
+          "value": "2PM",
+          "count": 1292,
+          "target_mean": 0.665
+        }
+      ]
+    },
+    "coupon": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "Coffee House",
+          "count": 2509,
+          "target_mean": 0.494
+        },
+        {
+          "value": "Restaurant(<20)",
+          "count": 1808,
+          "target_mean": 0.694
+        },
+        {
+          "value": "Carry out & Take away",
+          "count": 1538,
+          "target_mean": 0.748
+        },
+        {
+          "value": "Bar",
+          "count": 1320,
+          "target_mean": 0.417
+        },
+        {
+          "value": "Restaurant(20-50)",
+          "count": 942,
+          "target_mean": 0.444
+        }
+      ]
+    },
+    "expiration": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1d",
+          "count": 4567,
+          "target_mean": 0.626
+        },
+        {
+          "value": "2h",
+          "count": 3550,
+          "target_mean": 0.494
+        }
+      ]
+    },
+    "gender": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "Female",
+          "count": 4172,
+          "target_mean": 0.545
+        },
+        {
+          "value": "Male",
+          "count": 3945,
+          "target_mean": 0.593
+        }
+      ]
+    },
+    "age": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 8,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "21",
+          "count": 1676,
+          "target_mean": 0.591
+        },
+        {
+          "value": "26",
+          "count": 1649,
+          "target_mean": 0.599
+        },
+        {
+          "value": "31",
+          "count": 1307,
+          "target_mean": 0.563
+        },
+        {
+          "value": "50plus",
+          "count": 1155,
+          "target_mean": 0.493
+        },
+        {
+          "value": "36",
+          "count": 850,
+          "target_mean": 0.536
+        },
+        {
+          "value": "41",
+          "count": 711,
+          "target_mean": 0.577
+        },
+        {
+          "value": "46",
+          "count": 415,
+          "target_mean": 0.569
+        },
+        {
+          "value": "below21",
+          "count": 354,
+          "target_mean": 0.644
+        }
+      ]
+    },
+    "maritalStatus": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "Married partner",
+          "count": 3308,
+          "target_mean": 0.541
+        },
+        {
+          "value": "Single",
+          "count": 3012,
+          "target_mean": 0.602
+        },
+        {
+          "value": "Unmarried partner",
+          "count": 1373,
+          "target_mean": 0.575
+        },
+        {
+          "value": "Divorced",
+          "count": 335,
+          "target_mean": 0.531
+        },
+        {
+          "value": "Widowed",
+          "count": 89,
+          "target_mean": 0.483
+        }
+      ]
+    },
+    "has_children": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "0",
+          "count": 4695,
+          "target_mean": 0.59
+        },
+        {
+          "value": "1",
+          "count": 3422,
+          "target_mean": 0.539
+        }
+      ]
+    },
+    "education": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 6,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "Some college - no degree",
+          "count": 2800,
+          "target_mean": 0.595
+        },
+        {
+          "value": "Bachelors degree",
+          "count": 2736,
+          "target_mean": 0.554
+        },
+        {
+          "value": "Graduate degree (Masters or Doctorate)",
+          "count": 1203,
+          "target_mean": 0.522
+        },
+        {
+          "value": "Associates degree",
+          "count": 748,
+          "target_mean": 0.564
+        },
+        {
+          "value": "High School Graduate",
+          "count": 582,
+          "target_mean": 0.596
+        },
+        {
+          "value": "Some High School",
+          "count": 48,
+          "target_mean": 0.729
+        }
+      ]
+    },
+    "occupation": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 25,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "Unemployed",
+          "count": 1207,
+          "target_mean": 0.53
+        },
+        {
+          "value": "Student",
+          "count": 1016,
+          "target_mean": 0.601
+        },
+        {
+          "value": "Computer & Mathematical",
+          "count": 876,
+          "target_mean": 0.581
+        },
+        {
+          "value": "Sales & Related",
+          "count": 699,
+          "target_mean": 0.564
+        },
+        {
+          "value": "Education&Training&Library",
+          "count": 589,
+          "target_mean": 0.514
+        },
+        {
+          "value": "Management",
+          "count": 554,
+          "target_mean": 0.596
+        },
+        {
+          "value": "Arts Design Entertainment Sports & Media",
+          "count": 418,
+          "target_mean": 0.519
+        },
+        {
+          "value": "Office & Administrative Support",
+          "count": 418,
+          "target_mean": 0.615
+        }
+      ],
+      "other_values": 17
+    },
+    "income": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 9,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "$25000 - $37499",
+          "count": 1294,
+          "target_mean": 0.587
+        },
+        {
+          "value": "$12500 - $24999",
+          "count": 1158,
+          "target_mean": 0.579
+        },
+        {
+          "value": "$37500 - $49999",
+          "count": 1149,
+          "target_mean": 0.579
+        },
+        {
+          "value": "$100000 or More",
+          "count": 1138,
+          "target_mean": 0.572
+        },
+        {
+          "value": "$50000 - $62499",
+          "count": 1044,
+          "target_mean": 0.595
+        },
+        {
+          "value": "Less than $12500",
+          "count": 647,
+          "target_mean": 0.575
+        },
+        {
+          "value": "$87500 - $99999",
+          "count": 590,
+          "target_mean": 0.534
+        },
+        {
+          "value": "$75000 - $87499",
+          "count": 551,
+          "target_mean": 0.488
+        }
+      ],
+      "other_values": 1
+    },
+    "Bar": {
+      "dtype": "str",
+      "missing": 70,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "never",
+          "count": 3343,
+          "target_mean": 0.532
+        },
+        {
+          "value": "less1",
+          "count": 2224,
+          "target_mean": 0.562
+        },
+        {
+          "value": "1~3",
+          "count": 1569,
+          "target_mean": 0.627
+        },
+        {
+          "value": "4~8",
+          "count": 698,
+          "target_mean": 0.63
+        },
+        {
+          "value": "gt8",
+          "count": 213,
+          "target_mean": 0.592
+        },
+        {
+          "value": "<NA>",
+          "count": 70,
+          "target_mean": 0.514
+        }
+      ]
+    },
+    "CoffeeHouse": {
+      "dtype": "str",
+      "missing": 127,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "less1",
+          "count": 2189,
+          "target_mean": 0.553
+        },
+        {
+          "value": "1~3",
+          "count": 2068,
+          "target_mean": 0.653
+        },
+        {
+          "value": "never",
+          "count": 1916,
+          "target_mean": 0.461
+        },
+        {
+          "value": "4~8",
+          "count": 1116,
+          "target_mean": 0.616
+        },
+        {
+          "value": "gt8",
+          "count": 701,
+          "target_mean": 0.586
+        },
+        {
+          "value": "<NA>",
+          "count": 127,
+          "target_mean": 0.543
+        }
+      ]
+    },
+    "CarryAway": {
+      "dtype": "str",
+      "missing": 91,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1~3",
+          "count": 3023,
+          "target_mean": 0.581
+        },
+        {
+          "value": "4~8",
+          "count": 2731,
+          "target_mean": 0.578
+        },
+        {
+          "value": "less1",
+          "count": 1176,
+          "target_mean": 0.502
+        },
+        {
+          "value": "gt8",
+          "count": 991,
+          "target_mean": 0.585
+        },
+        {
+          "value": "never",
+          "count": 105,
+          "target_mean": 0.476
+        },
+        {
+          "value": "<NA>",
+          "count": 91,
+          "target_mean": 0.648
+        }
+      ]
+    },
+    "RestaurantLessThan20": {
+      "dtype": "str",
+      "missing": 88,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1~3",
+          "count": 3457,
+          "target_mean": 0.559
+        },
+        {
+          "value": "4~8",
+          "count": 2306,
+          "target_mean": 0.586
+        },
+        {
+          "value": "less1",
+          "count": 1332,
+          "target_mean": 0.531
+        },
+        {
+          "value": "gt8",
+          "count": 807,
+          "target_mean": 0.606
+        },
+        {
+          "value": "never",
+          "count": 127,
+          "target_mean": 0.575
+        },
+        {
+          "value": "<NA>",
+          "count": 88,
+          "target_mean": 0.693
+        }
+      ]
+    },
+    "Restaurant20To50": {
+      "dtype": "str",
+      "missing": 122,
+      "n_unique": 5,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "less1",
+          "count": 3918,
+          "target_mean": 0.552
+        },
+        {
+          "value": "1~3",
+          "count": 2104,
+          "target_mean": 0.606
+        },
+        {
+          "value": "never",
+          "count": 1361,
+          "target_mean": 0.522
+        },
+        {
+          "value": "4~8",
+          "count": 452,
+          "target_mean": 0.648
+        },
+        {
+          "value": "gt8",
+          "count": 160,
+          "target_mean": 0.7
+        },
+        {
+          "value": "<NA>",
+          "count": 122,
+          "target_mean": 0.516
+        }
+      ]
+    },
+    "toCoupon_GEQ5min": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 1,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1",
+          "count": 8117,
+          "target_mean": 0.568
+        }
+      ]
+    },
+    "toCoupon_GEQ15min": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1",
+          "count": 4593,
+          "target_mean": 0.533
+        },
+        {
+          "value": "0",
+          "count": 3524,
+          "target_mean": 0.614
+        }
+      ]
+    },
+    "toCoupon_GEQ25min": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "0",
+          "count": 7144,
+          "target_mean": 0.588
+        },
+        {
+          "value": "1",
+          "count": 973,
+          "target_mean": 0.427
+        }
+      ]
+    },
+    "direction_same": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "0",
+          "count": 6390,
+          "target_mean": 0.568
+        },
+        {
+          "value": "1",
+          "count": 1727,
+          "target_mean": 0.572
+        }
+      ]
+    },
+    "direction_opp": {
+      "dtype": "int64",
+      "missing": 0,
+      "n_unique": 2,
+      "kind": "categorical",
+      "top_values": [
+        {
+          "value": "1",
+          "count": 6390,
+          "target_mean": 0.568
+        },
+        {
+          "value": "0",
+          "count": 1727,
+          "target_mean": 0.572
+        }
+      ]
+    }
+  },
+  "warnings": [],
+  "leak_suspects": [],
+  "structure": {
+    "parallel_inputs": [],
+    "antisymmetry": null,
+    "entity_candidates": [],
+    "duplicate_feature_rows": 156,
+    "val_rows_seen_in_train": 0.0365,
+    "conflicting_duplicate_groups": 43,
+    "noise_floor_error_rate": 0.0053,
+    "ordinal_candidates": [
+      {
+        "column": "time",
+        "order": [
+          "7AM",
+          "10AM",
+          "2PM",
+          "6PM",
+          "10PM"
+        ]
+      },
+      {
+        "column": "age",
+        "order": [
+          "below21",
+          "21",
+          "26",
+          "31",
+          "36",
+          "41",
+          "46",
+          "50plus"
+        ]
+      },
+      {
+        "column": "income",
+        "order": [
+          "Less than $12500",
+          "$12500 - $24999",
+          "$25000 - $37499",
+          "$37500 - $49999",
+          "$50000 - $62499",
+          "$62500 - $74999",
+          "$75000 - $87499",
+          "$87500 - $99999",
+          "$100000 or More"
+        ]
+      },
+      {
+        "column": "Bar",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "column": "CoffeeHouse",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "column": "CarryAway",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "column": "RestaurantLessThan20",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      },
+      {
+        "column": "Restaurant20To50",
+        "order": [
+          "never",
+          "less1",
+          "1~3",
+          "4~8",
+          "gt8"
+        ]
+      }
+    ],
+    "nested_chains": [
+      {
+        "chain": [
+          "toCoupon_GEQ25min",
+          "toCoupon_GEQ15min"
+        ],
+        "constant_members": [
+          "toCoupon_GEQ5min"
+        ]
+      }
+    ],
+    "constants": {
+      "constant": [
+        "toCoupon_GEQ5min"
+      ],
+      "complementary": [
+        [
+          "direction_same",
+          "direction_opp"
+        ]
+      ],
+      "nested": [
+        [
+          "toCoupon_GEQ25min",
+          "toCoupon_GEQ15min"
+        ],
+        [
+          "toCoupon_GEQ25min",
+          "direction_opp"
+        ]
+      ]
+    },
+    "missing_signal": [
+      {
+        "column": "RestaurantLessThan20",
+        "missing": 88,
+        "missing_frac": 0.0108,
+        "p_value": 0.0233673478301713,
+        "signal": true
+      }
+    ]
+  }
+}

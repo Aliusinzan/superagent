@@ -1,0 +1,73 @@
+{
+  "family": "gbdt",
+  "backend": "catboost",
+  "device": "cpu",
+  "n_estimators": 1500,
+  "learning_rate": 0.05,
+  "num_leaves": 31,
+  "min_child_samples": 20,
+  "subsample": 1.0,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 0.0,
+  "encoding": "native",
+  "seed": 42,
+  "hypothesis": "CatBoost's ordered target statistics handle high-cardinality categorical crosses far better than LightGBM's split-by-split search. A CatBoost with explicit coupon\u00d7expiration\u00d7time and coupon\u00d7CarryAway\u00d7occupation crosses plus ordinal maps for ordered categoricals should exploit the interaction-driven weak slices and lift true-0 recall, yielding a materially different base model that can beat the incumbent stack fold by fold.",
+  "feature_ops": [
+    {
+      "op": "ordinal_map",
+      "col": "time",
+      "order": [
+        "7AM",
+        "10AM",
+        "2PM",
+        "6PM",
+        "10PM"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "age",
+      "order": [
+        "below21",
+        "21",
+        "26",
+        "31",
+        "36",
+        "41",
+        "46",
+        "50plus"
+      ]
+    },
+    {
+      "op": "ordinal_map",
+      "col": "income",
+      "order": [
+        "Less than $12500",
+        "$12500 - $24999",
+        "$25000 - $37499",
+        "$37500 - $49999",
+        "$50000 - $62499",
+        "$62500 - $74999",
+        "$75000 - $87499",
+        "$87500 - $99999",
+        "$100000 or More"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "expiration",
+        "time"
+      ]
+    },
+    {
+      "op": "cross",
+      "cols": [
+        "coupon",
+        "CarryAway",
+        "occupation"
+      ]
+    }
+  ]
+}
