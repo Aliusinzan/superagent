@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p20",
+    "p41"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack (p58) already combines p55 with p21/p24, but p20 and p41 remain untested together in this richer member set. Both were previously refuted only in smaller stacks; together they may add complementary overlap/similarity signal for the weak pair_similarity slices ([0.4,0.8) and near-duplicate), where the incumbent still loses 160+ excess errors. C=0.5 regularizes the larger member set."
+}

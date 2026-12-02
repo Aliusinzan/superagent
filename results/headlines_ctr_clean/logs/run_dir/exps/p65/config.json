@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "p47 adds complementary signal to the incumbent stack without diluting it with previously refuted p20/p41. The incumbent is weakest on near-duplicate and mid-similarity headline pairs, where p47 may capture ordering/textual cues not already represented by p21/p24/p55."
+}

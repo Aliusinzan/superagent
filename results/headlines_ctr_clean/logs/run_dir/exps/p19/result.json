@@ -1,0 +1,67 @@
+{
+  "exp_id": "p19",
+  "status": "ok",
+  "minutes": 0.847,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pair_tfidf",
+        "a": "headline_A",
+        "b": "headline_B",
+        "C": 32.0,
+        "word_ngrams": [
+          1,
+          2
+        ],
+        "char_ngrams": [
+          3,
+          5
+        ],
+        "max_features": 200000,
+        "seed": 42,
+        "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap signals matter. A much stronger pairwise TF-IDF difference model (C=32.0 vs prior C=8.0/16.0) can sharpen the lexical-overlap boundary and win fold-by-fold against the stack on those slices."
+      }
+    }
+  ],
+  "config": {
+    "family": "pair_tfidf",
+    "a": "headline_A",
+    "b": "headline_B",
+    "C": 32.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42,
+    "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap signals matter. A much stronger pairwise TF-IDF difference model (C=32.0 vs prior C=8.0/16.0) can sharpen the lexical-overlap boundary and win fold-by-fold against the stack on those slices."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6903187011425135,
+      0.6812988574864702,
+      0.6728803367408298,
+      0.6656644618159951,
+      0.6820913461538461
+    ],
+    "mean": 0.678450740667931,
+    "se": 0.0042233434050104185,
+    "minutes": 0.67,
+    "metric": "accuracy"
+  }
+}

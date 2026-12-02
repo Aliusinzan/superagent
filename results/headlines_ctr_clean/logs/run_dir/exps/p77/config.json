@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "intfloat/e5-large-v2",
+    "max_len": 256,
+    "batch_size": 32,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "A higher-capacity embedding base (e5-large-v2) in pairwise-difference mode captures finer ordering-sensitive semantics than the refuted e5-base-v2 attempt, targeting the incumbent's weak near-duplicate and mid-similarity slices."
+}

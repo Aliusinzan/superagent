@@ -1,0 +1,65 @@
+{
+  "exp_id": "p54",
+  "status": "ok",
+  "minutes": 4.682,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "Qwen/Qwen3-Embedding-4B",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A larger, order-sensitive embedding model (Qwen3-Embedding-4B) in a pairwise difference setup can capture semantic differences between headline_A and headline_B that the current stack members miss, especially on the weak pair_similarity slices where the incumbent loses 145+ excess errors."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "Qwen/Qwen3-Embedding-4B",
+      "max_len": 256,
+      "batch_size": 64,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A larger, order-sensitive embedding model (Qwen3-Embedding-4B) in a pairwise difference setup can capture semantic differences between headline_A and headline_B that the current stack members miss, especially on the weak pair_similarity slices where the incumbent loses 145+ excess errors."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.666867107636801,
+      0.6632591701743836,
+      0.6590499098015634,
+      0.6644618159951894,
+      0.6490384615384616
+    ],
+    "mean": 0.6605352930292798,
+    "se": 0.0031409589553900927,
+    "minutes": 3.989,
+    "metric": "accuracy"
+  }
+}

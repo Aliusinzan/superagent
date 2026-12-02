@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack at C=1.0 may be under-regularized for the added p47 signal; C=0.5 was refuted with no gain, so a mild relaxation to C=2.0 can preserve the confirmed member contributions while slightly smoothing extreme weights, improving fold-by-fold accuracy on weak pair_similarity slices."
+}

@@ -1,0 +1,65 @@
+{
+  "exp_id": "p74",
+  "status": "ok",
+  "minutes": 0.656,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "intfloat/e5-base-v2",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A fresh pairwise-difference embed_linear with intfloat/e5-base-v2 captures ordering-sensitive headline semantics not present in the existing stack members. The incumbent stack is weakest on near-duplicate and mid-similarity pairs, where a direct embedding difference may add complementary signal."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "intfloat/e5-base-v2",
+      "max_len": 256,
+      "batch_size": 64,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A fresh pairwise-difference embed_linear with intfloat/e5-base-v2 captures ordering-sensitive headline semantics not present in the existing stack members. The incumbent stack is weakest on near-duplicate and mid-similarity pairs, where a direct embedding difference may add complementary signal."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7185808779314492,
+      0.7047504509921828,
+      0.7125676488274203,
+      0.6975345760673481,
+      0.7079326923076923
+    ],
+    "mean": 0.7082732492252186,
+    "se": 0.0035534086810077286,
+    "minutes": 0.513,
+    "metric": "accuracy"
+  }
+}

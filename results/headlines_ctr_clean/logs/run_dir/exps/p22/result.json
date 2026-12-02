@@ -1,0 +1,97 @@
+{
+  "exp_id": "p22",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "x03",
+    "hypothesis": "p21 is a fine-tuned DeBERTa-v3-base pairwise difference model with cv 0.7339, much stronger than the refuted lexical-overlap members p09/p14 and closer to the strong transformer members. Adding it to the incumbent stack should provide complementary order-sensitive semantic signal on weak pair_similarity slices [0.4,0.8), improving fold-by-fold accuracy."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "x03",
+        "hypothesis": "p21 is a fine-tuned DeBERTa-v3-base pairwise difference model with cv 0.7339, much stronger than the refuted lexical-overlap members p09/p14 and closer to the strong transformer members. Adding it to the incumbent stack should provide complementary order-sensitive semantic signal on weak pair_similarity slices [0.4,0.8), improving fold-by-fold accuracy."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7763078773301263,
+      0.7546602525556224,
+      0.7859290438965725,
+      0.7540589296452195,
+      0.7674278846153846
+    ],
+    "mean": 0.767676797608585,
+    "se": 0.0061748634089289775,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p21",
+        "g01",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.00024038461538460342,
+        "se": 0.0008630204656941012,
+        "lower": -0.0010524563030317629,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "x03"
+      },
+      "keep": false,
+      "reason": "gate vs x03: lower bound not above zero",
+      "weights": [
+        [
+          0.371075,
+          0.367306,
+          0.028604,
+          0.121438,
+          0.120308
+        ]
+      ],
+      "intercept": [
+        0.028969
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "intfloat/e5-base-v2",
+    "max_len": 256,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "A fresh pairwise-difference embed_linear with intfloat/e5-base-v2 captures ordering-sensitive headline semantics not present in the existing stack members. The incumbent stack is weakest on near-duplicate and mid-similarity pairs, where a direct embedding difference may add complementary signal."
+}

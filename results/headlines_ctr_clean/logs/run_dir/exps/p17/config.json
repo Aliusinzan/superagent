@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p14"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "p14 is a pairwise TF-IDF difference model that was refuted standalone (cv 0.6759), but its errors may be complementary to the strong transformer members x01/x02 on the incumbent's weak high-similarity slices. Stacking it adds a lexical-overlap signal the current stack lacks, without changing the incumbent's regularization."
+}

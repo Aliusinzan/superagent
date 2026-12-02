@@ -1,0 +1,65 @@
+{
+  "exp_id": "p79",
+  "status": "ok",
+  "minutes": 0.583,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "Qwen/Qwen3-Embedding-0.6B",
+          "max_len": 256,
+          "batch_size": 32,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A stronger frozen embedding model (Qwen3-Embedding-0.6B) in pairwise-difference mode captures ordering-sensitive semantics that e5-base/e5-large missed, targeting the incumbent's weak near-duplicate and mid-similarity slices without the stacking dilution seen from p20/p41/p74."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "Qwen/Qwen3-Embedding-0.6B",
+      "max_len": 256,
+      "batch_size": 32,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A stronger frozen embedding model (Qwen3-Embedding-0.6B) in pairwise-difference mode captures ordering-sensitive semantics that e5-base/e5-large missed, targeting the incumbent's weak near-duplicate and mid-similarity slices without the stacking dilution seen from p20/p41/p74."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6951292844257366,
+      0.6849067949488875,
+      0.6734816596512327,
+      0.6644618159951894,
+      0.6778846153846154
+    ],
+    "mean": 0.6791728340811323,
+    "se": 0.0051862782501487,
+    "minutes": 0.443,
+    "metric": "accuracy"
+  }
+}

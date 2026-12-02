@@ -1,0 +1,55 @@
+{
+  "fold_scores": [
+    0.777510523150932,
+    0.756464221286831,
+    0.782922429344558,
+    0.7540589296452195,
+    0.7686298076923077
+  ],
+  "mean": 0.7679171822239697,
+  "se": 0.005660913994723119,
+  "metric": "accuracy",
+  "val_score": null,
+  "stack": {
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor"
+    ],
+    "kept": [
+      "x01",
+      "x02",
+      "g01",
+      "floor"
+    ],
+    "dropped": [],
+    "C": 4.0,
+    "drop_corr_above": 0.98,
+    "gate": {
+      "n_pairs": 5,
+      "dropped_pairs": 0,
+      "confidence": 0.8,
+      "mean_diff": 0.0,
+      "se": 0.0,
+      "lower": 0.0,
+      "accept": false,
+      "reason": "no gain on any fold",
+      "incumbent": "x03"
+    },
+    "keep": false,
+    "reason": "gate vs x03: no gain on any fold",
+    "weights": [
+      [
+        0.384517,
+        0.373804,
+        0.124199,
+        0.123329
+      ]
+    ],
+    "intercept": [
+      0.028986
+    ]
+  },
+  "keep": false
+}

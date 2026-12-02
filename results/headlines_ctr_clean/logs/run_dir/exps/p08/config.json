@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p04"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "Adding the refuted siamese tfidf pairwise member p04 to the stack can still improve the incumbent if it contributes complementary weak signal that the strong difference-mode members do not capture, especially on near-duplicate and mid-similarity slices where the stack is weak."
+}

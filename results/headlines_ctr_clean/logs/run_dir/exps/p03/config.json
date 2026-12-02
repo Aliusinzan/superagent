@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack at C=1.0 may be underfitting the strong pairwise members slightly; increasing C to 2.0 lets the stack use more member signal without the excessive regularization that already showed no gain at C=0.5."
+}

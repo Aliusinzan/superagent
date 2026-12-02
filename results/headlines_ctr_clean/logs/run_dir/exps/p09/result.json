@@ -1,0 +1,67 @@
+{
+  "exp_id": "p09",
+  "status": "ok",
+  "minutes": 0.879,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pair_tfidf",
+        "a": "headline_A",
+        "b": "headline_B",
+        "C": 16.0,
+        "word_ngrams": [
+          1,
+          2
+        ],
+        "char_ngrams": [
+          3,
+          5
+        ],
+        "max_features": 200000,
+        "seed": 42,
+        "hypothesis": "The incumbent stack's weak slices are headline pairs with moderate-to-high similarity. A pairwise TF-IDF difference model with much stronger C (16 vs 4/8) can fit those similarity-sensitive boundaries more sharply, and its out-of-fold predictions may add complementary signal to the stack."
+      }
+    }
+  ],
+  "config": {
+    "family": "pair_tfidf",
+    "a": "headline_A",
+    "b": "headline_B",
+    "C": 16.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42,
+    "hypothesis": "The incumbent stack's weak slices are headline pairs with moderate-to-high similarity. A pairwise TF-IDF difference model with much stronger C (16 vs 4/8) can fit those similarity-sensitive boundaries more sharply, and its out-of-fold predictions may add complementary signal to the stack."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6897173782321107,
+      0.6812988574864702,
+      0.6734816596512327,
+      0.6614552014431749,
+      0.6796875
+    ],
+    "mean": 0.6771281193625978,
+    "se": 0.004697722582082808,
+    "minutes": 0.707,
+    "metric": "accuracy"
+  }
+}

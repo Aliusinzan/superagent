@@ -1,0 +1,17 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "C": 32.0,
+  "word_ngrams": [
+    1,
+    2
+  ],
+  "char_ngrams": [
+    3,
+    5
+  ],
+  "max_features": 200000,
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap signals matter. A much stronger pairwise TF-IDF difference model (C=32.0 vs prior C=8.0/16.0) can sharpen the lexical-overlap boundary and win fold-by-fold against the stack on those slices."
+}

@@ -1,0 +1,186 @@
+{
+  "incumbent": "x03",
+  "rounds": 5,
+  "stop_reason": "2 stop answers",
+  "llm_error": null,
+  "llm_transient": false,
+  "hypotheses": [
+    {
+      "id": "hx01",
+      "status": "confirmed",
+      "round": 1,
+      "exp_id": "x01",
+      "incumbent": "g01",
+      "hypothesis": "default ladder rung heavy_1_pair_diff_ft_deberta-v3-large",
+      "evidence": "no-LLM default ladder (fixed order per route)",
+      "predicted_gain": 0.001,
+      "config": {
+        "family": "finetune_text",
+        "model": "microsoft/deberta-v3-large",
+        "max_len": 64,
+        "batch_size": 16,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 2e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "name": "heavy_1_pair_diff_ft_deberta-v3-large",
+        "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+      },
+      "proposed_config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "microsoft/deberta-v3-large",
+          "max_len": 64,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        },
+        "name": "heavy_1_pair_diff_ft_deberta-v3-large",
+        "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+      },
+      "source": "heavy",
+      "time": "2026-12-02T01:40:25",
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.05339248751098571,
+        "se": 0.005849304194199436,
+        "lower": 0.047888499462770864,
+        "accept": true,
+        "reason": "lower bound above zero"
+      },
+      "observed_gain": 0.05339248751098571,
+      "cv": 0.7590191209121606,
+      "se": 0.004981026895601025
+    },
+    {
+      "id": "hx02",
+      "status": "refuted",
+      "round": 2,
+      "exp_id": "x02",
+      "incumbent": "x01",
+      "hypothesis": "default ladder rung heavy_2_pair_diff_ft_e5-large-v2",
+      "evidence": "no-LLM default ladder (fixed order per route)",
+      "predicted_gain": 0.001,
+      "config": {
+        "family": "finetune_text",
+        "model": "intfloat/e5-large-v2",
+        "max_len": 64,
+        "batch_size": 16,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 2e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "name": "heavy_2_pair_diff_ft_e5-large-v2",
+        "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+      },
+      "proposed_config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "intfloat/e5-large-v2",
+          "max_len": 64,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        },
+        "name": "heavy_2_pair_diff_ft_e5-large-v2",
+        "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+      },
+      "source": "heavy",
+      "time": "2026-12-02T02:03:32",
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.0027670972292890726,
+        "se": 0.003212682876944443,
+        "lower": -0.005790118014383807,
+        "accept": false,
+        "reason": "lower bound not above zero"
+      },
+      "observed_gain": -0.0027670972292890726,
+      "cv": 0.7562520236828716,
+      "se": 0.005776391037085627
+    },
+    {
+      "id": "hx03",
+      "status": "confirmed",
+      "round": 3,
+      "exp_id": "x03",
+      "incumbent": "x01",
+      "hypothesis": "default ladder rung heavy_stack",
+      "evidence": "no-LLM default ladder (fixed order per route)",
+      "predicted_gain": 0.001,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "x01",
+        "name": "heavy_stack",
+        "hypothesis": "default ladder rung heavy_stack"
+      },
+      "proposed_config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor"
+        ],
+        "name": "heavy_stack",
+        "incumbent": "x01"
+      },
+      "source": "heavy",
+      "time": "2026-12-02T02:03:32",
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.008898061311809036,
+        "se": 0.003195067018381465,
+        "lower": 0.005891616425619649,
+        "accept": true,
+        "reason": "lower bound above zero"
+      },
+      "observed_gain": 0.008898061311809036,
+      "cv": 0.7679171822239697,
+      "se": 0.005660913994723119
+    }
+  ],
+  "minutes_used": 65.37
+}

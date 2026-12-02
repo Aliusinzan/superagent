@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p20",
+    "p41",
+    "p47"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The larger member set with all previously tested complementary members (p20, p41, p47) at C=0.5 may regularize the stack enough to beat p58 fold-by-fold, whereas C=1.0 was only inconclusive (+0.00048) and C=0.5 with p20+p41 but without p47 was refuted (-0.00108)."
+}

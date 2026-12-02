@@ -1,0 +1,24 @@
+{
+  "probe": "g01",
+  "base": "floor",
+  "n_se": 1.0,
+  "escalate": true,
+  "gain": 0.02393,
+  "se": 0.004116,
+  "basis": "paired folds",
+  "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes",
+  "probes": [
+    {
+      "kind": "frozen",
+      "name": "ladder_4_pair_diff_embed",
+      "probe": "g01",
+      "base": "floor",
+      "n_se": 1.0,
+      "escalate": true,
+      "gain": 0.02393,
+      "se": 0.004116,
+      "basis": "paired folds",
+      "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes"
+    }
+  ]
+}

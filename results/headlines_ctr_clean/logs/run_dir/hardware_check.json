@@ -1,0 +1,10 @@
+{
+  "time": "2026-12-02 00:58:10",
+  "here": {
+    "cuda": true,
+    "gpu_name": "NVIDIA GeForce RTX 4090"
+  },
+  "reason": null,
+  "ran": false,
+  "ok": true
+}

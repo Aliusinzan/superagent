@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack at C=1.0 may be slightly overfit to the added p47 signal. Reducing C to 0.5 regularizes the stack while retaining all confirmed members, potentially improving fold-by-fold accuracy on the weak pair_similarity slices."
+}

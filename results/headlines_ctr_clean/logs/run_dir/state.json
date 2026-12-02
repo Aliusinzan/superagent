@@ -1,0 +1,272 @@
+{
+  "stages": {
+    "load": {
+      "status": "done",
+      "result": {
+        "modality": "text",
+        "metric": "accuracy",
+        "n_classes": 2,
+        "n_rows": {
+          "train": 8301,
+          "val": 940,
+          "test": 3232
+        },
+        "warnings": []
+      },
+      "seconds": 2.51,
+      "ended": "2026-12-02T00:58:13"
+    },
+    "weights": {
+      "status": "done",
+      "result": {
+        "needed": 2,
+        "missing_before": []
+      },
+      "seconds": 0.02,
+      "ended": "2026-12-02T00:58:13"
+    },
+    "structure": {
+      "status": "done",
+      "result": {
+        "parallel": [
+          [
+            "headline_A",
+            "headline_B",
+            "text"
+          ]
+        ],
+        "antisymmetric": true,
+        "group_source": "pair_components"
+      },
+      "seconds": 2.59,
+      "ended": "2026-12-02T00:58:16"
+    },
+    "profile": {
+      "status": "done",
+      "result": {
+        "leak_suspects": 0,
+        "text_max_len": 256
+      },
+      "seconds": 0.14,
+      "ended": "2026-12-02T00:58:16"
+    },
+    "seal": {
+      "status": "done",
+      "result": {
+        "test_rows": 3232,
+        "n_inputs": 4,
+        "pooled_val_rows": 940
+      },
+      "seconds": 0.25,
+      "ended": "2026-12-02T00:58:16"
+    },
+    "folds": {
+      "status": "done",
+      "result": {
+        "scheme": "grouped",
+        "reason": "val shares 0.0% of rows' entities with train (< 10%): entities unseen at test time",
+        "n_folds": 5,
+        "seeds": [
+          42
+        ],
+        "n_repeats": 1,
+        "holdout_rows": 925,
+        "fold_sizes": [
+          1663,
+          1663,
+          1663,
+          1663,
+          1664
+        ],
+        "group_source": "pair_components",
+        "n_groups": 7023,
+        "pool_val": true,
+        "notes": []
+      },
+      "seconds": 6.23,
+      "ended": "2026-12-02T00:58:22"
+    },
+    "floor": {
+      "status": "done",
+      "result": {
+        "exp_id": "floor",
+        "family": "pair_tfidf",
+        "metric": "accuracy",
+        "cv": 0.6816965834451177,
+        "se": 0.00607094431879497,
+        "val": null,
+        "minutes": 0.852
+      },
+      "seconds": 51.11,
+      "ended": "2026-12-02T00:59:13"
+    },
+    "search": {
+      "status": "done",
+      "result": {
+        "strategy": "hybrid+",
+        "incumbent": "p65",
+        "llm": {
+          "available": true,
+          "reason": null,
+          "ledger": "/home/user/sa/final/runs/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl",
+          "outages": 0
+        },
+        "planner": {
+          "rounds": 89,
+          "stop_reason": "3 rounds in a row with nothing run (all proposals refused or skipped)",
+          "incumbent": "p65",
+          "llm_error": null,
+          "llm_transient": false,
+          "minutes_used": 227.56,
+          "confirmed": 3,
+          "refuted": 80,
+          "inconclusive": 3
+        },
+        "ladder": null,
+        "heavy": {
+          "probe": {
+            "rounds": 3,
+            "stop_reason": "2 stop answers",
+            "incumbent": "g01"
+          },
+          "gate": {
+            "probe": "g01",
+            "base": "floor",
+            "n_se": 1.0,
+            "escalate": true,
+            "gain": 0.02393,
+            "se": 0.004116,
+            "basis": "paired folds",
+            "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes",
+            "probes": [
+              {
+                "kind": "frozen",
+                "name": "ladder_4_pair_diff_embed",
+                "probe": "g01",
+                "base": "floor",
+                "n_se": 1.0,
+                "escalate": true,
+                "gain": 0.02393,
+                "se": 0.004116,
+                "basis": "paired folds",
+                "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes"
+              }
+            ]
+          },
+          "decision": {
+            "final": {
+              "escalate": true,
+              "choose": [
+                "pair_diff_ft_deberta-v3-large",
+                "pair_diff_ft_e5-large-v2"
+              ],
+              "dropped": [],
+              "reason": "The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit.",
+              "by": "proposer"
+            },
+            "overturned": false,
+            "error": null
+          },
+          "rounds": 5,
+          "stop_reason": "2 stop answers",
+          "incumbent": "x03",
+          "llm_error": null,
+          "llm_transient": false,
+          "minutes_used": 65.37,
+          "confirmed": 2,
+          "refuted": 1,
+          "inconclusive": 0
+        },
+        "random": null,
+        "portfolio": null,
+        "whitelist": null,
+        "diagnostics": true,
+        "schema": {
+          "rounds": 0,
+          "skipped": "floor family 'pair_tfidf' takes no feature_ops",
+          "fallback": null,
+          "error": null,
+          "refused": false,
+          "incumbent": "x03"
+        },
+        "backends": null,
+        "analyst": {
+          "queued": 3,
+          "error": null,
+          "refused": false
+        }
+      },
+      "seconds": 13590.69,
+      "ended": "2026-12-02T04:45:44"
+    },
+    "select": {
+      "status": "done",
+      "result": {
+        "final": "p65",
+        "pick": "p65",
+        "candidates": [
+          "floor",
+          "g01",
+          "x01",
+          "x03",
+          "p35",
+          "p58",
+          "p65"
+        ],
+        "fallback": false,
+        "reason": "best is also the simplest within one SE"
+      },
+      "seconds": 1448.42,
+      "ended": "2026-12-02T05:09:53"
+    },
+    "package": {
+      "status": "done",
+      "result": {
+        "exp_id": "p65",
+        "rows": 3232,
+        "standalone_identical": true,
+        "standalone_attempt": "gpu",
+        "standalone_errors": [],
+        "standalone_seconds": 62.4,
+        "report": {
+          "included": true,
+          "error": null,
+          "attempts": 1
+        }
+      },
+      "seconds": 187.04,
+      "ended": "2026-12-02T05:13:00"
+    }
+  },
+  "events": [
+    {
+      "ts": "2026-12-02T00:58:10",
+      "event": "start",
+      "attempt": 1
+    },
+    {
+      "ts": "2026-12-02T05:13:00",
+      "event": "finished"
+    }
+  ],
+  "attempts": 1,
+  "heartbeat": "2026-12-02T05:13:00",
+  "task_dir": "/home/user/sa_data/tasks/headlines_ctr_clean",
+  "strategy": "hybrid+",
+  "budget_min": 720.0,
+  "diagnostics": true,
+  "pool_val": true,
+  "t_start": 1796144291.0306258,
+  "stage_runs": {
+    "load": 1,
+    "weights": 1,
+    "structure": 1,
+    "profile": 1,
+    "seal": 1,
+    "folds": 1,
+    "floor": 1,
+    "search": 1,
+    "select": 1,
+    "package": 1
+  }
+}

@@ -1,0 +1,4 @@
+--- start 2026-12-02 02:45:22
+[worker] pairwise: train 9241, val 0
+[worker] CV 0.5672 ± 0.0031, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

@@ -1,0 +1,65 @@
+{
+  "exp_id": "p77",
+  "status": "ok",
+  "minutes": 0.65,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "intfloat/e5-large-v2",
+          "max_len": 256,
+          "batch_size": 32,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A higher-capacity embedding base (e5-large-v2) in pairwise-difference mode captures finer ordering-sensitive semantics than the refuted e5-base-v2 attempt, targeting the incumbent's weak near-duplicate and mid-similarity slices."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "intfloat/e5-large-v2",
+      "max_len": 256,
+      "batch_size": 32,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A higher-capacity embedding base (e5-large-v2) in pairwise-difference mode captures finer ordering-sensitive semantics than the refuted e5-base-v2 attempt, targeting the incumbent's weak near-duplicate and mid-similarity slices."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7047504509921828,
+      0.7149729404690318,
+      0.7155742633794347,
+      0.7029464822609741,
+      0.7067307692307693
+    ],
+    "mean": 0.7089949812664785,
+    "se": 0.0026339132764852816,
+    "minutes": 0.495,
+    "metric": "accuracy"
+  }
+}

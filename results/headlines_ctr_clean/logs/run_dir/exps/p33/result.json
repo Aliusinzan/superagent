@@ -1,0 +1,97 @@
+{
+  "exp_id": "p33",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p32"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "x03",
+    "hypothesis": "p32 is a newly available pairwise member using Qwen3-Embedding-0.6B that was refuted standalone (cv 0.679), but its order-sensitive semantic signal may be complementary to the incumbent stack's strong transformer members on weak moderate/high pair_similarity slices. Adding it to the incumbent member set could improve fold-by-fold accuracy."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p32"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "x03",
+        "hypothesis": "p32 is a newly available pairwise member using Qwen3-Embedding-0.6B that was refuted standalone (cv 0.679), but its order-sensitive semantic signal may be complementary to the incumbent stack's strong transformer members on weak moderate/high pair_similarity slices. Adding it to the incumbent member set could improve fold-by-fold accuracy."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7805171377029465,
+      0.7540589296452195,
+      0.782922429344558,
+      0.7570655441972339,
+      0.7692307692307693
+    ],
+    "mean": 0.7687589620241454,
+    "se": 0.005881785767461995,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p32"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p32"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.0008417798001757904,
+        "se": 0.0010169335922459856,
+        "lower": -0.00011511868752820797,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "x03"
+      },
+      "keep": false,
+      "reason": "gate vs x03: lower bound not above zero",
+      "weights": [
+        [
+          0.376804,
+          0.360083,
+          0.101218,
+          0.103559,
+          0.059943
+        ]
+      ],
+      "intercept": [
+        0.030358
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.001
+}

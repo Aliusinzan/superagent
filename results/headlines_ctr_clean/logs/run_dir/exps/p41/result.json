@@ -1,0 +1,69 @@
+{
+  "exp_id": "p41",
+  "status": "ok",
+  "minutes": 37.528,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "finetune_text",
+        "model": "microsoft/deberta-v3-base",
+        "max_len": 64,
+        "batch_size": 8,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 1e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where order-sensitive lexical overlap matters. A fine-tuned DeBERTa-v3-base pairwise difference model can learn these lexical-overlap cues directly from the paired headlines, unlike frozen embedders or TF-IDF stats which failed."
+      }
+    }
+  ],
+  "config": {
+    "family": "finetune_text",
+    "model": "microsoft/deberta-v3-base",
+    "max_len": 64,
+    "batch_size": 8,
+    "grad_accum": 1,
+    "epochs": 3,
+    "lr": 1e-05,
+    "precision": "bf16",
+    "max_steps": 3000,
+    "seed": 42,
+    "pair": [
+      "headline_A",
+      "headline_B"
+    ],
+    "pair_mode": "difference",
+    "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where order-sensitive lexical overlap matters. A fine-tuned DeBERTa-v3-base pairwise difference model can learn these lexical-overlap cues directly from the paired headlines, unlike frozen embedders or TF-IDF stats which failed."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7360192423331329,
+      0.7179795550210463,
+      0.7492483463619964,
+      0.73541791942273,
+      0.7373798076923077
+    ],
+    "mean": 0.7352089741662426,
+    "se": 0.00499684683851795,
+    "minutes": 31.362,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p41"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "p41 was refuted standalone but contains fine-tuned lexical-overlap signal directly targeting the weak pair_similarity slices where the incumbent stack loses ~145 excess errors. Adding it to the incumbent stack may provide complementary overlap-sensitive predictions even though its standalone accuracy was low."
+}

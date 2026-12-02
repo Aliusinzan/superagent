@@ -1,0 +1,90 @@
+{
+  "exp_id": "p01",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor"
+    ],
+    "C": 0.5,
+    "drop_corr_above": 0.95,
+    "hypothesis": "A stack with slightly stronger regularization (C=0.5) and more aggressive correlation dropping (0.95) will generalize better than the incumbent stack (C=1.0, drop_corr_above=0.98), reducing overfitting to correlated member predictions."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor"
+        ],
+        "C": 0.5,
+        "drop_corr_above": 0.95,
+        "hypothesis": "A stack with slightly stronger regularization (C=0.5) and more aggressive correlation dropping (0.95) will generalize better than the incumbent stack (C=1.0, drop_corr_above=0.98), reducing overfitting to correlated member predictions."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7769092002405291,
+      0.756464221286831,
+      0.782922429344558,
+      0.7540589296452195,
+      0.7686298076923077
+    ],
+    "mean": 0.7677969176418891,
+    "se": 0.005611019627187756,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "g01",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 0.5,
+      "drop_corr_above": 0.95,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.008777796729728449,
+        "se": 0.0031391088747779287,
+        "lower": 0.005824006474477828,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "x01"
+      },
+      "keep": true,
+      "reason": "gate vs x01: lower bound above zero",
+      "weights": [
+        [
+          0.384382,
+          0.37362,
+          0.124284,
+          0.123323
+        ]
+      ],
+      "intercept": [
+        0.028989
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.001
+}

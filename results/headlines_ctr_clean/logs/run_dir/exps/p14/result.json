@@ -1,0 +1,79 @@
+{
+  "exp_id": "p14",
+  "status": "ok",
+  "minutes": 0.67,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "tfidf_linear",
+          "C": 8.0,
+          "word_ngrams": [
+            1,
+            2
+          ],
+          "char_ngrams": [
+            3,
+            5
+          ],
+          "max_features": 200000,
+          "seed": 42
+        },
+        "seed": 42,
+        "class_weight": "balanced",
+        "hypothesis": "The weak slices are moderate-to-high headline similarity, where lexical overlap dominates. A pairwise TF-IDF difference with balanced class_weight sharpens the boundary on those overlap-heavy pairs, and C=8.0 gives a stronger fit than the floor/base C=4.0 used previously."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "tfidf_linear",
+      "C": 8.0,
+      "word_ngrams": [
+        1,
+        2
+      ],
+      "char_ngrams": [
+        3,
+        5
+      ],
+      "max_features": 200000,
+      "seed": 42
+    },
+    "seed": 42,
+    "class_weight": "balanced",
+    "hypothesis": "The weak slices are moderate-to-high headline similarity, where lexical overlap dominates. A pairwise TF-IDF difference with balanced class_weight sharpens the boundary on those overlap-heavy pairs, and C=8.0 gives a stronger fit than the floor/base C=4.0 used previously."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6800962116656645,
+      0.6831028262176789,
+      0.666867107636801,
+      0.6692723992784125,
+      0.6802884615384616
+    ],
+    "mean": 0.6759254012674037,
+    "se": 0.0032730910634115773,
+    "minutes": 0.508,
+    "metric": "accuracy"
+  }
+}

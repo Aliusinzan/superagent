@@ -1,0 +1,53 @@
+{
+  "task_dir": "/home/user/sa_data/tasks/headlines_ctr_clean",
+  "modality": "text",
+  "target": "label_pairwise",
+  "classes": [
+    0,
+    1
+  ],
+  "metric": "accuracy",
+  "feature_cols": [
+    "headline_A",
+    "headline_B"
+  ],
+  "text_cols": [
+    "headline_A",
+    "headline_B"
+  ],
+  "image_col": null,
+  "id_col": null,
+  "has_val": true,
+  "n_rows": {
+    "train": 8301,
+    "val": 940,
+    "test": 3232
+  },
+  "positive_label": 1,
+  "readme": "Use your SuperAgent to predict which of two headlines had the higher observed click-through rate (clicks divided by impressions) in an A/B test. Each CSV contains three columns. Use `headline_A` and `headline_B` as input. The target `label_pairwise` is `1` if A had the higher rate and `0` if B did.\n\nUse `train.csv` (8,301 pairs) and `val.csv` (940 pairs) for model development and validation. Use the labeled `test.csv` (3,232 pairs) only for final evaluation and report **test accuracy**.\n",
+  "sources": {
+    "files": {
+      "train": {
+        "X": "train.csv"
+      },
+      "test": {
+        "X": "test.csv"
+      },
+      "val": {
+        "X": "val.csv"
+      }
+    },
+    "test_label_file_ignored": false,
+    "layout": "tables",
+    "inputs": "readme",
+    "parse_check": {
+      "agree": [
+        "metric",
+        "target",
+        "column_names: all 2 recovered"
+      ]
+    }
+  },
+  "warnings": [],
+  "multilabel": null
+}

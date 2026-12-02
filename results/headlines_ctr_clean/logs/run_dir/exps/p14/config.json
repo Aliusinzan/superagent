@@ -1,0 +1,23 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "tfidf_linear",
+    "C": 8.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42
+  },
+  "seed": 42,
+  "class_weight": "balanced",
+  "hypothesis": "The weak slices are moderate-to-high headline similarity, where lexical overlap dominates. A pairwise TF-IDF difference with balanced class_weight sharpens the boundary on those overlap-heavy pairs, and C=8.0 gives a stronger fit than the floor/base C=4.0 used previously."
+}

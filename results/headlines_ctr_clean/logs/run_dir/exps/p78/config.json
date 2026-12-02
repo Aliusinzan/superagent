@@ -1,0 +1,18 @@
+{
+  "family": "finetune_text",
+  "model": "microsoft/deberta-v3-base",
+  "max_len": 256,
+  "batch_size": 16,
+  "grad_accum": 1,
+  "epochs": 3,
+  "lr": 2e-05,
+  "precision": "bf16",
+  "max_steps": 3000,
+  "seed": 42,
+  "pair": [
+    "headline_A",
+    "headline_B"
+  ],
+  "pair_mode": "difference",
+  "hypothesis": "A fine-tuned transformer on the concatenated headline pair can learn the antisymmetric relation directly from token-level context, unlike frozen encoder stacks that have plateaued at 0.772. Deberta-v3-base is registered for finetune_text and fits the remaining budget."
+}

@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47",
+    "p20",
+    "p41"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "Adding both p20 and p41 to the incumbent p65 stack provides complementary signal on the weak pair_similarity slices ([0.4,0.6) and [0.6,0.8)) without the dilution seen when only one was added. The previous p67/p68 attempts with p20 alone were inconclusive, and p41 alone was refuted earlier, but their joint inclusion may capture distinct textual cues that the stack can exploit together."
+}

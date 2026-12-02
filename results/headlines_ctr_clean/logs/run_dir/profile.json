@@ -1,0 +1,165 @@
+{
+  "modality": "text",
+  "metric": "accuracy",
+  "n_classes": 2,
+  "rows": {
+    "train": 8301,
+    "val": 940,
+    "test": 3232
+  },
+  "n_features": 2,
+  "class_balance": {
+    "0": {
+      "count": 4126,
+      "share": 0.497
+    },
+    "1": {
+      "count": 4175,
+      "share": 0.503
+    }
+  },
+  "duplicate_train_rows": 0,
+  "columns": {
+    "headline_A": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 7616,
+      "kind": "text",
+      "tokens_p": {
+        "5": 9,
+        "50": 15,
+        "95": 19,
+        "99": 21
+      },
+      "chars_p50": 84,
+      "dup_rate": 0.0825,
+      "non_ascii_share": 0.001
+    },
+    "headline_B": {
+      "dtype": "str",
+      "missing": 0,
+      "n_unique": 7662,
+      "kind": "text",
+      "tokens_p": {
+        "5": 9,
+        "50": 15,
+        "95": 20,
+        "99": 21
+      },
+      "chars_p50": 84,
+      "dup_rate": 0.077,
+      "non_ascii_share": 0.001
+    }
+  },
+  "warnings": [],
+  "text_truncation": {
+    "tokens_p95": 49,
+    "max_len": 256,
+    "tokens_p95_per_column": 26,
+    "max_len_per_column": 256,
+    "basis": "p95 words x 1.3 subwords"
+  },
+  "samples_per_class": {
+    "0": [
+      {
+        "headline_A": "Nearly 75% of our crops have vanished in the last 100 years. Where the heck did they go?",
+        "headline_B": "100 years ago, people were eating things that most of us will never taste."
+      },
+      {
+        "headline_A": "Is It OK For This Comic To Humiliate These People? Yes, Because These People Are Horrible.",
+        "headline_B": "This Man Decided To Humiliate A Hate Group. Hilarity Ensues."
+      },
+      {
+        "headline_A": "Why Is Cocaine Illegal? Because Racism.",
+        "headline_B": "Think Of Every Rational Reason Why Cocaine Is Illegal. Now Throw Them Out The Window."
+      }
+    ],
+    "1": [
+      {
+        "headline_A": "I Love What This City Looks Like Through The Eyes Of Its Women",
+        "headline_B": "Could Women Be The Secret To Detroit\u2019s Urban Renaissance?"
+      },
+      {
+        "headline_A": "30 Seconds Of Talking Cats That'll Make You Smile",
+        "headline_B": "In 30 Seconds These Talking Cats Will Make You Smile Than The 'Air Bud' Franchise Ever Did"
+      },
+      {
+        "headline_A": "A Man Said She Was Too Old To Be With Him In Public. Clearly He's Not Around Anymore.",
+        "headline_B": "Too Old To Be Seen On Dates In Public? How About Being An Underwear Model?"
+      }
+    ]
+  },
+  "leak_suspects": [],
+  "structure": {
+    "parallel_inputs": [
+      [
+        "headline_A",
+        "headline_B",
+        "text"
+      ]
+    ],
+    "antisymmetry": {
+      "pair": [
+        "headline_A",
+        "headline_B"
+      ],
+      "positive_share": 0.503,
+      "balanced": true,
+      "swapped_rows": 0,
+      "swapped_flip_rate": null,
+      "evidence": "flip_test",
+      "flip_test": {
+        "verdict": "antisymmetric",
+        "swapped_acc_vs_flipped_label": 0.6273,
+        "swapped_acc_vs_same_label": 0.3727,
+        "heldout_acc": 0.6233,
+        "z_flip": 9.86,
+        "z_signal": 9.55,
+        "rows": 6000,
+        "z": 3.0
+      },
+      "antisymmetric": true
+    },
+    "entity_candidates": [
+      {
+        "kind": "pair_components",
+        "columns": [
+          "headline_A",
+          "headline_B"
+        ],
+        "n_groups": 6119,
+        "recurring_values": 1703,
+        "largest_group": 9,
+        "val_row_overlap": 0.0
+      },
+      {
+        "kind": "column",
+        "columns": [
+          "headline_A"
+        ],
+        "n_groups": 7616,
+        "val_row_overlap": 0.0
+      },
+      {
+        "kind": "column",
+        "columns": [
+          "headline_B"
+        ],
+        "n_groups": 7662,
+        "val_row_overlap": 0.0
+      }
+    ],
+    "duplicate_feature_rows": 0,
+    "val_rows_seen_in_train": 0.0,
+    "conflicting_duplicate_groups": 0,
+    "noise_floor_error_rate": 0.0,
+    "ordinal_candidates": [],
+    "nested_chains": [],
+    "constants": {
+      "constant": [],
+      "complementary": [],
+      "nested": []
+    },
+    "missing_signal": []
+  }
+}

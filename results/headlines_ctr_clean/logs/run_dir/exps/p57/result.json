@@ -1,0 +1,67 @@
+{
+  "exp_id": "p57",
+  "status": "ok",
+  "minutes": 1.02,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pair_tfidf",
+        "a": "headline_A",
+        "b": "headline_B",
+        "C": 4.0,
+        "word_ngrams": [
+          1,
+          2
+        ],
+        "char_ngrams": [
+          3,
+          5
+        ],
+        "max_features": 200000,
+        "seed": 42,
+        "hypothesis": "A pairwise difference model over tfidf_linear with default n-gram settings can capture lexical ordering and overlap differences between headline_A and headline_B, targeting the weak high-overlap pair_similarity slices where the incumbent stack loses 145+ excess errors."
+      }
+    }
+  ],
+  "config": {
+    "family": "pair_tfidf",
+    "a": "headline_A",
+    "b": "headline_B",
+    "C": 4.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42,
+    "hypothesis": "A pairwise difference model over tfidf_linear with default n-gram settings can capture lexical ordering and overlap differences between headline_A and headline_B, targeting the weak high-overlap pair_similarity slices where the incumbent stack loses 145+ excess errors."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6819001803968732,
+      0.6746843054720385,
+      0.6698737221888154,
+      0.6674684305472038,
+      0.6772836538461539
+    ],
+    "mean": 0.6742420584902169,
+    "se": 0.0025793227152869614,
+    "minutes": 0.797,
+    "metric": "accuracy"
+  }
+}

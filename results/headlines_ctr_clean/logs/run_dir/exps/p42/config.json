@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p41"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p35",
+  "hypothesis": "p41, the fine-tuned DeBERTa-v3-base pairwise model, was refuted as a standalone (0.73521), but it may still contribute complementary lexical-overlap signal to the incumbent stack on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate), where the stack still loses 145 excess errors. Adding it as a stack member is a larger change than the single-member additions that have stalled and could beat p35 fold-by-fold."
+}

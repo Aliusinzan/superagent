@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "Qwen/Qwen3-Embedding-4B",
+    "max_len": 256,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "A larger, order-sensitive embedding model (Qwen3-Embedding-4B) in a pairwise difference setup can capture semantic differences between headline_A and headline_B that the current stack members miss, especially on the weak pair_similarity slices where the incumbent loses 145+ excess errors."
+}

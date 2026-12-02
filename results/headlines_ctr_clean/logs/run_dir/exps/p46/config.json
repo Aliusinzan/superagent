@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p20",
+    "p32"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p35",
+  "hypothesis": "The incumbent stack p35 is stalled at 0.7720. p20 and p32 were each refuted when added alone, but together they may provide complementary overlap-sensitive and order-sensitive signal on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate), where the stack loses ~145 excess errors. Adding both previously refuted members alongside confirmed p21/p24 is a larger change than prior single-member additions and may beat the incumbent fold-by-fold."
+}

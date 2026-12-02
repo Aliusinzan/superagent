@@ -1,0 +1,77 @@
+{
+  "exp_id": "p18",
+  "status": "ok",
+  "minutes": 0.843,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "siamese",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "tfidf_linear",
+          "C": 8.0,
+          "word_ngrams": [
+            1,
+            2
+          ],
+          "char_ngrams": [
+            3,
+            5
+          ],
+          "max_features": 200000,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap dominates. A siamese TF-IDF representation preserves order-sensitive alignment between headline_A and headline_B instead of collapsing to a difference vector, giving the linear classifier richer lexical-overlap features for those slices."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "siamese",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "tfidf_linear",
+      "C": 8.0,
+      "word_ngrams": [
+        1,
+        2
+      ],
+      "char_ngrams": [
+        3,
+        5
+      ],
+      "max_features": 200000,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap dominates. A siamese TF-IDF representation preserves order-sensitive alignment between headline_A and headline_B instead of collapsing to a difference vector, giving the linear classifier richer lexical-overlap features for those slices."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6283824413710163,
+      0.6157546602525557,
+      0.6157546602525557,
+      0.6217678893565844,
+      0.6069711538461539
+    ],
+    "mean": 0.6177261610157732,
+    "se": 0.003559042629189448,
+    "minutes": 0.666,
+    "metric": "accuracy"
+  }
+}

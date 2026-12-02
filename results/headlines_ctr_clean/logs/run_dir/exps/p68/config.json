@@ -1,0 +1,17 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47",
+    "p20"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "p20 adds complementary signal to the incumbent p65 stack on weak mid-similarity slices, where p47 already helped but p41 was refuted. Unlike p41, p20 may capture distinct textual cues without diluting the confirmed p47 gain."
+}

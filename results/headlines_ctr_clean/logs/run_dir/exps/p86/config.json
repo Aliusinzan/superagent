@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "p55",
+    "p78",
+    "p41",
+    "p21"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "name": "ladder_stack",
+  "hypothesis": "fallback ladder rung ladder_stack: the round had no admissible proposal"
+}

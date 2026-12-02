@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p20",
+    "p41",
+    "p47"
+  ],
+  "C": 0.25,
+  "drop_corr_above": 0.98,
+  "hypothesis": "Stronger L2 regularization (C=0.25) on the larger 10-member stack can stabilize fold-by-fold gains over p58 better than C=0.5, which was only inconclusive (+0.00084). The complementary members mainly target the weak pair_similarity slices where incumbent loses 160+ excess errors."
+}

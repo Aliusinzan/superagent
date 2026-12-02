@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x01",
+  "name": "heavy_stack",
+  "hypothesis": "default ladder rung heavy_stack"
+}

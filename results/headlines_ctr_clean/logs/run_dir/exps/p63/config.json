@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "p55 is a fine-tuned transformer that encodes raw-text order/overlap signal directly, exactly where the incumbent stack is weakest (near-duplicate and high pair_similarity slices). Although p55 was refuted standalone, the stack can down-weight its noisy predictions while exploiting complementary fold-level signal."
+}

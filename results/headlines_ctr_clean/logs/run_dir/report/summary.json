@@ -1,0 +1,14 @@
+{
+  "time": "2026-12-02T05:12:52",
+  "attempts": [
+    {
+      "text": "This run tackled a binary text classification task (accuracy metric) over 8301 training rows, 940 validation rows and 3232 test rows, with 2 features and 2 classes. Because the validation set shares 0.0% of its rows' entities with train (below the 10% threshold), the design used grouped validation with 5 folds and a 925-row holdout, pooling the validation rows into training. This guards against optimistic scores from entities that would be unseen at test time.\n\nThe search ran 91 experiments (all successful) against 90 hypotheses: 6 confirmed, 81 refuted, 3 inconclusive, with 2 hypotheses from the analyst. The strategy was hybrid+, with a planner driving 89 rounds and a heavy-model stage gated by a probe. The probe `g01` beat the `floor` baseline by +0.0239 (paired folds, se 0.0041), which cleared the 1.0-SE escalation threshold and justified trying large fine-tunes; `x01` (DeBERTa-v3-large) confirmed a gain of +0.0534, while `x02` (e5-large-v2) was refuted at -0.0028.\n\nMost standalone pairwise ideas failed: TF-IDF variants, GBDT-over-stats models and frozen embedding differences all landed well below the stack, and many stack-member additions were neutral or slightly negative. The confirmed wins came from adding complementary members to the stack: `p35` (+0.0041 from p21 and p24), `p58` (+0.0023 from p55) and `p65` (+0.0026 from p47). Regularization sweeps around C were consistently refuted, so the stack's default setting held.\n\n`p65` was selected as both best and simplest within one standard error, reaching CV 0.7769 against a floor holdout of 0.6778. Its holdout score of 0.7773 dropped only -0.0004, comfortably inside the 0.0276 guard. The planner stopped after 3 rounds with nothing run; cost caps were 18.0 CNY for the task and 16.0 CNY per attempt.",
+      "numbers": 32,
+      "untraceable": [],
+      "ok": true,
+      "finish_reason": "stop"
+    }
+  ],
+  "included": true,
+  "error": null
+}

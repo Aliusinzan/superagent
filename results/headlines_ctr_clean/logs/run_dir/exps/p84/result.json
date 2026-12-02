@@ -1,0 +1,71 @@
+{
+  "exp_id": "p84",
+  "status": "ok",
+  "minutes": 11.272,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "finetune_text",
+        "model": "BAAI/bge-small-en-v1.5",
+        "max_len": 256,
+        "batch_size": 16,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 2e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "name": "ladder_5_pair_diff_finetune",
+        "hypothesis": "fallback ladder rung ladder_5_pair_diff_finetune: the round had no admissible proposal"
+      }
+    }
+  ],
+  "config": {
+    "family": "finetune_text",
+    "model": "BAAI/bge-small-en-v1.5",
+    "max_len": 256,
+    "batch_size": 16,
+    "grad_accum": 1,
+    "epochs": 3,
+    "lr": 2e-05,
+    "precision": "bf16",
+    "max_steps": 3000,
+    "seed": 42,
+    "pair": [
+      "headline_A",
+      "headline_B"
+    ],
+    "pair_mode": "difference",
+    "name": "ladder_5_pair_diff_finetune",
+    "hypothesis": "fallback ladder rung ladder_5_pair_diff_finetune: the round had no admissible proposal"
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7396271797955503,
+      0.7161755862898377,
+      0.746241731809982,
+      0.7023451593505713,
+      0.75
+    ],
+    "mean": 0.7308779314491882,
+    "se": 0.009242638288472835,
+    "minutes": 8.952,
+    "metric": "accuracy"
+  }
+}

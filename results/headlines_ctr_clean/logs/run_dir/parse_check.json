@@ -1,0 +1,20 @@
+{
+  "time": "2026-12-02T00:58:11",
+  "agree": [
+    "metric",
+    "target",
+    "column_names: all 2 recovered"
+  ],
+  "warnings": [],
+  "rename": null,
+  "error": null,
+  "skipped": null,
+  "reply": {
+    "metric": "test accuracy",
+    "target": "label_pairwise",
+    "column_names": [
+      "headline_A",
+      "headline_B"
+    ]
+  }
+}

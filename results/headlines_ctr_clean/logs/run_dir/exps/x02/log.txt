@@ -1,0 +1,4 @@
+--- start 2026-12-02 01:40:25
+[worker] heavy_2_pair_diff_ft_e5-large-v2: train 9241, val 0
+[worker] CV 0.7563 ± 0.0058, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

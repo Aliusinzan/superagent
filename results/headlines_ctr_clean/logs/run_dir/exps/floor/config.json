@@ -1,0 +1,6 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "name": "floor_pair_tfidf"
+}

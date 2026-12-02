@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24"
+  ],
+  "C": 0.25,
+  "drop_corr_above": 0.98,
+  "incumbent": "p35",
+  "hypothesis": "The incumbent stack at C=1.0 is near a local optimum; reducing C to 0.25 may smooth the member weights and improve fold-by-fold stability on the weak pair_similarity slices, where the stack currently makes 145+ excess errors."
+}

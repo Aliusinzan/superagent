@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p09"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack underperforms on moderate-to-high pair_similarity slices where lexical-overlap cues dominate. p09 is a finished member not yet included in stacks and likely provides complementary signal on these slices; adding it to the incumbent member set should improve fold-by-fold accuracy."
+}

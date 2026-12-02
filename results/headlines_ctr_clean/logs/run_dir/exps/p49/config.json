@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p47"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "p47 is a pairwise BAAI/bge-large-en-v1.5 model that was refuted standalone (cv 0.70274), but its strong encoder may capture complementary semantic-order signal when stacked with the incumbent members. The stack can down-weight its noisy standalone predictions while exploiting any fold-level overlap with existing members."
+}

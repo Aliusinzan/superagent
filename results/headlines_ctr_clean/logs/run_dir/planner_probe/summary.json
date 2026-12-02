@@ -1,0 +1,63 @@
+{
+  "incumbent": "g01",
+  "rounds": 3,
+  "stop_reason": "2 stop answers",
+  "llm_error": null,
+  "llm_transient": false,
+  "hypotheses": [
+    {
+      "id": "hg01",
+      "status": "confirmed",
+      "round": 1,
+      "exp_id": "g01",
+      "incumbent": "floor",
+      "hypothesis": "default ladder rung ladder_4_pair_diff_embed",
+      "evidence": "no-LLM default ladder (fixed order per route)",
+      "predicted_gain": 0.001,
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "BAAI/bge-small-en-v1.5",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "name": "ladder_4_pair_diff_embed",
+        "hypothesis": "default ladder rung ladder_4_pair_diff_embed"
+      },
+      "proposed_config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "BAAI/bge-small-en-v1.5"
+        },
+        "name": "ladder_4_pair_diff_embed"
+      },
+      "source": "probe",
+      "time": "2026-12-02T00:59:36",
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.023930049956057187,
+        "se": 0.004115801206665981,
+        "lower": 0.020057226813642682,
+        "accept": true,
+        "reason": "lower bound above zero"
+      },
+      "observed_gain": 0.023930049956057187,
+      "cv": 0.7056266334011749,
+      "se": 0.0031464778646881335
+    }
+  ],
+  "minutes_used": 1.42
+}

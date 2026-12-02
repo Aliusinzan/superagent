@@ -1,0 +1,67 @@
+{
+  "exp_id": "p27",
+  "status": "ok",
+  "minutes": 0.625,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pair_tfidf",
+        "a": "headline_A",
+        "b": "headline_B",
+        "C": 1.0,
+        "word_ngrams": [
+          1,
+          2
+        ],
+        "char_ngrams": [
+          4,
+          6
+        ],
+        "max_features": 300000,
+        "seed": 42,
+        "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. A pairwise difference over TF-IDF with longer char n-grams [4,6] captures subword overlap patterns not present in the default [3,5] floor, and C=1.0 with more features provides a sharper complementary signal."
+      }
+    }
+  ],
+  "config": {
+    "family": "pair_tfidf",
+    "a": "headline_A",
+    "b": "headline_B",
+    "C": 1.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      4,
+      6
+    ],
+    "max_features": 300000,
+    "seed": 42,
+    "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. A pairwise difference over TF-IDF with longer char n-grams [4,6] captures subword overlap patterns not present in the default [3,5] floor, and C=1.0 with more features provides a sharper complementary signal."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6939266386049309,
+      0.6746843054720385,
+      0.6764882742032472,
+      0.6620565243535779,
+      0.6784855769230769
+    ],
+    "mean": 0.6771282639113743,
+    "se": 0.005087079436841014,
+    "minutes": 0.486,
+    "metric": "accuracy"
+  }
+}

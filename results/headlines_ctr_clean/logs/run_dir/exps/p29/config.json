@@ -1,0 +1,17 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "linear",
+    "C": 0.5,
+    "penalty": "l1",
+    "scaling": "quantile",
+    "encoding": "onehot",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and token-statistic interactions dominate. Previous GBDT stats attempts overfit badly (p26/p28), but a linear base with L1 regularization and quantile scaling on text_repr=stats should learn sparse, stable token-statistic differences that complement the transformer members without overfitting."
+}

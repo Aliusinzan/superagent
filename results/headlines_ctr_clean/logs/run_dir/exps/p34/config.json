@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p20"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack is weak on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. p20 is a finished pairwise member not yet included in the incumbent stack and may provide complementary overlap-sensitive signal, improving fold-by-fold accuracy on those slices."
+}

@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p20"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.98,
+  "incumbent": "p35",
+  "hypothesis": "p20 was refuted when added alone to the older stack, but with p21 and p24 already in the incumbent it may add complementary overlap-sensitive signal on the weak pair_similarity slices. Lowering C from 1.0 to 0.5 provides stronger regularization that could stabilize the larger member set and improve fold-by-fold accuracy."
+}

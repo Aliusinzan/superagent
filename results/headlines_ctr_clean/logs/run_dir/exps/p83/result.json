@@ -1,0 +1,77 @@
+{
+  "exp_id": "p83",
+  "status": "ok",
+  "minutes": 0.193,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "gbdt",
+          "n_estimators": 300,
+          "learning_rate": 0.05,
+          "num_leaves": 31,
+          "min_child_samples": 20,
+          "subsample": 1.0,
+          "colsample_bytree": 1.0,
+          "reg_lambda": 0.0,
+          "encoding": "native",
+          "seed": 42
+        },
+        "seed": 42,
+        "text_repr": "stats",
+        "name": "ladder_3_pair_diff_stats_gbdt",
+        "hypothesis": "fallback ladder rung ladder_3_pair_diff_stats_gbdt: the round had no admissible proposal"
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "gbdt",
+      "n_estimators": 300,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 20,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "reg_lambda": 0.0,
+      "encoding": "native",
+      "seed": 42
+    },
+    "seed": 42,
+    "text_repr": "stats",
+    "name": "ladder_3_pair_diff_stats_gbdt",
+    "hypothesis": "fallback ladder rung ladder_3_pair_diff_stats_gbdt: the round had no admissible proposal"
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.5616355983162958,
+      0.565844858689116,
+      0.5628382441371016,
+      0.5778713168971737,
+      0.5793269230769231
+    ],
+    "mean": 0.569503388223322,
+    "se": 0.003783088482803602,
+    "minutes": 0.132,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "C": 16.0,
+  "word_ngrams": [
+    1,
+    2
+  ],
+  "char_ngrams": [
+    3,
+    5
+  ],
+  "max_features": 200000,
+  "seed": 42,
+  "hypothesis": "The incumbent stack's weak slices are headline pairs with moderate-to-high similarity. A pairwise TF-IDF difference model with much stronger C (16 vs 4/8) can fit those similarity-sensitive boundaries more sharply, and its out-of-fold predictions may add complementary signal to the stack."
+}

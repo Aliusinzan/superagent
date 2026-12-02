@@ -1,0 +1,21 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "n_estimators": 400,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 20,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "A pairwise GBDT over text_repr stats can capture non-linear lexical/similarity interactions that the linear stack members miss, especially on the weak pair_similarity slices where accuracy drops to 0.614-0.672."
+}

@@ -1,0 +1,12 @@
+{
+  "task_dir": "/home/user/sa_data/tasks/headlines_ctr_clean",
+  "inputs": {
+    "README.md": "020196bc21301804050b7542fa0a6371510ae87a10d16b30d71fbc2eef183c82",
+    "test.csv": "b4d11a6860b967f426685a313e05d5e4217cfe83767ad94ba1cf2eb8f175b1c5",
+    "train.csv": "cf728ca87cc5f187cae90b86a38406ba2ef981601cc662a6815b429bee748d0c",
+    "val.csv": "155b4c658c5308af5af5db38009c513d2888a13ea981c2471102cf00db056a14"
+  },
+  "sealed_test_X": "968ddd50cdf6199bbb4899d2cfa535e6b61fdb14992a1e434a35d8ca6fb36c16",
+  "test_rows": 3232,
+  "pooled_val_rows": 940
+}

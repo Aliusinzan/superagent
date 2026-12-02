@@ -1,0 +1,18 @@
+{
+  "family": "finetune_text",
+  "model": "microsoft/deberta-v3-base",
+  "max_len": 64,
+  "batch_size": 8,
+  "grad_accum": 1,
+  "epochs": 3,
+  "lr": 1e-05,
+  "precision": "bf16",
+  "max_steps": 3000,
+  "seed": 42,
+  "pair": [
+    "headline_A",
+    "headline_B"
+  ],
+  "pair_mode": "difference",
+  "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where order-sensitive lexical overlap matters. A fine-tuned DeBERTa-v3-base pairwise difference model can learn these lexical-overlap cues directly from the paired headlines, unlike frozen embedders or TF-IDF stats which failed."
+}

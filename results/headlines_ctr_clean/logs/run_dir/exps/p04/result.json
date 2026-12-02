@@ -1,0 +1,77 @@
+{
+  "exp_id": "p04",
+  "status": "ok",
+  "minutes": 0.987,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "siamese",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "tfidf_linear",
+          "C": 4.0,
+          "word_ngrams": [
+            1,
+            2
+          ],
+          "char_ngrams": [
+            3,
+            5
+          ],
+          "max_features": 200000,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "Siamese mode over tfidf_linear will provide a complementary pairwise representation to the difference mode used by the floor, potentially capturing symmetric similarity signals that difference mode misses."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "siamese",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "tfidf_linear",
+      "C": 4.0,
+      "word_ngrams": [
+        1,
+        2
+      ],
+      "char_ngrams": [
+        3,
+        5
+      ],
+      "max_features": 200000,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "Siamese mode over tfidf_linear will provide a complementary pairwise representation to the difference mode used by the floor, potentially capturing symmetric similarity signals that difference mode misses."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6265784726398076,
+      0.6145520144317499,
+      0.6145520144317499,
+      0.6223692122669874,
+      0.6063701923076923
+    ],
+    "mean": 0.6168843812155973,
+    "se": 0.0035034755473896378,
+    "minutes": 0.792,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21"
+  ],
+  "C": 8.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where complementary lexical-overlap signal matters. p21 is an available finished member not yet in the incumbent stack, and C=8.0 lets the stack weight its complementary signal more sharply than the near-tied C=1/2/4 attempts."
+}

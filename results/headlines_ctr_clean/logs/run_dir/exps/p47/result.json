@@ -1,0 +1,65 @@
+{
+  "exp_id": "p47",
+  "status": "ok",
+  "minutes": 0.9,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "BAAI/bge-large-en-v1.5",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A stronger text encoder (BAAI/bge-large-en-v1.5) in pairwise difference mode can capture finer semantic ordering signal than the incumbent stack members, especially on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate) where the stack loses 145+ excess errors."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "BAAI/bge-large-en-v1.5",
+      "max_len": 256,
+      "batch_size": 64,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A stronger text encoder (BAAI/bge-large-en-v1.5) in pairwise difference mode can capture finer semantic ordering signal than the incumbent stack members, especially on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate) where the stack loses 145+ excess errors."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6987372218881539,
+      0.6885147324113049,
+      0.7131689717378232,
+      0.7041491280817799,
+      0.7091346153846154
+    ],
+    "mean": 0.7027409339007356,
+    "se": 0.00430128274819348,
+    "minutes": 0.753,
+    "metric": "accuracy"
+  }
+}

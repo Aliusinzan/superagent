@@ -1,0 +1,69 @@
+{
+  "exp_id": "p21",
+  "status": "ok",
+  "minutes": 28.557,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "finetune_text",
+        "model": "microsoft/deberta-v3-base",
+        "max_len": 64,
+        "batch_size": 8,
+        "grad_accum": 1,
+        "epochs": 2,
+        "lr": 1e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "hypothesis": "The incumbent stack is weak on pair_similarity slices [0.4,0.8), where lexical-overlap and subtle paraphrase cues dominate. A pairwise difference over a fine-tuned DeBERTa-v3-base can learn order-sensitive semantic differences between headline_A and headline_B, providing complementary signal to the frozen-embedding and TF-IDF attempts that were refuted."
+      }
+    }
+  ],
+  "config": {
+    "family": "finetune_text",
+    "model": "microsoft/deberta-v3-base",
+    "max_len": 64,
+    "batch_size": 8,
+    "grad_accum": 1,
+    "epochs": 2,
+    "lr": 1e-05,
+    "precision": "bf16",
+    "max_steps": 3000,
+    "seed": 42,
+    "pair": [
+      "headline_A",
+      "headline_B"
+    ],
+    "pair_mode": "difference",
+    "hypothesis": "The incumbent stack is weak on pair_similarity slices [0.4,0.8), where lexical-overlap and subtle paraphrase cues dominate. A pairwise difference over a fine-tuned DeBERTa-v3-base can learn order-sensitive semantic differences between headline_A and headline_B, providing complementary signal to the frozen-embedding and TF-IDF attempts that were refuted."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7306073361395069,
+      0.7203848466626579,
+      0.7468430547203848,
+      0.7342152736019242,
+      0.7373798076923077
+    ],
+    "mean": 0.7338860637633562,
+    "se": 0.004319902536232719,
+    "minutes": 22.338,
+    "metric": "accuracy"
+  }
+}

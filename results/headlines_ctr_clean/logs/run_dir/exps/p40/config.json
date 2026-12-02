@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p32"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack p35 gains +0.00409 by adding p21+p24, but still loses 145 excess errors on pair_similarity slices. p32 (Qwen3-Embedding-0.6B pairwise) was inconclusive when added to the older stack p33 (+0.00084), but now that p21+p24 are included its order-sensitive semantic signal may be complementary and lift the weak moderate/high overlap slices."
+}

@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p41",
+    "p47"
+  ],
+  "C": 2.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack is stuck at 0.7720 with weak high-overlap pair_similarity slices ([0.4,0.8) and near-duplicate) contributing 145+ excess errors. p41 and p47 were individually refuted as standalone or single additions, but adding both together with relaxed C=2.0 may add complementary weak-slice signal while the stack down-weights their noise."
+}

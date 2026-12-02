@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The current stack at C=1.0 may be slightly overfitting the strong pairwise members; lowering C to 0.5 adds regularization and can improve fold-by-fold CV, especially on the weak pair_similarity slices where predictions are noisy."
+}

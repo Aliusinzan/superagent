@@ -1,0 +1,120 @@
+{
+  "exp_id": "p61",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24",
+      "p55",
+      "p20",
+      "p41"
+    ],
+    "C": 0.5,
+    "drop_corr_above": 0.98,
+    "hypothesis": "The incumbent stack (p58) already combines p55 with p21/p24, but p20 and p41 remain untested together in this richer member set. Both were previously refuted only in smaller stacks; together they may add complementary overlap/similarity signal for the weak pair_similarity slices ([0.4,0.8) and near-duplicate), where the incumbent still loses 160+ excess errors. C=0.5 regularizes the larger member set."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24",
+          "p55",
+          "p20",
+          "p41"
+        ],
+        "C": 0.5,
+        "drop_corr_above": 0.98,
+        "hypothesis": "The incumbent stack (p58) already combines p55 with p21/p24, but p20 and p41 remain untested together in this richer member set. Both were previously refuted only in smaller stacks; together they may add complementary overlap/similarity signal for the weak pair_similarity slices ([0.4,0.8) and near-duplicate), where the incumbent still loses 160+ excess errors. C=0.5 regularizes the larger member set."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7696933253156946,
+      0.7678893565844859,
+      0.7817197835237523,
+      0.7654840649428744,
+      0.78125
+    ],
+    "mean": 0.7732073060733614,
+    "se": 0.003445462951710071,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24",
+        "p55",
+        "p20",
+        "p41"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p55",
+        "p41",
+        "p21",
+        "p24",
+        "g01",
+        "floor"
+      ],
+      "dropped": [
+        {
+          "name": "p20",
+          "corr": 1.0,
+          "with": "g01",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 0.5,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.014188185161200795,
+        "se": 0.00416667675416746,
+        "lower": 0.010267489930739952,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "x01"
+      },
+      "keep": true,
+      "reason": "gate vs x01: lower bound above zero",
+      "weights": [
+        [
+          0.336936,
+          0.284389,
+          0.235484,
+          -0.02643,
+          -0.148977,
+          0.097779,
+          0.089822,
+          0.09924
+        ]
+      ],
+      "intercept": [
+        0.028644
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

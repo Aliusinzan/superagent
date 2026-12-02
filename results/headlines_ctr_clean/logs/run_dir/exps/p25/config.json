@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p20"
+  ],
+  "C": 8.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and order-sensitive cues dominate. p20 adds complementary signal, and raising C to 8.0 lets the stack weight that signal more sharply than the refuted C=1.0 attempt with p20."
+}

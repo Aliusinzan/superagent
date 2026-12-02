@@ -1,0 +1,33 @@
+{
+  "time": "2026-12-02T02:03:33",
+  "outcomes": [
+    {
+      "slot": "analyst1",
+      "outcome": "admitted",
+      "ratio": 0.0013785972772703775,
+      "minutes": 5.803,
+      "hypothesis": "A stronger multilingual/long-context embedding model (BAAI/bge-m3) in a pairwise difference setup will capture headline semantics better than the current bge-small embedding (g01, cv 0.7056), improving the stack's base member quality."
+    },
+    {
+      "slot": "analyst2",
+      "outcome": "admitted",
+      "ratio": 0.011111111111111112,
+      "minutes": 0.36,
+      "hypothesis": "Siamese mode over tfidf_linear will provide a complementary pairwise representation to the difference mode used by the floor, potentially capturing symmetric similarity signals that difference mode misses."
+    },
+    {
+      "slot": "analyst3",
+      "outcome": "admitted",
+      "ratio": 0.03,
+      "minutes": 0.01,
+      "hypothesis": "A stack with slightly stronger regularization (C=0.5) and more aggressive correlation dropping (0.95) will generalize better than the incumbent stack (C=1.0, drop_corr_above=0.98), reducing overfitting to correlated member predictions."
+    }
+  ],
+  "queued": [
+    "6762c1cbc76b78a1",
+    "b2bc92968f7887a3",
+    "3379531655124b1d"
+  ],
+  "failed": [],
+  "error": null
+}

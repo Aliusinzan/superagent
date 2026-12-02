@@ -1,0 +1,17 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "C": 4.0,
+  "word_ngrams": [
+    1,
+    2
+  ],
+  "char_ngrams": [
+    3,
+    5
+  ],
+  "max_features": 200000,
+  "seed": 42,
+  "hypothesis": "A pairwise difference model over tfidf_linear with default n-gram settings can capture lexical ordering and overlap differences between headline_A and headline_B, targeting the weak high-overlap pair_similarity slices where the incumbent stack loses 145+ excess errors."
+}

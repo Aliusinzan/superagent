@@ -1,0 +1,97 @@
+{
+  "exp_id": "p36",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21"
+    ],
+    "C": 8.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "x03",
+    "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where complementary lexical-overlap signal matters. p21 is an available finished member not yet in the incumbent stack, and C=8.0 lets the stack weight its complementary signal more sharply than the near-tied C=1/2/4 attempts."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21"
+        ],
+        "C": 8.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "x03",
+        "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where complementary lexical-overlap signal matters. p21 is an available finished member not yet in the incumbent stack, and C=8.0 lets the stack weight its complementary signal more sharply than the near-tied C=1/2/4 attempts."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7763078773301263,
+      0.7546602525556224,
+      0.7859290438965725,
+      0.7540589296452195,
+      0.7674278846153846
+    ],
+    "mean": 0.767676797608585,
+    "se": 0.0061748634089289775,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p21",
+        "g01",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 8.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": -0.00024038461538460342,
+        "se": 0.0008630204656941012,
+        "lower": -0.0010524563030317629,
+        "accept": false,
+        "reason": "lower bound not above zero",
+        "incumbent": "x03"
+      },
+      "keep": false,
+      "reason": "gate vs x03: lower bound not above zero",
+      "weights": [
+        [
+          0.37124,
+          0.367459,
+          0.028372,
+          0.121419,
+          0.120333
+        ]
+      ],
+      "intercept": [
+        0.028966
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.001
+}

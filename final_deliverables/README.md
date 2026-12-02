@@ -120,8 +120,8 @@ cloud link and put the link + SHA-256 in `released_tasks/<task>/solution/MODEL_L
 - [x] `superagent_v1.0/` (git archive of `v1.0`)
 - [ ] `report.pdf`
 - [ ] `AI_usage_statement.pdf`
-- [ ] coupon: `predictions.csv`, `test_metrics.json`, `run_report.md`, `hashes.json`, `solution/`, `logs/` (incl. ledger, costs, k4, verify)
-- [ ] headlines: same
+- [x] coupon: `predictions.csv`, `run_report.md`, `hashes.json`, `solution/`, `logs/` (incl. ledger, costs, k4, verify) staged s94, hashes re-checked; [ ] `test_metrics.json` (team scores once: `results/README.md`)
+- [x] headlines: same, incl. full `solution/model/` (6.35 GB) staged s94, hashes re-checked; [ ] `test_metrics.json`
 - [ ] `ablation/` (s92 table + per-arm summaries)
 - [ ] `evidence/` (fault suite 14/14 summary, pytest result, K4 recount, cost summary)
 - [ ] internal roadmap and placeholders deleted

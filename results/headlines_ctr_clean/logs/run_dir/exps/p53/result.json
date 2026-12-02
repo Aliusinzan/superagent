@@ -1,0 +1,110 @@
+{
+  "exp_id": "p53",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24",
+      "p41",
+      "p47"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "hypothesis": "The incumbent stack is stuck at 0.7720, and single-member additions of p41 and p47 were refuted individually. Adding both together gives the stack two complementary views: p47's stronger semantic-order signal from bge-large and p41's diverse signal, which may jointly improve the weak high-overlap pair_similarity slices where the incumbent loses 145+ excess errors."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24",
+          "p41",
+          "p47"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "hypothesis": "The incumbent stack is stuck at 0.7720, and single-member additions of p41 and p47 were refuted individually. Adding both together gives the stack two complementary views: p47's stronger semantic-order signal from bge-large and p41's diverse signal, which may jointly improve the weak high-overlap pair_similarity slices where the incumbent loses 145+ excess errors."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7600721587492484,
+      0.7636800962116657,
+      0.7799158147925436,
+      0.7612748045700541,
+      0.7764423076923077
+    ],
+    "mean": 0.7682770364031638,
+    "se": 0.0041207762903787745,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24",
+        "p41",
+        "p47"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p41",
+        "p21",
+        "p24",
+        "g01",
+        "p47",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.009257915491003276,
+        "se": 0.004504788094003248,
+        "lower": 0.005019069466595431,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "x01"
+      },
+      "keep": true,
+      "reason": "gate vs x01: lower bound above zero",
+      "weights": [
+        [
+          0.360742,
+          0.268468,
+          0.059966,
+          -0.047774,
+          0.090555,
+          0.061478,
+          0.0819,
+          0.10716
+        ]
+      ],
+      "intercept": [
+        0.026612
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

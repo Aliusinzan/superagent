@@ -1,0 +1,75 @@
+{
+  "exp_id": "p23",
+  "status": "ok",
+  "minutes": 0.279,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "gbdt",
+          "n_estimators": 400,
+          "learning_rate": 0.05,
+          "num_leaves": 63,
+          "min_child_samples": 10,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 1.0,
+          "encoding": "native",
+          "seed": 42
+        },
+        "seed": 42,
+        "text_repr": "stats",
+        "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where lexical-overlap and order-sensitive cues dominate. A pairwise difference over GBDT text_repr=stats provides non-linear interactions of headline_A/headline_B token statistics that TF-IDF and frozen-embedding attempts missed, and should complement the stack."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "gbdt",
+      "n_estimators": 400,
+      "learning_rate": 0.05,
+      "num_leaves": 63,
+      "min_child_samples": 10,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "encoding": "native",
+      "seed": 42
+    },
+    "seed": 42,
+    "text_repr": "stats",
+    "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where lexical-overlap and order-sensitive cues dominate. A pairwise difference over GBDT text_repr=stats provides non-linear interactions of headline_A/headline_B token statistics that TF-IDF and frozen-embedding attempts missed, and should complement the stack."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.565844858689116,
+      0.5568250150330728,
+      0.5856885147324113,
+      0.5646422128683103,
+      0.5618990384615384
+    ],
+    "mean": 0.5669799279568898,
+    "se": 0.004927992531292604,
+    "minutes": 0.205,
+    "metric": "accuracy"
+  }
+}

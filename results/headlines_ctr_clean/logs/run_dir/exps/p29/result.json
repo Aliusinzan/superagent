@@ -1,0 +1,67 @@
+{
+  "exp_id": "p29",
+  "status": "ok",
+  "minutes": 0.158,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "linear",
+          "C": 0.5,
+          "penalty": "l1",
+          "scaling": "quantile",
+          "encoding": "onehot",
+          "seed": 42
+        },
+        "seed": 42,
+        "text_repr": "stats",
+        "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and token-statistic interactions dominate. Previous GBDT stats attempts overfit badly (p26/p28), but a linear base with L1 regularization and quantile scaling on text_repr=stats should learn sparse, stable token-statistic differences that complement the transformer members without overfitting."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "linear",
+      "C": 0.5,
+      "penalty": "l1",
+      "scaling": "quantile",
+      "encoding": "onehot",
+      "seed": 42
+    },
+    "seed": 42,
+    "text_repr": "stats",
+    "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and token-statistic interactions dominate. Previous GBDT stats attempts overfit badly (p26/p28), but a linear base with L1 regularization and quantile scaling on text_repr=stats should learn sparse, stable token-statistic differences that complement the transformer members without overfitting."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.5826819001803969,
+      0.582080577269994,
+      0.5959110042092604,
+      0.5904990980156344,
+      0.5805288461538461
+    ],
+    "mean": 0.5863402851658264,
+    "se": 0.002951237899403203,
+    "minutes": 0.097,
+    "metric": "accuracy"
+  }
+}

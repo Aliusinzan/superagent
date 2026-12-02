@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p09",
+    "p10"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.4,0.6), [0.6,0.8), and near-duplicate, where lexical-overlap cues dominate. p09 and p10 are finished pairwise members that capture complementary overlap-sensitive signal; stacking both should reduce fold-by-fold errors on these weak slices."
+}

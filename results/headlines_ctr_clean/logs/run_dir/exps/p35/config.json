@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The incumbent stack lacks p21 and p24, two newer finished members that may capture complementary signal on the weak moderate/high pair_similarity slices ([0.4,0.8) and near-duplicate), where the stack currently loses 154+ excess errors. Adding both at once is a larger change than prior single-member additions and could beat the incumbent fold-by-fold."
+}

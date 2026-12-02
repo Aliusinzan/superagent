@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p35",
+  "hypothesis": "p55 is a fine-tuned transformer that was refuted standalone (cv 0.7488), but it captures raw-text antisymmetry signal that frozen embedding/linear stack members miss. Adding it to the incumbent stack gives the logistic stack a chance to exploit its complementary high-overlap ordering signal while down-weighting its standalone noise."
+}

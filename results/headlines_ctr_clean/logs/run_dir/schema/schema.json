@@ -1,0 +1,11 @@
+{
+  "time": "2026-12-02T02:03:33",
+  "base": "floor",
+  "rounds": [],
+  "rejected": [],
+  "fallback": null,
+  "error": null,
+  "skipped": "floor family 'pair_tfidf' takes no feature_ops",
+  "incumbent_before": "x03",
+  "incumbent": "x03"
+}

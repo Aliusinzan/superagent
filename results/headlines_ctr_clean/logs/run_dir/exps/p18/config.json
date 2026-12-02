@@ -1,0 +1,22 @@
+{
+  "family": "pairwise",
+  "mode": "siamese",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "tfidf_linear",
+    "C": 8.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap dominates. A siamese TF-IDF representation preserves order-sensitive alignment between headline_A and headline_B instead of collapsing to a difference vector, giving the linear classifier richer lexical-overlap features for those slices."
+}

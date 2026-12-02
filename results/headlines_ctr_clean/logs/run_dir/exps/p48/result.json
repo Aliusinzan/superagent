@@ -1,0 +1,65 @@
+{
+  "exp_id": "p48",
+  "status": "ok",
+  "minutes": 1.15,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "cross",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "Qwen/Qwen3-Embedding-0.6B",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "The incumbent stack is stuck at 0.7720 and recent stack-member additions (p20, p32, p41) were all refuted. A pairwise cross mode over Qwen3-Embedding-0.6B captures order-sensitive interaction signal between headline_A and headline_B that difference mode misses, targeting the weak pair_similarity slices where the stack loses ~145 excess errors."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "cross",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "Qwen/Qwen3-Embedding-0.6B",
+      "max_len": 256,
+      "batch_size": 64,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "The incumbent stack is stuck at 0.7720 and recent stack-member additions (p20, p32, p41) were all refuted. A pairwise cross mode over Qwen3-Embedding-0.6B captures order-sensitive interaction signal between headline_A and headline_B that difference mode misses, targeting the weak pair_similarity slices where the stack loses ~145 excess errors."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.5195429945880938,
+      0.5153337342152736,
+      0.523752254960914,
+      0.5351773902585688,
+      0.5294471153846154
+    ],
+    "mean": 0.5246506978814932,
+    "se": 0.0035179434179534227,
+    "minutes": 0.954,
+    "metric": "accuracy"
+  }
+}

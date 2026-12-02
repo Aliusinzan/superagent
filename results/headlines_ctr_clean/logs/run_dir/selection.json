@@ -1,0 +1,70 @@
+{
+  "candidates": [
+    {
+      "name": "floor",
+      "cv_mean": 0.6816965834451177,
+      "cv_se": 0.00607094431879497,
+      "family": "pair_tfidf"
+    },
+    {
+      "name": "g01",
+      "cv_mean": 0.7056266334011749,
+      "cv_se": 0.0031464778646881335,
+      "family": "pairwise"
+    },
+    {
+      "name": "x01",
+      "cv_mean": 0.7590191209121606,
+      "cv_se": 0.004981026895601025,
+      "family": "finetune_text"
+    },
+    {
+      "name": "x03",
+      "cv_mean": 0.7679171822239697,
+      "cv_se": 0.005660913994723119,
+      "family": "stack"
+    },
+    {
+      "name": "p35",
+      "cv_mean": 0.7720050938988854,
+      "cv_se": 0.0041897384683326514,
+      "family": "stack"
+    },
+    {
+      "name": "p58",
+      "cv_mean": 0.7742897595864748,
+      "cv_se": 0.003572184528136896,
+      "family": "stack"
+    },
+    {
+      "name": "p65",
+      "cv_mean": 0.7769351467459179,
+      "cv_se": 0.0032136057870928566,
+      "family": "stack"
+    }
+  ],
+  "pick_final": {
+    "pick_name": "p65",
+    "best_name": "p65",
+    "band": 0.0032136057870928566,
+    "reason": "best is also the simplest within one SE"
+  },
+  "pick": "p65",
+  "final": "p65",
+  "holdout": {
+    "pick": "p65",
+    "cv_mean": 0.7769351467459179,
+    "holdout": 0.7772972972972974,
+    "drop": -0.00036215055137944763,
+    "se": 0.013814423282766558,
+    "threshold": 0.027628846565533115,
+    "overfit": false,
+    "floor": "floor",
+    "floor_holdout": 0.6778378378378378,
+    "fallback": false,
+    "final": "p65",
+    "reason": "holdout drop within the guard",
+    "pick_holdout_se": 0.013435439273823764,
+    "floor_holdout_se": 0.015918752090238027
+  }
+}

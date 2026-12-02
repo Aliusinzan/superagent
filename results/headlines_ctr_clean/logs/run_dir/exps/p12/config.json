@@ -1,0 +1,15 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p04",
+    "p06"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "Adding the two untried finished members p04 and p06 to the incumbent stack provides complementary signal that the current x01/x02/g01/floor combination lacks, especially for the weak moderate-to-high pair_similarity slices where the incumbent loses 73+ excess errors."
+}

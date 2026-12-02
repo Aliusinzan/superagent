@@ -1,0 +1,27 @@
+ledgers/t-ae5afc7bebb3533a  (/home/user/sa/final/runs/ledgers/t-ae5afc7bebb3533a/llm_calls.jsonl)
+  coupon-a1 [2026-12-01 22:28] 372 calls                      in 2,487,099  out  231,789  CNY 12.557480000 official  6.278740000 platform
+      purpose analyst              1 calls                        in     4,643  out    2,000  CNY 0.047893500 official  0.023946750 platform
+      purpose analyst:repair       1 calls                        in     4,693  out      912  CNY 0.008341000 official  0.004170500 platform
+      purpose codegen              1 calls                        in     2,043  out      599  CNY 0.017280000 official  0.008640000 platform
+      purpose codegen_repair       2 calls                        in     5,521  out    1,219  CNY 0.010397000 official  0.005198500 platform
+      purpose parse_check          1 calls                        in       424  out      125  CNY 0.000924000 official  0.000462000 platform
+      purpose planner              360 calls                      in 2,400,295  out  222,920  CNY 12.341452500 official  6.170726250 platform
+      purpose planner:repair       3 calls                        in    22,716  out    1,987  CNY 0.030664000 official  0.015332000 platform
+      purpose report               1 calls                        in    37,837  out      510  CNY 0.039877000 official  0.019938500 platform
+      purpose schema               2 calls                        in     8,927  out    1,517  CNY 0.060651000 official  0.030325500 platform
+      model DeepSeek-V4-Pro        315 calls                      in 2,073,985  out  198,345  CNY 12.010590000 official  6.005295000 platform
+      model DeepSeek-V4.1-Flash    57 calls                       in   413,114  out   33,444  CNY 0.546890000 official  0.273445000 platform
+
+ledgers/t-ec8998cd3b6dd4d0  (/home/user/sa/final/runs/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl)
+  headlines-a1 [2026-12-02 00:58] 183 calls                      in 1,422,290  out   53,992  CNY 7.057263000 official  3.528631500 platform
+      purpose analyst              1 calls                        in     5,779  out      785  CNY 0.036603000 official  0.018301500 platform
+      purpose heavy_critic         1 calls                        in       979  out      294  CNY 0.008374500 official  0.004187250 platform
+      purpose heavy_decision       1 calls                        in       789  out      123  CNY 0.005211000 official  0.002605500 platform
+      purpose parse_check          1 calls                        in       262  out       31  CNY 0.000386000 official  0.000193000 platform
+      purpose planner              178 calls                      in 1,395,534  out   52,295  CNY 6.985885500 official  3.492942750 platform
+      purpose report               1 calls                        in    18,947  out      464  CNY 0.020803000 official  0.010401500 platform
+      model DeepSeek-V4-Pro        181 calls                      in 1,403,081  out   53,497  CNY 7.036074000 official  3.518037000 platform
+      model DeepSeek-V4.1-Flash    2 calls                        in    19,209  out      495  CNY 0.021189000 official  0.010594500 platform
+
+ALL (2 ledgers)              555 calls                      in 3,909,389  out  285,781  CNY 19.614743000 official  9.807371500 platform
+official = course-accounted cost (caps, budget); platform = what the serving platform bills.

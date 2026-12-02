@@ -1,0 +1,23 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "backend": "catboost",
+    "device": "cpu",
+    "n_estimators": 1500,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 20,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 10.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap and token-statistic interactions dominate. A pairwise difference over GBDT text_repr=stats failed with CatBoost at depth 127 (p26, cv 0.567), but that deep configuration likely overfit. A shallower CatBoost with 63 leaves and stronger regularization (min_child_samples=20, reg_lambda=10) may capture overlap cues without overfitting, providing complementary signal for future stacking."
+}

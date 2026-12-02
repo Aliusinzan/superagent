@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p47",
+    "p74"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "p65",
+  "hypothesis": "p74 is a pairwise embed_linear with intfloat/e5-base-v2; although individually refuted (0.7083), its ordering-sensitive embedding difference may complement the incumbent stack on weak near-duplicate and mid-similarity slices without the dilution observed from p20/p41. Unlike stacking p20/p41, p74 brings a fresh semantic representation not already correlated with confirmed members."
+}

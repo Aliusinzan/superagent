@@ -1,0 +1,22 @@
+{
+  "family": "pairwise",
+  "mode": "siamese",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "tfidf_linear",
+    "C": 4.0,
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "char_ngrams": [
+      3,
+      5
+    ],
+    "max_features": 200000,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "Siamese mode over tfidf_linear will provide a complementary pairwise representation to the difference mode used by the floor, potentially capturing symmetric similarity signals that difference mode misses."
+}

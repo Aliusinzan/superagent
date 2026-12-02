@@ -1,0 +1,32 @@
+{
+  "cmd": [
+    "/home/user/sa_repo/.venv/bin/python",
+    "-m",
+    "superagent",
+    "run",
+    "/home/user/sa_data/tasks/headlines_ctr_clean",
+    "--out",
+    "/home/user/sa/final/runs/headlines",
+    "--timeout-min",
+    "120",
+    "--strategy",
+    "hybrid+",
+    "--budget-min",
+    "720",
+    "--watchdog"
+  ],
+  "cwd": "/home/user/sa_repo",
+  "max_restarts": 3,
+  "restarts": [],
+  "schedule": "sa_watch_92a6218d19",
+  "every_min": 10,
+  "updated": "2026-12-02T00:58:10",
+  "created": 1796144290.9387312,
+  "gave_up": false,
+  "env": {
+    "SA_LLM_BASE_URL": "https://aigc-api.hkust-gz.edu.cn/api/v2",
+    "SA_LLM_PROXY": "socks5://127.0.0.1:1080",
+    "HF_ENDPOINT": "https://hf-mirror.com",
+    "HF_HOME": "/home/user/hf_home"
+  }
+}

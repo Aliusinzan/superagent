@@ -1,0 +1,21 @@
+{
+  "scheme": "grouped",
+  "reason": "val shares 0.0% of rows' entities with train (< 10%): entities unseen at test time",
+  "n_folds": 5,
+  "seeds": [
+    42
+  ],
+  "n_repeats": 1,
+  "holdout_rows": 925,
+  "fold_sizes": [
+    1663,
+    1663,
+    1663,
+    1663,
+    1664
+  ],
+  "group_source": "pair_components",
+  "n_groups": 7023,
+  "pool_val": true,
+  "notes": []
+}

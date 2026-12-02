@@ -1,0 +1,17 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "C": 8.0,
+  "word_ngrams": [
+    1,
+    2
+  ],
+  "char_ngrams": [
+    3,
+    5
+  ],
+  "max_features": 200000,
+  "seed": 42,
+  "hypothesis": "The incumbent stack is dominated by fine-tuned pairwise models, but its weak slices are all headline pairs with moderate-to-high similarity. A tfidf pairwise-difference model with stronger regularization (C=8.0) may capture lexical overlap cues differently than the embedding/fine-tune members and add uncorrelated signal to a future stack."
+}

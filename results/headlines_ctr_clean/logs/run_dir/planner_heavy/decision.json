@@ -1,0 +1,190 @@
+{
+  "time": "2026-12-02 00:59:36",
+  "facts": {
+    "task": {
+      "modality": "text",
+      "metric": "accuracy",
+      "n_classes": 2,
+      "n_train_rows": 8301,
+      "text_columns": 2
+    },
+    "floor": {
+      "cv": 0.6817,
+      "se": 0.0061,
+      "model": "pair_tfidf"
+    },
+    "probe": {
+      "cv": 0.7056,
+      "se": 0.0031,
+      "model": "pairwise"
+    },
+    "evidence_gate": {
+      "probe_gain_over_floor": 0.0239,
+      "standard_error_of_that_gain": 0.0041,
+      "gain_measured_in_standard_errors": 5.8,
+      "threshold_to_pass_in_standard_errors": 1.0,
+      "passed": true,
+      "basis": "paired folds"
+    },
+    "time": {
+      "minutes_left_for_this_stage": 286.6,
+      "note_on_estimates": "est_minutes are deliberately cautious upper bounds: measured fine-tunes on this agent took 52-70% of their estimate."
+    },
+    "hardware": {
+      "gpu_memory_limit_gb": 21.5,
+      "cuda": true
+    },
+    "options": [
+      {
+        "id": "pair_diff_ft_deberta-v3-large",
+        "what": "full fine-tune of microsoft/deberta-v3-large, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+        "est_minutes": 78.8,
+        "est_vram_gb": 12.0
+      },
+      {
+        "id": "pair_diff_ft_e5-large-v2",
+        "what": "full fine-tune of intfloat/e5-large-v2, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+        "est_minutes": 66.5,
+        "est_vram_gb": 9.9
+      },
+      {
+        "id": "pair_diff_ft_bge-large-en-v1",
+        "what": "full fine-tune of BAAI/bge-large-en-v1.5, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+        "est_minutes": 66.5,
+        "est_vram_gb": 9.9
+      },
+      {
+        "id": "pair_cross_ft_deberta-v3-large",
+        "what": "full fine-tune of microsoft/deberta-v3-large, both sides joined in one input (cross-encoder), 128 tokens",
+        "est_minutes": 82.7,
+        "est_vram_gb": 16.1
+      }
+    ]
+  },
+  "first": {
+    "escalate": true,
+    "choose": [
+      "pair_diff_ft_deberta-v3-large",
+      "pair_diff_ft_e5-large-v2"
+    ],
+    "reason": "The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+  },
+  "critic": {
+    "objection": "The decision chooses two models that are both 'pair_diff' architectures, which may be redundant and not explore the cross-encoder option that could be stronger for this task. Also, the estimated total time of 145.3 minutes is based on cautious upper bounds, but actual fine-tunes took 52-70% of estimates, so the real time could be much less, leaving room for a third model. However, the main issue is that the decision does not include the cross-encoder option, which might yield higher accuracy due to joint encoding.",
+    "evidence": "est_minutes for pair_cross_ft_deberta-v3-large is 82.7, and the note says measured fine-tunes took 52-70% of their estimate, so actual time could be as low as 43 minutes, making it feasible to run all three options within 286.6 minutes.",
+    "verdict": "revise",
+    "escalate": true,
+    "choose": [
+      "pair_diff_ft_deberta-v3-large",
+      "pair_diff_ft_e5-large-v2",
+      "pair_cross_ft_deberta-v3-large"
+    ],
+    "reason": "The cross-encoder option is a different architecture that may capture interactions better, and its actual time is likely much lower than the estimate, so it can be added without exceeding the time budget."
+  },
+  "final": {
+    "escalate": true,
+    "choose": [
+      "pair_diff_ft_deberta-v3-large",
+      "pair_diff_ft_e5-large-v2"
+    ],
+    "dropped": [],
+    "reason": "The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit.",
+    "by": "proposer"
+  },
+  "overturned": false,
+  "error": null,
+  "options": [
+    {
+      "id": "pair_diff_ft_deberta-v3-large",
+      "what": "full fine-tune of microsoft/deberta-v3-large, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+      "cfg": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "microsoft/deberta-v3-large",
+          "max_len": 64,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        }
+      },
+      "est_minutes": 78.8,
+      "est_vram_gb": 12.0
+    },
+    {
+      "id": "pair_diff_ft_e5-large-v2",
+      "what": "full fine-tune of intfloat/e5-large-v2, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+      "cfg": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "intfloat/e5-large-v2",
+          "max_len": 64,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        }
+      },
+      "est_minutes": 66.5,
+      "est_vram_gb": 9.9
+    },
+    {
+      "id": "pair_diff_ft_bge-large-en-v1",
+      "what": "full fine-tune of BAAI/bge-large-en-v1.5, each side encoded alone, the difference scored (swap-antisymmetric), 64 tokens per side",
+      "cfg": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "BAAI/bge-large-en-v1.5",
+          "max_len": 64,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        }
+      },
+      "est_minutes": 66.5,
+      "est_vram_gb": 9.9
+    },
+    {
+      "id": "pair_cross_ft_deberta-v3-large",
+      "what": "full fine-tune of microsoft/deberta-v3-large, both sides joined in one input (cross-encoder), 128 tokens",
+      "cfg": {
+        "family": "pairwise",
+        "mode": "cross",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "finetune_text",
+          "model": "microsoft/deberta-v3-large",
+          "max_len": 128,
+          "batch_size": 16,
+          "grad_accum": 1,
+          "epochs": 3,
+          "lr": 2e-05,
+          "precision": "bf16",
+          "max_steps": 3000
+        }
+      },
+      "est_minutes": 82.7,
+      "est_vram_gb": 16.1
+    }
+  ]
+}

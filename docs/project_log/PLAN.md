@@ -5,8 +5,8 @@ Spec for every module (interface, design choices, acceptance test): `docs/design
 
 ## Current status (update at the end of every session)
 
-**SESSION 94 (2026-12-02 ~11:20 +08:00). Open targets: none. FINALS DONE** (chain 22:28 -> 05:14, all exit 0): coupon `p61` CV 0.7704 +- 0.0040 (holdout 0.7803, CNY 12.56); headlines `p65` CV 0.7769 +- 0.0032 (holdout 0.7773, CNY 7.06); verify ok both; K4 PASS. Repo reorganized (docs/course, docs/design, docs/project_log, results/); `scripts/score_test.py` + `scripts/collect_final_results.py` added. **Headlines download in flight** (`D:\Superagent\final_runs_v1.0\final\`, ~0.7 MB/s, ETA ~14:00-15:30 CST). Next:
-- [ ] Headlines download complete -> file count/bytes vs 4090, `collect_final_results.py ... headlines headlines_ctr_clean`, outside staging `final_deliverables/released_tasks/headlines_ctr_clean/` incl. full `solution/model`.
+**SESSION 94 CLOSED (12:15 CST). Download DONE + verified, headlines collected, both tasks staged. NEXT: team scores test set (results/README.md).** **SESSION 94 (2026-12-02 ~11:20 +08:00). Open targets: none. FINALS DONE** (chain 22:28 -> 05:14, all exit 0): coupon `p61` CV 0.7704 +- 0.0040 (holdout 0.7803, CNY 12.56); headlines `p65` CV 0.7769 +- 0.0032 (holdout 0.7773, CNY 7.06); verify ok both; K4 PASS. Repo reorganized (docs/course, docs/design, docs/project_log, results/); `scripts/score_test.py` + `scripts/collect_final_results.py` added. **Headlines download in flight** (`D:\Superagent\final_runs_v1.0\final\`, ~0.7 MB/s, ETA ~14:00-15:30 CST). Next:
+- [x] (s94 done 12:15) Headlines download complete -> file count/bytes vs 4090, `collect_final_results.py ... headlines headlines_ctr_clean`, outside staging `final_deliverables/released_tasks/headlines_ctr_clean/` incl. full `solution/model`.
 - [ ] **Team (user): score the test set once per task** - commands in `results/README.md` "Scoring the test set"; then re-run the collector, fill the "Test accuracy" rows (results/README.md, README.md), report numbers.json.
 - [ ] Report, AI statement, slides (items 7-9 below), submit Dec 3 by 18:00.
 

@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p41",
+    "p47"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack is stuck at 0.7720, and single-member additions of p41 and p47 were refuted individually. Adding both together gives the stack two complementary views: p47's stronger semantic-order signal from bge-large and p41's diverse signal, which may jointly improve the weak high-overlap pair_similarity slices where the incumbent loses 145+ excess errors."
+}

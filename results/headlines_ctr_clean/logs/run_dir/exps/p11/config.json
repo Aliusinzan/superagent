@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor"
+  ],
+  "C": 4.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "The stack at C=1.0 and C=2.0 is already nearly unregularized but still underweights the strong pairwise members; C=4.0 will let the stack fit member signal more sharply and improve fold-by-fold accuracy."
+}

@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p32"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "incumbent": "x03",
+  "hypothesis": "p32 is a newly available pairwise member using Qwen3-Embedding-0.6B that was refuted standalone (cv 0.679), but its order-sensitive semantic signal may be complementary to the incumbent stack's strong transformer members on weak moderate/high pair_similarity slices. Adding it to the incumbent member set could improve fold-by-fold accuracy."
+}

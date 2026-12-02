@@ -1,0 +1,102 @@
+{
+  "exp_id": "p39",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24"
+    ],
+    "C": 0.25,
+    "drop_corr_above": 0.98,
+    "incumbent": "p35",
+    "hypothesis": "The incumbent stack at C=1.0 is near a local optimum; reducing C to 0.25 may smooth the member weights and improve fold-by-fold stability on the weak pair_similarity slices, where the stack currently makes 145+ excess errors."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24"
+        ],
+        "C": 0.25,
+        "drop_corr_above": 0.98,
+        "incumbent": "p35",
+        "hypothesis": "The incumbent stack at C=1.0 is near a local optimum; reducing C to 0.25 may smooth the member weights and improve fold-by-fold stability on the weak pair_similarity slices, where the stack currently makes 145+ excess errors."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.777510523150932,
+      0.7624774503908599,
+      0.7811184606133493,
+      0.7612748045700541,
+      0.7776442307692307
+    ],
+    "mean": 0.7720050938988854,
+    "se": 0.0041897384683326514,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p21",
+        "p24",
+        "g01",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 0.25,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.0,
+        "se": 0.0,
+        "lower": 0.0,
+        "accept": false,
+        "reason": "no gain on any fold",
+        "incumbent": "p35"
+      },
+      "keep": false,
+      "reason": "gate vs p35: no gain on any fold",
+      "weights": [
+        [
+          0.363764,
+          0.29581,
+          0.026644,
+          0.105245,
+          0.090715,
+          0.110552
+        ]
+      ],
+      "intercept": [
+        0.027744
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

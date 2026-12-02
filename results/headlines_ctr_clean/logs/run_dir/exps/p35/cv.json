@@ -1,0 +1,61 @@
+{
+  "fold_scores": [
+    0.777510523150932,
+    0.7624774503908599,
+    0.7811184606133493,
+    0.7612748045700541,
+    0.7776442307692307
+  ],
+  "mean": 0.7720050938988854,
+  "se": 0.0041897384683326514,
+  "metric": "accuracy",
+  "val_score": null,
+  "stack": {
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24"
+    ],
+    "kept": [
+      "x01",
+      "x02",
+      "p21",
+      "p24",
+      "g01",
+      "floor"
+    ],
+    "dropped": [],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "gate": {
+      "n_pairs": 5,
+      "dropped_pairs": 0,
+      "confidence": 0.8,
+      "mean_diff": 0.004087911674915579,
+      "se": 0.0021117148537596574,
+      "lower": 0.0021008628003063696,
+      "accept": true,
+      "reason": "lower bound above zero",
+      "incumbent": "x03"
+    },
+    "keep": true,
+    "reason": "gate vs x03: lower bound above zero",
+    "weights": [
+      [
+        0.364417,
+        0.296203,
+        0.025924,
+        0.105156,
+        0.090657,
+        0.110661
+      ]
+    ],
+    "intercept": [
+      0.027741
+    ]
+  },
+  "keep": true
+}

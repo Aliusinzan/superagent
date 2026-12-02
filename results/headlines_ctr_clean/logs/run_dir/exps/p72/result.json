@@ -1,0 +1,65 @@
+{
+  "exp_id": "p72",
+  "status": "ok",
+  "minutes": 0.876,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "embed_linear",
+          "model": "BAAI/bge-m3",
+          "max_len": 256,
+          "batch_size": 64,
+          "C": 1.0,
+          "seed": 42
+        },
+        "seed": 42,
+        "hypothesis": "A pairwise-difference embed_linear with BAAI/bge-m3 captures richer multilingual/paraphrase semantics than the incumbent stack's existing members (p21/p24/p55/p47), especially on weak near-duplicate and mid-similarity slices where semantic nuance matters."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "embed_linear",
+      "model": "BAAI/bge-m3",
+      "max_len": 256,
+      "batch_size": 64,
+      "C": 1.0,
+      "seed": 42
+    },
+    "seed": 42,
+    "hypothesis": "A pairwise-difference embed_linear with BAAI/bge-m3 captures richer multilingual/paraphrase semantics than the incumbent stack's existing members (p21/p24/p55/p47), especially on weak near-duplicate and mid-similarity slices where semantic nuance matters."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.6909200240529164,
+      0.6788935658448587,
+      0.6939266386049309,
+      0.6626578472639808,
+      0.6929086538461539
+    ],
+    "mean": 0.6838613459225681,
+    "se": 0.005946663050227666,
+    "minutes": 0.668,
+    "metric": "accuracy"
+  }
+}

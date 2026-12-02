@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "BAAI/bge-small-en-v1.5",
+    "max_len": 64,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.4,0.8), where lexical-overlap cues dominate. A pairwise difference of frozen BGE-small embeddings captures semantic paraphrase and order-sensitive differences that TF-IDF and GBDT-stats attempts missed, and seed_avg=3 stabilizes the embedding signal."
+}

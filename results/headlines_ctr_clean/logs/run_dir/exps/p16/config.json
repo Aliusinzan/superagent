@@ -1,0 +1,21 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.6,0.8) and [0.4,0.6), where lexical-overlap and headline-length/style cues matter. A pairwise difference of rich text statistics under a nonlinear GBDT base can capture these slice-specific thresholds better than the existing tfidf-linear pairwise members, improving fold-by-fold accuracy on the weak slices."
+}

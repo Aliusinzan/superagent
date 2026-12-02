@@ -1,0 +1,23 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "backend": "catboost",
+    "device": "cpu",
+    "n_estimators": 1500,
+    "learning_rate": 0.05,
+    "num_leaves": 127,
+    "min_child_samples": 5,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 10.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "The incumbent's weakest slices are high pair_similarity bins (0.6-0.8 and near-duplicate), where lexical-overlap and order-sensitive token-statistic interactions dominate. A pairwise difference over GBDT text_repr=stats failed with LightGBM (p23, cv 0.567), but CatBoost with deeper trees (127 leaves), lower min_child_samples (5), and stronger regularization (lambda 10) can fit sharper non-linear interactions among token statistics without the same overfitting."
+}

@@ -1,0 +1,17 @@
+{
+  "family": "pair_tfidf",
+  "a": "headline_A",
+  "b": "headline_B",
+  "C": 1.0,
+  "word_ngrams": [
+    1,
+    2
+  ],
+  "char_ngrams": [
+    4,
+    6
+  ],
+  "max_features": 300000,
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. A pairwise difference over TF-IDF with longer char n-grams [4,6] captures subword overlap patterns not present in the default [3,5] floor, and C=1.0 with more features provides a sharper complementary signal."
+}

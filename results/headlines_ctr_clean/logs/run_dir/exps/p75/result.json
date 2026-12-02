@@ -1,0 +1,115 @@
+{
+  "exp_id": "p75",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24",
+      "p55",
+      "p47",
+      "p74"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "hypothesis": "p74 is a pairwise embed_linear that was individually refuted (0.7083), but its ordering-sensitive headline representation may still add complementary signal to the incumbent stack on weak pair_similarity slices. Unlike p20/p41 additions which were refuted, p74 is a fresh semantic embedding not previously stacked."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24",
+          "p55",
+          "p47",
+          "p74"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "hypothesis": "p74 is a pairwise embed_linear that was individually refuted (0.7083), but its ordering-sensitive headline representation may still add complementary signal to the incumbent stack on weak pair_similarity slices. Unlike p20/p41 additions which were refuted, p74 is a fresh semantic embedding not previously stacked."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7811184606133493,
+      0.7672880336740829,
+      0.7793144918821407,
+      0.7690920024052916,
+      0.7824519230769231
+    ],
+    "mean": 0.7758529823303576,
+    "se": 0.003180585826024763,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24",
+        "p55",
+        "p47",
+        "p74"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p55",
+        "p21",
+        "p24",
+        "p74",
+        "g01",
+        "p47",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.016833861418196937,
+        "se": 0.003964069141485545,
+        "lower": 0.013103812774347962,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "x01"
+      },
+      "keep": true,
+      "reason": "gate vs x01: lower bound above zero",
+      "weights": [
+        [
+          0.335357,
+          0.24823,
+          0.224627,
+          -0.180262,
+          0.077505,
+          0.039863,
+          0.050576,
+          0.073658,
+          0.091586
+        ]
+      ],
+      "intercept": [
+        0.027609
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

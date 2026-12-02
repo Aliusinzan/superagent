@@ -1,0 +1,22 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 1.0,
+    "colsample_bytree": 1.0,
+    "reg_lambda": 0.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "name": "ladder_3_pair_diff_stats_gbdt",
+  "hypothesis": "fallback ladder rung ladder_3_pair_diff_stats_gbdt: the round had no admissible proposal"
+}

@@ -1,0 +1,1 @@
+verify ok: /home/user/sa/final/runs/headlines (p65; ledger CNY 7.057263000 official, CNY 3.528631500 platform bill, over 366 lines)

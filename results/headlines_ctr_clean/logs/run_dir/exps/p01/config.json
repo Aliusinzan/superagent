@@ -1,0 +1,12 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor"
+  ],
+  "C": 0.5,
+  "drop_corr_above": 0.95,
+  "hypothesis": "A stack with slightly stronger regularization (C=0.5) and more aggressive correlation dropping (0.95) will generalize better than the incumbent stack (C=1.0, drop_corr_above=0.98), reducing overfitting to correlated member predictions."
+}

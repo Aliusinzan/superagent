@@ -1,0 +1,16 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p20",
+    "p32"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack p35 is stuck at 0.7720. p20 and p32 were each refuted when added alone to weaker stacks, but combining both with the confirmed p21/p24 members may add complementary overlap- and order-sensitive signal on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate), where the stack loses 145 excess errors."
+}

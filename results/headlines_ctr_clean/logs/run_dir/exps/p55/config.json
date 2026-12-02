@@ -1,0 +1,19 @@
+{
+  "family": "finetune_text",
+  "model": "microsoft/deberta-v3-base",
+  "max_len": 128,
+  "batch_size": 16,
+  "grad_accum": 2,
+  "epochs": 3,
+  "lr": 2e-05,
+  "precision": "bf16",
+  "max_steps": 3000,
+  "seed": 42,
+  "pair": [
+    "headline_A",
+    "headline_B"
+  ],
+  "pair_mode": "difference",
+  "class_weight": "balanced",
+  "hypothesis": "A fine-tuned transformer on the pair can learn the antisymmetric headline ordering directly from raw text, unlike the incumbent stack whose members are mostly frozen embeddings/linear models and fail on high-overlap headline pairs. Fine-tuning deberta-v3-base with balanced class weights should improve the weak pair_similarity slices where the stack loses 145+ excess errors."
+}

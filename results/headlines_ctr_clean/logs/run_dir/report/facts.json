@@ -1,0 +1,1866 @@
+{
+  "task": {
+    "modality": "text",
+    "metric": "accuracy",
+    "rows": {
+      "train": 8301,
+      "val": 940,
+      "test": 3232
+    },
+    "n_classes": 2,
+    "n_features": 2,
+    "warnings": []
+  },
+  "validation": {
+    "scheme": "grouped",
+    "reason": "val shares 0.0% of rows' entities with train (< 10%): entities unseen at test time",
+    "n_folds": 5,
+    "holdout_rows": 925,
+    "pool_val": true
+  },
+  "counts": {
+    "experiments": 91,
+    "experiments_ok": 91,
+    "hypotheses": 90,
+    "confirmed": 6,
+    "refuted": 81,
+    "inconclusive": 3,
+    "from_analyst": 2
+  },
+  "experiments": [
+    {
+      "exp_id": "floor",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6817,
+      "cv_se": 0.0061,
+      "val_score": null,
+      "minutes": 0.85
+    },
+    {
+      "exp_id": "g01",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.7056,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 0.37
+    },
+    {
+      "exp_id": "p01",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7678,
+      "cv_se": 0.0056,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p02",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7678,
+      "cv_se": 0.0056,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p03",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p04",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6169,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.99
+    },
+    {
+      "exp_id": "p05",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.564,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.29
+    },
+    {
+      "exp_id": "p06",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5658,
+      "cv_se": 0.0044,
+      "val_score": null,
+      "minutes": 0.31
+    },
+    {
+      "exp_id": "p07",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7671,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p08",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7673,
+      "cv_se": 0.0053,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p09",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6771,
+      "cv_se": 0.0047,
+      "val_score": null,
+      "minutes": 0.88
+    },
+    {
+      "exp_id": "p10",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6756,
+      "cv_se": 0.003,
+      "val_score": null,
+      "minutes": 0.89
+    },
+    {
+      "exp_id": "p11",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p12",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7677,
+      "cv_se": 0.0053,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p13",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p14",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6759,
+      "cv_se": 0.0033,
+      "val_score": null,
+      "minutes": 0.67
+    },
+    {
+      "exp_id": "p15",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p16",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5652,
+      "cv_se": 0.0061,
+      "val_score": null,
+      "minutes": 0.49
+    },
+    {
+      "exp_id": "p17",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p18",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6177,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.84
+    },
+    {
+      "exp_id": "p19",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6785,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.85
+    },
+    {
+      "exp_id": "p20",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.7056,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 0.32
+    },
+    {
+      "exp_id": "p21",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7339,
+      "cv_se": 0.0043,
+      "val_score": null,
+      "minutes": 28.56
+    },
+    {
+      "exp_id": "p22",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7677,
+      "cv_se": 0.0062,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p23",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.567,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 0.28
+    },
+    {
+      "exp_id": "p24",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.709,
+      "cv_se": 0.0026,
+      "val_score": null,
+      "minutes": 0.89
+    },
+    {
+      "exp_id": "p25",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p26",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5672,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 1.2
+    },
+    {
+      "exp_id": "p27",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6771,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.62
+    },
+    {
+      "exp_id": "p28",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5744,
+      "cv_se": 0.0014,
+      "val_score": null,
+      "minutes": 0.83
+    },
+    {
+      "exp_id": "p29",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5863,
+      "cv_se": 0.003,
+      "val_score": null,
+      "minutes": 0.16
+    },
+    {
+      "exp_id": "p30",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p31",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p32",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6792,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.88
+    },
+    {
+      "exp_id": "p33",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7688,
+      "cv_se": 0.0059,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p34",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p35",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.772,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p36",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7677,
+      "cv_se": 0.0062,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p37",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p38",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.772,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p39",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.772,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p40",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p41",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7352,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 37.53
+    },
+    {
+      "exp_id": "p42",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7668,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p43",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7668,
+      "cv_se": 0.0051,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p44",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.772,
+      "cv_se": 0.0042,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p45",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p46",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7704,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p47",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.7027,
+      "cv_se": 0.0043,
+      "val_score": null,
+      "minutes": 0.9
+    },
+    {
+      "exp_id": "p48",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5247,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 1.15
+    },
+    {
+      "exp_id": "p49",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7719,
+      "cv_se": 0.0037,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p50",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5635,
+      "cv_se": 0.0039,
+      "val_score": null,
+      "minutes": 0.7
+    },
+    {
+      "exp_id": "p51",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7684,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p52",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7684,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p53",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7683,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p54",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6605,
+      "cv_se": 0.0031,
+      "val_score": null,
+      "minutes": 4.68
+    },
+    {
+      "exp_id": "p55",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7488,
+      "cv_se": 0.0058,
+      "val_score": null,
+      "minutes": 19.18
+    },
+    {
+      "exp_id": "p56",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.563,
+      "cv_se": 0.0049,
+      "val_score": null,
+      "minutes": 1.05
+    },
+    {
+      "exp_id": "p57",
+      "family": "pair_tfidf",
+      "status": "ok",
+      "cv_mean": 0.6742,
+      "cv_se": 0.0026,
+      "val_score": null,
+      "minutes": 1.02
+    },
+    {
+      "exp_id": "p58",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7743,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p59",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5639,
+      "cv_se": 0.0027,
+      "val_score": null,
+      "minutes": 1.56
+    },
+    {
+      "exp_id": "p60",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7743,
+      "cv_se": 0.0035,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p61",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7732,
+      "cv_se": 0.0034,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p62",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7748,
+      "cv_se": 0.0029,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p63",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7743,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p64",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7751,
+      "cv_se": 0.0028,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p65",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7769,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p66",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7748,
+      "cv_se": 0.0029,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p67",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7769,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p68",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7769,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p69",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7769,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p70",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7748,
+      "cv_se": 0.0028,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p71",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7768,
+      "cv_se": 0.0033,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p72",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6839,
+      "cv_se": 0.0059,
+      "val_score": null,
+      "minutes": 0.88
+    },
+    {
+      "exp_id": "p73",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7748,
+      "cv_se": 0.0029,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p74",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.7083,
+      "cv_se": 0.0036,
+      "val_score": null,
+      "minutes": 0.66
+    },
+    {
+      "exp_id": "p75",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7759,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p76",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7759,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p77",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.709,
+      "cv_se": 0.0026,
+      "val_score": null,
+      "minutes": 0.65
+    },
+    {
+      "exp_id": "p78",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7398,
+      "cv_se": 0.0027,
+      "val_score": null,
+      "minutes": 21.3
+    },
+    {
+      "exp_id": "p79",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.6792,
+      "cv_se": 0.0052,
+      "val_score": null,
+      "minutes": 0.58
+    },
+    {
+      "exp_id": "p80",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7755,
+      "cv_se": 0.0041,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p81",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7769,
+      "cv_se": 0.0032,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p82",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7768,
+      "cv_se": 0.0033,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p83",
+      "family": "pairwise",
+      "status": "ok",
+      "cv_mean": 0.5695,
+      "cv_se": 0.0038,
+      "val_score": null,
+      "minutes": 0.19
+    },
+    {
+      "exp_id": "p84",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7309,
+      "cv_se": 0.0092,
+      "val_score": null,
+      "minutes": 11.27
+    },
+    {
+      "exp_id": "p85",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.774,
+      "cv_se": 0.0037,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "p86",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7682,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    },
+    {
+      "exp_id": "x01",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.759,
+      "cv_se": 0.005,
+      "val_score": null,
+      "minutes": 40.66
+    },
+    {
+      "exp_id": "x02",
+      "family": "finetune_text",
+      "status": "ok",
+      "cv_mean": 0.7563,
+      "cv_se": 0.0058,
+      "val_score": null,
+      "minutes": 23.13
+    },
+    {
+      "exp_id": "x03",
+      "family": "stack",
+      "status": "ok",
+      "cv_mean": 0.7679,
+      "cv_se": 0.0057,
+      "val_score": null,
+      "minutes": 0.0
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "hg01",
+      "exp_id": "g01",
+      "source": "probe",
+      "hypothesis": "default ladder rung ladder_4_pair_diff_embed",
+      "predicted_gain": 0.001,
+      "status": "confirmed",
+      "observed_gain": 0.0239,
+      "cv": 0.7056
+    },
+    {
+      "id": "hx01",
+      "exp_id": "x01",
+      "source": "heavy",
+      "hypothesis": "default ladder rung heavy_1_pair_diff_ft_deberta-v3-large",
+      "predicted_gain": 0.001,
+      "status": "confirmed",
+      "observed_gain": 0.0534,
+      "cv": 0.759
+    },
+    {
+      "id": "hx02",
+      "exp_id": "x02",
+      "source": "heavy",
+      "hypothesis": "default ladder rung heavy_2_pair_diff_ft_e5-large-v2",
+      "predicted_gain": 0.001,
+      "status": "refuted",
+      "observed_gain": -0.0028,
+      "cv": 0.7563
+    },
+    {
+      "id": "hx03",
+      "exp_id": "x03",
+      "source": "heavy",
+      "hypothesis": "default ladder rung heavy_stack",
+      "predicted_gain": 0.001,
+      "status": "confirmed",
+      "observed_gain": 0.0089,
+      "cv": 0.7679
+    },
+    {
+      "id": "h01",
+      "exp_id": "p01",
+      "source": "analyst",
+      "hypothesis": "A stack with slightly stronger regularization (C=0.5) and more aggressive correlation dropping (0.95) will generalize better than the incumbent stack (C=1.0, drop_corr_above=0.98), reducing overfitting to correlated member predictions.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7678
+    },
+    {
+      "id": "h02",
+      "exp_id": "p02",
+      "source": "planner",
+      "hypothesis": "The current stack at C=1.0 may be slightly overfitting the strong pairwise members; lowering C to 0.5 adds regularization and can improve fold-by-fold CV, especially on the weak pair_similarity slices where predictions are noisy.",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7678
+    },
+    {
+      "id": "h03",
+      "exp_id": "p03",
+      "source": "planner",
+      "hypothesis": "The incumbent stack at C=1.0 may be underfitting the strong pairwise members slightly; increasing C to 2.0 lets the stack use more member signal without the excessive regularization that already showed no gain at C=0.5.",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h04",
+      "exp_id": "p04",
+      "source": "analyst",
+      "hypothesis": "Siamese mode over tfidf_linear will provide a complementary pairwise representation to the difference mode used by the floor, potentially capturing symmetric similarity signals that difference mode misses.",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.151,
+      "cv": 0.6169
+    },
+    {
+      "id": "h05",
+      "exp_id": "p05",
+      "source": "planner",
+      "hypothesis": "A pairwise GBDT over text_repr stats can capture non-linear lexical/similarity interactions that the linear stack members miss, especially on the weak pair_similarity slices where accuracy drops to 0.614-0.672.",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.2039,
+      "cv": 0.564
+    },
+    {
+      "id": "h06",
+      "exp_id": "p06",
+      "source": "planner",
+      "hypothesis": "A pairwise difference GBDT over text statistics can capture non-linear, order-sensitive headline-pair signals that the linear stack members miss, especially for the weak near-duplicate and mid-similarity slices where the incumbent errs most",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.2021,
+      "cv": 0.5658
+    },
+    {
+      "id": "h07",
+      "exp_id": "p07",
+      "source": "planner",
+      "hypothesis": "Adding the refuted pairwise GBDT member p06 to the incumbent stack can still help: its errors are likely decorrelated from the linear/text-embedding members, and the stack's regularized logistic regression can use only the useful non-linear",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0008,
+      "cv": 0.7671
+    },
+    {
+      "id": "h08",
+      "exp_id": "p08",
+      "source": "planner",
+      "hypothesis": "Adding the refuted siamese tfidf pairwise member p04 to the stack can still improve the incumbent if it contributes complementary weak signal that the strong difference-mode members do not capture, especially on near-duplicate and mid-simil",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0006,
+      "cv": 0.7673
+    },
+    {
+      "id": "h09",
+      "exp_id": "p09",
+      "source": "planner",
+      "hypothesis": "The incumbent stack's weak slices are headline pairs with moderate-to-high similarity. A pairwise TF-IDF difference model with much stronger C (16 vs 4/8) can fit those similarity-sensitive boundaries more sharply, and its out-of-fold predi",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0908,
+      "cv": 0.6771
+    },
+    {
+      "id": "h10",
+      "exp_id": "p10",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is dominated by fine-tuned pairwise models, but its weak slices are all headline pairs with moderate-to-high similarity. A tfidf pairwise-difference model with stronger regularization (C=8.0) may capture lexical overlap ",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0924,
+      "cv": 0.6756
+    },
+    {
+      "id": "h11",
+      "exp_id": "p11",
+      "source": "planner",
+      "hypothesis": "The stack at C=1.0 and C=2.0 is already nearly unregularized but still underweights the strong pairwise members; C=4.0 will let the stack fit member signal more sharply and improve fold-by-fold accuracy.",
+      "predicted_gain": 0.0006,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h12",
+      "exp_id": "p12",
+      "source": "planner",
+      "hypothesis": "Adding the two untried finished members p04 and p06 to the incumbent stack provides complementary signal that the current x01/x02/g01/floor combination lacks, especially for the weak moderate-to-high pair_similarity slices where the incumbe",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0002,
+      "cv": 0.7677
+    },
+    {
+      "id": "h13",
+      "exp_id": "p13",
+      "source": "planner",
+      "hypothesis": "The incumbent stack underperforms on moderate-to-high pair_similarity slices where lexical-overlap cues dominate. p09 is a finished member not yet included in stacks and likely provides complementary signal on these slices; adding it to the",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h14",
+      "exp_id": "p14",
+      "source": "planner",
+      "hypothesis": "The weak slices are moderate-to-high headline similarity, where lexical overlap dominates. A pairwise TF-IDF difference with balanced class_weight sharpens the boundary on those overlap-heavy pairs, and C=8.0 gives a stronger fit than the f",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.092,
+      "cv": 0.6759
+    },
+    {
+      "id": "h15",
+      "exp_id": "p15",
+      "source": "planner",
+      "hypothesis": "The incumbent stack loses 73+ excess errors on the moderate-to-high pair_similarity slice [0.6,0.8), where lexical-overlap cue models should help. p09 and p10 are finished pairwise members not yet jointly stacked; adding both provides compl",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h16",
+      "exp_id": "p16",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.6,0.8) and [0.4,0.6), where lexical-overlap and headline-length/style cues matter. A pairwise difference of rich text statistics under a nonlinear GBDT base can capture these slice",
+      "predicted_gain": 0.008,
+      "status": "refuted",
+      "observed_gain": -0.2027,
+      "cv": 0.5652
+    },
+    {
+      "id": "h17",
+      "exp_id": "p17",
+      "source": "planner",
+      "hypothesis": "p14 is a pairwise TF-IDF difference model that was refuted standalone (cv 0.6759), but its errors may be complementary to the strong transformer members x01/x02 on the incumbent's weak high-similarity slices. Stacking it adds a lexical-over",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h18",
+      "exp_id": "p18",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap dominates. A siamese TF-IDF representation preserves order-sensitive alignment between headline_A and headline_B instead of collapsing to a differe",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.1502,
+      "cv": 0.6177
+    },
+    {
+      "id": "h19",
+      "exp_id": "p19",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices where lexical overlap signals matter. A much stronger pairwise TF-IDF difference model (C=32.0 vs prior C=8.0/16.0) can sharpen the lexical-overlap boundary and win fold",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0895,
+      "cv": 0.6785
+    },
+    {
+      "id": "h20",
+      "exp_id": "p20",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.4,0.8), where lexical-overlap cues dominate. A pairwise difference of frozen BGE-small embeddings captures semantic paraphrase and order-sensitive differences that TF-IDF and GBDT-",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0623,
+      "cv": 0.7056
+    },
+    {
+      "id": "h21",
+      "exp_id": "p21",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on pair_similarity slices [0.4,0.8), where lexical-overlap and subtle paraphrase cues dominate. A pairwise difference over a fine-tuned DeBERTa-v3-base can learn order-sensitive semantic differences between headl",
+      "predicted_gain": 0.007,
+      "status": "refuted",
+      "observed_gain": -0.034,
+      "cv": 0.7339
+    },
+    {
+      "id": "h22",
+      "exp_id": "p22",
+      "source": "planner",
+      "hypothesis": "p21 is a fine-tuned DeBERTa-v3-base pairwise difference model with cv 0.7339, much stronger than the refuted lexical-overlap members p09/p14 and closer to the strong transformer members. Adding it to the incumbent stack should provide compl",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0002,
+      "cv": 0.7677
+    },
+    {
+      "id": "h23",
+      "exp_id": "p23",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where lexical-overlap and order-sensitive cues dominate. A pairwise difference over GBDT text_repr=stats provides non-linear interactions of headlin",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.2009,
+      "cv": 0.567
+    },
+    {
+      "id": "h24",
+      "exp_id": "p24",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on moderate-to-high pair_similarity slices, where fine semantic differences between headline_A and headline_B matter. A pairwise difference over intfloat/e5-large-v2 frozen embeddings can capture order-sensiti",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0589,
+      "cv": 0.709
+    },
+    {
+      "id": "h25",
+      "exp_id": "p25",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and order-sensitive cues dominate. p20 adds complementary signal, and raising C to 8.0 lets the stack weight that signal more sharply than the refuted C=1.0 at",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h26",
+      "exp_id": "p26",
+      "source": "planner",
+      "hypothesis": "The incumbent's weakest slices are high pair_similarity bins (0.6-0.8 and near-duplicate), where lexical-overlap and order-sensitive token-statistic interactions dominate. A pairwise difference over GBDT text_repr=stats failed with LightGBM",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.2007,
+      "cv": 0.5672
+    },
+    {
+      "id": "h27",
+      "exp_id": "p27",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. A pairwise difference over TF-IDF with longer char n-grams [4,6] captures subword overlap patterns not present ",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0908,
+      "cv": 0.6771
+    },
+    {
+      "id": "h28",
+      "exp_id": "p28",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap and token-statistic interactions dominate. A pairwise difference over GBDT text_repr=stats failed with CatBoost at depth 127 (",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.1935,
+      "cv": 0.5744
+    },
+    {
+      "id": "h29",
+      "exp_id": "p29",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on high pair_similarity slices where lexical-overlap and token-statistic interactions dominate. Previous GBDT stats attempts overfit badly (p26/p28), but a linear base with L1 regularization and quantile scaling ",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.1816,
+      "cv": 0.5863
+    },
+    {
+      "id": "h30",
+      "exp_id": "p30",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on pair_similarity slices [0.4,0.6), [0.6,0.8), and near-duplicate, where lexical-overlap cues dominate. p09 and p10 are finished pairwise members that capture complementary overlap-sensitive signal; stacking ",
+      "predicted_gain": 0.0055,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h31",
+      "exp_id": "p31",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. p19 is an available finished member not yet included in the incumbent stack and may provide complementary overlap-",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h32",
+      "exp_id": "p32",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where lexical overlap and subtle semantic differences dominate. A pairwise difference over Qwen3-Embedding-0.6B provides stronger order-sensitive semantic rep",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.0887,
+      "cv": 0.6792
+    },
+    {
+      "id": "h33",
+      "exp_id": "p33",
+      "source": "planner",
+      "hypothesis": "p32 is a newly available pairwise member using Qwen3-Embedding-0.6B that was refuted standalone (cv 0.679), but its order-sensitive semantic signal may be complementary to the incumbent stack's strong transformer members on weak moderate/hi",
+      "predicted_gain": 0.006,
+      "status": "inconclusive",
+      "observed_gain": 0.0008,
+      "cv": 0.7688
+    },
+    {
+      "id": "h34",
+      "exp_id": "p34",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on high pair_similarity slices (0.6-0.8 and near-duplicate), where lexical-overlap cues dominate. p20 is a finished pairwise member not yet included in the incumbent stack and may provide complementary overlap-se",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7679
+    },
+    {
+      "id": "h35",
+      "exp_id": "p35",
+      "source": "planner",
+      "hypothesis": "The incumbent stack lacks p21 and p24, two newer finished members that may capture complementary signal on the weak moderate/high pair_similarity slices ([0.4,0.8) and near-duplicate), where the stack currently loses 154+ excess errors. Add",
+      "predicted_gain": 0.006,
+      "status": "confirmed",
+      "observed_gain": 0.0041,
+      "cv": 0.772
+    },
+    {
+      "id": "h36",
+      "exp_id": "p36",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where complementary lexical-overlap signal matters. p21 is an available finished member not yet in the incumbent stack, and C=8.0 lets the stack weight its co",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0043,
+      "cv": 0.7677
+    },
+    {
+      "id": "h37",
+      "exp_id": "p37",
+      "source": "planner",
+      "hypothesis": "p32 adds order-sensitive Qwen3-Embedding-0.6B pairwise signal that is not yet in the confirmed incumbent stack. Although p32 was inconclusive when added to the weaker x03 stack (observed +0.00084), the new incumbent p35 already includes p21",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0016,
+      "cv": 0.7704
+    },
+    {
+      "id": "h38",
+      "exp_id": "p38",
+      "source": "planner",
+      "hypothesis": "p20 was refuted when added alone (p34), but with p21 and p24 already in the stack it may add complementary overlap-sensitive signal on the weak high pair_similarity slices. Adding three complementary members together is a larger change than",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.772
+    },
+    {
+      "id": "h39",
+      "exp_id": "p39",
+      "source": "planner",
+      "hypothesis": "The incumbent stack at C=1.0 is near a local optimum; reducing C to 0.25 may smooth the member weights and improve fold-by-fold stability on the weak pair_similarity slices, where the stack currently makes 145+ excess errors.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.772
+    },
+    {
+      "id": "h40",
+      "exp_id": "p40",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p35 gains +0.00409 by adding p21+p24, but still loses 145 excess errors on pair_similarity slices. p32 (Qwen3-Embedding-0.6B pairwise) was inconclusive when added to the older stack p33 (+0.00084), but now that p21+p24 a",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0016,
+      "cv": 0.7704
+    },
+    {
+      "id": "h41",
+      "exp_id": "p41",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is weakest on high pair_similarity slices (0.4-0.8 and near-duplicate), where order-sensitive lexical overlap matters. A fine-tuned DeBERTa-v3-base pairwise difference model can learn these lexical-overlap cues directly ",
+      "predicted_gain": 0.015,
+      "status": "refuted",
+      "observed_gain": -0.0368,
+      "cv": 0.7352
+    },
+    {
+      "id": "h42",
+      "exp_id": "p42",
+      "source": "planner",
+      "hypothesis": "p41, the fine-tuned DeBERTa-v3-base pairwise model, was refuted as a standalone (0.73521), but it may still contribute complementary lexical-overlap signal to the incumbent stack on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), nea",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0052,
+      "cv": 0.7668
+    },
+    {
+      "id": "h43",
+      "exp_id": "p43",
+      "source": "planner",
+      "hypothesis": "p41 was refuted standalone but contains fine-tuned lexical-overlap signal directly targeting the weak pair_similarity slices where the incumbent stack loses ~145 excess errors. Adding it to the incumbent stack may provide complementary over",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0052,
+      "cv": 0.7668
+    },
+    {
+      "id": "h44",
+      "exp_id": "p44",
+      "source": "planner",
+      "hypothesis": "p20 was refuted when added alone to the older stack, but with p21 and p24 already in the incumbent it may add complementary overlap-sensitive signal on the weak pair_similarity slices. Lowering C from 1.0 to 0.5 provides stronger regulariza",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.772
+    },
+    {
+      "id": "h45",
+      "exp_id": "p45",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p35 is stuck at 0.7720. p20 and p32 were each refuted when added alone to weaker stacks, but combining both with the confirmed p21/p24 members may add complementary overlap- and order-sensitive signal on the weak pair_si",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0016,
+      "cv": 0.7704
+    },
+    {
+      "id": "h46",
+      "exp_id": "p46",
+      "source": "planner",
+      "hypothesis": "The incumbent stack p35 is stalled at 0.7720. p20 and p32 were each refuted when added alone, but together they may provide complementary overlap-sensitive and order-sensitive signal on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8),",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0016,
+      "cv": 0.7704
+    },
+    {
+      "id": "h47",
+      "exp_id": "p47",
+      "source": "planner",
+      "hypothesis": "A stronger text encoder (BAAI/bge-large-en-v1.5) in pairwise difference mode can capture finer semantic ordering signal than the incumbent stack members, especially on the weak pair_similarity slices ([0.4,0.6), [0.6,0.8), near-duplicate) w",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.0693,
+      "cv": 0.7027
+    },
+    {
+      "id": "h48",
+      "exp_id": "p48",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is stuck at 0.7720 and recent stack-member additions (p20, p32, p41) were all refuted. A pairwise cross mode over Qwen3-Embedding-0.6B captures order-sensitive interaction signal between headline_A and headline_B that di",
+      "predicted_gain": 0.005,
+      "status": "refuted",
+      "observed_gain": -0.2474,
+      "cv": 0.5247
+    },
+    {
+      "id": "h49",
+      "exp_id": "p49",
+      "source": "planner",
+      "hypothesis": "p47 is a pairwise BAAI/bge-large-en-v1.5 model that was refuted standalone (cv 0.70274), but its strong encoder may capture complementary semantic-order signal when stacked with the incumbent members. The stack can down-weight its noisy sta",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7719
+    },
+    {
+      "id": "h50",
+      "exp_id": "p50",
+      "source": "planner",
+      "hypothesis": "A pairwise difference GBDT over text statistics can exploit antisymmetric headline ordering with non-linear interactions that the incumbent stack's linear members miss, especially on weak pair_similarity slices where headline text overlap i",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.2085,
+      "cv": 0.5635
+    },
+    {
+      "id": "h51",
+      "exp_id": "p51",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is stuck at 0.7720 and single-member additions (p20, p32, p41, p47) were refuted. Adding two complementary members simultaneously (p47 for stronger semantic-order signal from bge-large, p41 for another diverse view) whil",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0036,
+      "cv": 0.7684
+    },
+    {
+      "id": "h52",
+      "exp_id": "p52",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is stuck at 0.7720 with weak high-overlap pair_similarity slices ([0.4,0.8) and near-duplicate) contributing 145+ excess errors. p41 and p47 were individually refuted as standalone or single additions, but adding both to",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0036,
+      "cv": 0.7684
+    },
+    {
+      "id": "h53",
+      "exp_id": "p53",
+      "source": "planner",
+      "hypothesis": "The incumbent stack is stuck at 0.7720, and single-member additions of p41 and p47 were refuted individually. Adding both together gives the stack two complementary views: p47's stronger semantic-order signal from bge-large and p41's divers",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": -0.0037,
+      "cv": 0.7683
+    },
+    {
+      "id": "h54",
+      "exp_id": "p54",
+      "source": "planner",
+      "hypothesis": "A larger, order-sensitive embedding model (Qwen3-Embedding-4B) in a pairwise difference setup can capture semantic differences between headline_A and headline_B that the current stack members miss, especially on the weak pair_similarity sli",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.1115,
+      "cv": 0.6605
+    },
+    {
+      "id": "h55",
+      "exp_id": "p55",
+      "source": "planner",
+      "hypothesis": "A fine-tuned transformer on the pair can learn the antisymmetric headline ordering directly from raw text, unlike the incumbent stack whose members are mostly frozen embeddings/linear models and fail on high-overlap headline pairs. Fine-tun",
+      "predicted_gain": 0.008,
+      "status": "refuted",
+      "observed_gain": -0.0232,
+      "cv": 0.7488
+    },
+    {
+      "id": "h56",
+      "exp_id": "p56",
+      "source": "planner",
+      "hypothesis": "A pairwise GBDT over text_repr stats can exploit the antisymmetric ordering signal with non-linear interactions between headline_A and headline_B statistics, which frozen linear/embedding members cannot. CatBoost defaults with moderate regu",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.209,
+      "cv": 0.563
+    },
+    {
+      "id": "h57",
+      "exp_id": "p57",
+      "source": "planner",
+      "hypothesis": "A pairwise difference model over tfidf_linear with default n-gram settings can capture lexical ordering and overlap differences between headline_A and headline_B, targeting the weak high-overlap pair_similarity slices where the incumbent st",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0978,
+      "cv": 0.6742
+    },
+    {
+      "id": "h58",
+      "exp_id": "p58",
+      "source": "planner",
+      "hypothesis": "p55 is a fine-tuned transformer that was refuted standalone (cv 0.7488), but it captures raw-text antisymmetry signal that frozen embedding/linear stack members miss. Adding it to the incumbent stack gives the logistic stack a chance to exp",
+      "predicted_gain": 0.004,
+      "status": "confirmed",
+      "observed_gain": 0.0023,
+      "cv": 0.7743
+    },
+    {
+      "id": "h59",
+      "exp_id": "p59",
+      "source": "planner",
+      "hypothesis": "A pairwise GBDT over text_repr stats with difference mode can exploit the antisymmetric ordering signal in headline_A vs headline_B. XGBoost with deeper trees (127 leaves), lower learning rate (0.03), and stronger regularization (lambda=10)",
+      "predicted_gain": 0.006,
+      "status": "refuted",
+      "observed_gain": -0.2104,
+      "cv": 0.5639
+    },
+    {
+      "id": "h60",
+      "exp_id": "p60",
+      "source": "planner",
+      "hypothesis": "p20 was refuted when added to older stacks, but with the current incumbent members (p21, p24, p55) it may contribute complementary overlap/ordering signal on the weak pair_similarity slices. Lowering C to 0.5 regularizes the larger member s",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7743
+    },
+    {
+      "id": "h61",
+      "exp_id": "p61",
+      "source": "planner",
+      "hypothesis": "The incumbent stack (p58) already combines p55 with p21/p24, but p20 and p41 remain untested together in this richer member set. Both were previously refuted only in smaller stacks; together they may add complementary overlap/similarity sig",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0011,
+      "cv": 0.7732
+    },
+    {
+      "id": "h62",
+      "exp_id": "p62",
+      "source": "planner",
+      "hypothesis": "Adding p47 to the incumbent stack plus the previously refuted p20/p41 may provide a larger complementary signal on the weak pair_similarity slices ([0.4,0.8) and near-duplicate), where the incumbent loses 160+ excess errors. The larger memb",
+      "predicted_gain": 0.005,
+      "status": "inconclusive",
+      "observed_gain": 0.0005,
+      "cv": 0.7748
+    },
+    {
+      "id": "h63",
+      "exp_id": "p63",
+      "source": "planner",
+      "hypothesis": "p55 is a fine-tuned transformer that encodes raw-text order/overlap signal directly, exactly where the incumbent stack is weakest (near-duplicate and high pair_similarity slices). Although p55 was refuted standalone, the stack can down-weig",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7743
+    },
+    {
+      "id": "h64",
+      "exp_id": "p64",
+      "source": "planner",
+      "hypothesis": "The larger member set with all previously tested complementary members (p20, p41, p47) at C=0.5 may regularize the stack enough to beat p58 fold-by-fold, whereas C=1.0 was only inconclusive (+0.00048) and C=0.5 with p20+p41 but without p47 ",
+      "predicted_gain": 0.0025,
+      "status": "inconclusive",
+      "observed_gain": 0.0008,
+      "cv": 0.7751
+    },
+    {
+      "id": "h65",
+      "exp_id": "p65",
+      "source": "planner",
+      "hypothesis": "p47 adds complementary signal to the incumbent stack without diluting it with previously refuted p20/p41. The incumbent is weakest on near-duplicate and mid-similarity headline pairs, where p47 may capture ordering/textual cues not already ",
+      "predicted_gain": 0.002,
+      "status": "confirmed",
+      "observed_gain": 0.0026,
+      "cv": 0.7769
+    },
+    {
+      "id": "h66",
+      "exp_id": "p66",
+      "source": "planner",
+      "hypothesis": "p41 was refuted when added to older stacks, but the current incumbent's weakness is concentrated in pair_similarity [0.4,0.8) and near-duplicate slices. p41 may provide complementary similarity/ordering signal that p47 alone does not, and w",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7748
+    },
+    {
+      "id": "h67",
+      "exp_id": "p67",
+      "source": "planner",
+      "hypothesis": "Adding p20 to the confirmed p65 stack provides complementary signal on the weak mid-similarity slice ([0.4,0.6)) without the dilution from p41 that made p64 only inconclusive. The incumbent p65 already retained p47, so the marginal p20 sign",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7769
+    },
+    {
+      "id": "h68",
+      "exp_id": "p68",
+      "source": "planner",
+      "hypothesis": "p20 adds complementary signal to the incumbent p65 stack on weak mid-similarity slices, where p47 already helped but p41 was refuted. Unlike p41, p20 may capture distinct textual cues without diluting the confirmed p47 gain.",
+      "predicted_gain": 0.0012,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7769
+    },
+    {
+      "id": "h69",
+      "exp_id": "p69",
+      "source": "planner",
+      "hypothesis": "The incumbent stack at C=1.0 may be slightly overfit to the added p47 signal. Reducing C to 0.5 regularizes the stack while retaining all confirmed members, potentially improving fold-by-fold accuracy on the weak pair_similarity slices.",
+      "predicted_gain": 0.001,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7769
+    },
+    {
+      "id": "h70",
+      "exp_id": "p70",
+      "source": "planner",
+      "hypothesis": "Stronger L2 regularization (C=0.25) on the larger 10-member stack can stabilize fold-by-fold gains over p58 better than C=0.5, which was only inconclusive (+0.00084). The complementary members mainly target the weak pair_similarity slices w",
+      "predicted_gain": 0.0015,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7748
+    },
+    {
+      "id": "h71",
+      "exp_id": "p71",
+      "source": "planner",
+      "hypothesis": "The incumbent stack at C=1.0 may be under-regularized for the added p47 signal; C=0.5 was refuted with no gain, so a mild relaxation to C=2.0 can preserve the confirmed member contributions while slightly smoothing extreme weights, improvin",
+      "predicted_gain": 0.0006,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7768
+    },
+    {
+      "id": "h72",
+      "exp_id": "p72",
+      "source": "planner",
+      "hypothesis": "A pairwise-difference embed_linear with BAAI/bge-m3 captures richer multilingual/paraphrase semantics than the incumbent stack's existing members (p21/p24/p55/p47), especially on weak near-duplicate and mid-similarity slices where semantic ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0931,
+      "cv": 0.6839
+    },
+    {
+      "id": "h73",
+      "exp_id": "p73",
+      "source": "planner",
+      "hypothesis": "Adding both p20 and p41 to the incumbent p65 stack provides complementary signal on the weak pair_similarity slices ([0.4,0.6) and [0.6,0.8)) without the dilution seen when only one was added. The previous p67/p68 attempts with p20 alone we",
+      "predicted_gain": 0.0008,
+      "status": "refuted",
+      "observed_gain": -0.0022,
+      "cv": 0.7748
+    },
+    {
+      "id": "h74",
+      "exp_id": "p74",
+      "source": "planner",
+      "hypothesis": "A fresh pairwise-difference embed_linear with intfloat/e5-base-v2 captures ordering-sensitive headline semantics not present in the existing stack members. The incumbent stack is weakest on near-duplicate and mid-similarity pairs, where a d",
+      "predicted_gain": 0.0008,
+      "status": "refuted",
+      "observed_gain": -0.0687,
+      "cv": 0.7083
+    },
+    {
+      "id": "h75",
+      "exp_id": "p75",
+      "source": "planner",
+      "hypothesis": "p74 is a pairwise embed_linear that was individually refuted (0.7083), but its ordering-sensitive headline representation may still add complementary signal to the incumbent stack on weak pair_similarity slices. Unlike p20/p41 additions whi",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0011,
+      "cv": 0.7759
+    },
+    {
+      "id": "h76",
+      "exp_id": "p76",
+      "source": "planner",
+      "hypothesis": "p74 is a pairwise embed_linear with intfloat/e5-base-v2; although individually refuted (0.7083), its ordering-sensitive embedding difference may complement the incumbent stack on weak near-duplicate and mid-similarity slices without the dil",
+      "predicted_gain": 0.002,
+      "status": "refuted",
+      "observed_gain": -0.0011,
+      "cv": 0.7759
+    },
+    {
+      "id": "h77",
+      "exp_id": "p77",
+      "source": "planner",
+      "hypothesis": "A higher-capacity embedding base (e5-large-v2) in pairwise-difference mode captures finer ordering-sensitive semantics than the refuted e5-base-v2 attempt, targeting the incumbent's weak near-duplicate and mid-similarity slices.",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0679,
+      "cv": 0.709
+    },
+    {
+      "id": "h78",
+      "exp_id": "p78",
+      "source": "planner",
+      "hypothesis": "A fine-tuned transformer on the concatenated headline pair can learn the antisymmetric relation directly from token-level context, unlike frozen encoder stacks that have plateaued at 0.772. Deberta-v3-base is registered for finetune_text an",
+      "predicted_gain": 0.008,
+      "status": "refuted",
+      "observed_gain": -0.0372,
+      "cv": 0.7398
+    },
+    {
+      "id": "h79",
+      "exp_id": "p79",
+      "source": "planner",
+      "hypothesis": "A stronger frozen embedding model (Qwen3-Embedding-0.6B) in pairwise-difference mode captures ordering-sensitive semantics that e5-base/e5-large missed, targeting the incumbent's weak near-duplicate and mid-similarity slices without the sta",
+      "predicted_gain": 0.003,
+      "status": "refuted",
+      "observed_gain": -0.0978,
+      "cv": 0.6792
+    },
+    {
+      "id": "h80",
+      "exp_id": "p80",
+      "source": "planner",
+      "hypothesis": "p78 is a fine-tuned DeBERTa-v3-base model that, while individually refuted at 0.7398, may contribute complementary token-level antisymmetric signal to the incumbent stack. The incumbent's weak slices are near-duplicate and mid-similarity he",
+      "predicted_gain": 0.0025,
+      "status": "refuted",
+      "observed_gain": -0.0014,
+      "cv": 0.7755
+    },
+    {
+      "id": "h81",
+      "exp_id": "p81",
+      "source": "planner",
+      "hypothesis": "p77 is listed as available but not yet tried in the incumbent stack. If p77 captures complementary signal on the weak near-duplicate/mid-similarity slices, adding it to the confirmed p65 member set can improve fold-by-fold accuracy without ",
+      "predicted_gain": 0.0035,
+      "status": "refuted",
+      "observed_gain": 0.0,
+      "cv": 0.7769
+    },
+    {
+      "id": "h82",
+      "exp_id": "p82",
+      "source": "planner",
+      "hypothesis": "p77 was refuted when added at C=1.0, but its pairwise signal may be underweighted due to regularization. Raising C to 2.0 gives the stack more capacity to exploit p77's complementary ordering cues on the incumbent's weak near-duplicate and ",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0001,
+      "cv": 0.7768
+    },
+    {
+      "id": "h83",
+      "exp_id": "p83",
+      "source": "ladder",
+      "hypothesis": "fallback ladder rung ladder_3_pair_diff_stats_gbdt: the round had no admissible proposal",
+      "predicted_gain": 0.0,
+      "status": "refuted",
+      "observed_gain": -0.2074,
+      "cv": 0.5695
+    },
+    {
+      "id": "h84",
+      "exp_id": "p84",
+      "source": "ladder",
+      "hypothesis": "fallback ladder rung ladder_5_pair_diff_finetune: the round had no admissible proposal",
+      "predicted_gain": 0.0,
+      "status": "refuted",
+      "observed_gain": -0.0461,
+      "cv": 0.7309
+    },
+    {
+      "id": "h85",
+      "exp_id": "p85",
+      "source": "planner",
+      "hypothesis": "p84 is a fine-tuned text model that was refuted standalone (cv 0.73088), but its per-row embeddings may still capture complementary textual cues for the incumbent stack's weak near-duplicate and mid-similarity slices. Adding it as a stack m",
+      "predicted_gain": 0.004,
+      "status": "refuted",
+      "observed_gain": -0.0029,
+      "cv": 0.774
+    },
+    {
+      "id": "h86",
+      "exp_id": "p86",
+      "source": "ladder",
+      "hypothesis": "fallback ladder rung ladder_stack: the round had no admissible proposal",
+      "predicted_gain": 0.0,
+      "status": "refuted",
+      "observed_gain": -0.0088,
+      "cv": 0.7682
+    }
+  ],
+  "search": {
+    "strategy": "hybrid+",
+    "incumbent": "p65",
+    "llm": {
+      "available": true,
+      "reason": null,
+      "ledger": "/home/user/sa/final/runs/ledgers/t-ec8998cd3b6dd4d0/llm_calls.jsonl",
+      "outages": 0
+    },
+    "planner": {
+      "rounds": 89,
+      "stop_reason": "3 rounds in a row with nothing run (all proposals refused or skipped)",
+      "incumbent": "p65",
+      "llm_error": null,
+      "llm_transient": false,
+      "minutes_used": 227.56,
+      "confirmed": 3,
+      "refuted": 80,
+      "inconclusive": 3
+    },
+    "ladder": null,
+    "heavy": {
+      "probe": {
+        "rounds": 3,
+        "stop_reason": "2 stop answers",
+        "incumbent": "g01"
+      },
+      "gate": {
+        "probe": "g01",
+        "base": "floor",
+        "n_se": 1.0,
+        "escalate": true,
+        "gain": 0.02393,
+        "se": 0.004116,
+        "basis": "paired folds",
+        "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes",
+        "probes": [
+          {
+            "kind": "frozen",
+            "name": "ladder_4_pair_diff_embed",
+            "probe": "g01",
+            "base": "floor",
+            "n_se": 1.0,
+            "escalate": true,
+            "gain": 0.02393,
+            "se": 0.004116,
+            "basis": "paired folds",
+            "reason": "probe g01 beats floor by +0.0239 (paired folds, se 0.0041): escalate to the large fine-tunes"
+          }
+        ]
+      },
+      "decision": {
+        "final": {
+          "escalate": true,
+          "choose": [
+            "pair_diff_ft_deberta-v3-large",
+            "pair_diff_ft_e5-large-v2"
+          ],
+          "dropped": [],
+          "reason": "The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit.",
+          "by": "proposer"
+        },
+        "overturned": false,
+        "error": null
+      },
+      "rounds": 5,
+      "stop_reason": "2 stop answers",
+      "incumbent": "x03",
+      "llm_error": null,
+      "llm_transient": false,
+      "minutes_used": 65.37,
+      "confirmed": 2,
+      "refuted": 1,
+      "inconclusive": 0
+    },
+    "random": null,
+    "portfolio": null,
+    "whitelist": null,
+    "diagnostics": true,
+    "schema": {
+      "rounds": 0,
+      "skipped": "floor family 'pair_tfidf' takes no feature_ops",
+      "fallback": null,
+      "error": null,
+      "refused": false,
+      "incumbent": "x03"
+    },
+    "backends": null,
+    "analyst": {
+      "queued": 3,
+      "error": null,
+      "refused": false
+    }
+  },
+  "selection": {
+    "pick": "p65",
+    "final": "p65",
+    "reason": "best is also the simplest within one SE",
+    "holdout": {
+      "cv_mean": 0.7769,
+      "holdout": 0.7773,
+      "drop": -0.0004,
+      "threshold": 0.0276,
+      "floor_holdout": 0.6778,
+      "fallback": 0.0,
+      "reason": "holdout drop within the guard"
+    }
+  },
+  "llm_cost_cny": {
+    "task_cap": 18.0,
+    "attempt_cap": 16.0,
+    "spend": "stated in the deterministic LLM cost section, after the report call"
+  }
+}

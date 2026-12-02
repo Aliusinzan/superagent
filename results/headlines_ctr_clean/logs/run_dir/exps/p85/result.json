@@ -1,0 +1,115 @@
+{
+  "exp_id": "p85",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24",
+      "p55",
+      "p47",
+      "p84"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "hypothesis": "p84 is a fine-tuned text model that was refuted standalone (cv 0.73088), but its per-row embeddings may still capture complementary textual cues for the incumbent stack's weak near-duplicate and mid-similarity slices. Adding it as a stack member while keeping the confirmed p65 members can improve fold-by-fold accuracy if the stack finds a useful low-weight combination despite p84's standalone weakness."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24",
+          "p55",
+          "p47",
+          "p84"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "hypothesis": "p84 is a fine-tuned text model that was refuted standalone (cv 0.73088), but its per-row embeddings may still capture complementary textual cues for the incumbent stack's weak near-duplicate and mid-similarity slices. Adding it as a stack member while keeping the confirmed p65 members can improve fold-by-fold accuracy if the stack finds a useful low-weight combination despite p84's standalone weakness."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.7805171377029465,
+      0.7648827420324714,
+      0.7769092002405291,
+      0.7654840649428744,
+      0.7824519230769231
+    ],
+    "mean": 0.7740490135991489,
+    "se": 0.0037283043374704843,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24",
+        "p55",
+        "p47",
+        "p84"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p55",
+        "p21",
+        "p84",
+        "p24",
+        "g01",
+        "p47",
+        "floor"
+      ],
+      "dropped": [],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.015029892686988289,
+        "se": 0.004400343978859661,
+        "lower": 0.01088932487523123,
+        "accept": true,
+        "reason": "lower bound above zero",
+        "incumbent": "x01"
+      },
+      "keep": true,
+      "reason": "gate vs x01: lower bound above zero",
+      "weights": [
+        [
+          0.33364,
+          0.242539,
+          0.223106,
+          -0.196475,
+          0.085367,
+          0.083845,
+          0.030003,
+          0.077311,
+          0.091398
+        ]
+      ],
+      "intercept": [
+        0.027245
+      ]
+    },
+    "keep": true
+  },
+  "minutes": 0.002
+}

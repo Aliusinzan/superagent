@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "Qwen/Qwen3-Embedding-0.6B",
+    "max_len": 256,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weak on moderate-to-high pair_similarity slices (0.4-0.8), where lexical overlap and subtle semantic differences dominate. A pairwise difference over Qwen3-Embedding-0.6B provides stronger order-sensitive semantic representations than the current frozen embedders, yielding a complementary member that can improve fold-by-fold accuracy when stacked."
+}

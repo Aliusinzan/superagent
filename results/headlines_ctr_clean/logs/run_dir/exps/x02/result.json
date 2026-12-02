@@ -1,0 +1,71 @@
+{
+  "exp_id": "x02",
+  "status": "ok",
+  "minutes": 23.126,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "finetune_text",
+        "model": "intfloat/e5-large-v2",
+        "max_len": 64,
+        "batch_size": 16,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 2e-05,
+        "precision": "bf16",
+        "max_steps": 3000,
+        "seed": 42,
+        "pair": [
+          "headline_A",
+          "headline_B"
+        ],
+        "pair_mode": "difference",
+        "name": "heavy_2_pair_diff_ft_e5-large-v2",
+        "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+      }
+    }
+  ],
+  "config": {
+    "family": "finetune_text",
+    "model": "intfloat/e5-large-v2",
+    "max_len": 64,
+    "batch_size": 16,
+    "grad_accum": 1,
+    "epochs": 3,
+    "lr": 2e-05,
+    "precision": "bf16",
+    "max_steps": 3000,
+    "seed": 42,
+    "pair": [
+      "headline_A",
+      "headline_B"
+    ],
+    "pair_mode": "difference",
+    "name": "heavy_2_pair_diff_ft_e5-large-v2",
+    "hypothesis": "proposer: The probe gain over floor is 5.8 standard errors, well above the 1.0 threshold, so large models are likely to improve further. The two chosen options sum to 145.3 estimated minutes, which fits within the 286.6 minutes left, and their VRAM requirements (12.0 and 9.9 GB) are within the 21.5 GB limit."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.7528562838244137,
+      0.7414311485267588,
+      0.7739025856885148,
+      0.7486470234515935,
+      0.7644230769230769
+    ],
+    "mean": 0.7562520236828716,
+    "se": 0.005776391037085627,
+    "minutes": 18.316,
+    "metric": "accuracy"
+  }
+}

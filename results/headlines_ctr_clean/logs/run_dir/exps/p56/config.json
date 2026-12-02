@@ -1,0 +1,23 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "gbdt",
+    "backend": "catboost",
+    "device": "cpu",
+    "n_estimators": 1500,
+    "learning_rate": 0.05,
+    "num_leaves": 64,
+    "min_child_samples": 10,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "reg_lambda": 1.0,
+    "encoding": "native",
+    "seed": 42
+  },
+  "seed": 42,
+  "text_repr": "stats",
+  "hypothesis": "A pairwise GBDT over text_repr stats can exploit the antisymmetric ordering signal with non-linear interactions between headline_A and headline_B statistics, which frozen linear/embedding members cannot. CatBoost defaults with moderate regularization target the weak high-overlap pair_similarity slices where the incumbent loses 145+ excess errors."
+}

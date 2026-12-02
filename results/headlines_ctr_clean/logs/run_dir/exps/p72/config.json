@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "BAAI/bge-m3",
+    "max_len": 256,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "A pairwise-difference embed_linear with BAAI/bge-m3 captures richer multilingual/paraphrase semantics than the incumbent stack's existing members (p21/p24/p55/p47), especially on weak near-duplicate and mid-similarity slices where semantic nuance matters."
+}

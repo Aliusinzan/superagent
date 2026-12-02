@@ -1,0 +1,112 @@
+{
+  "exp_id": "p38",
+  "config": {
+    "family": "stack",
+    "members": [
+      "x01",
+      "x02",
+      "g01",
+      "floor",
+      "p21",
+      "p24",
+      "p20"
+    ],
+    "C": 1.0,
+    "drop_corr_above": 0.98,
+    "incumbent": "p35",
+    "hypothesis": "p20 was refuted when added alone (p34), but with p21 and p24 already in the stack it may add complementary overlap-sensitive signal on the weak high pair_similarity slices. Adding three complementary members together is a larger change than the single-member additions that have stalled."
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "config": {
+        "family": "stack",
+        "members": [
+          "x01",
+          "x02",
+          "g01",
+          "floor",
+          "p21",
+          "p24",
+          "p20"
+        ],
+        "C": 1.0,
+        "drop_corr_above": 0.98,
+        "incumbent": "p35",
+        "hypothesis": "p20 was refuted when added alone (p34), but with p21 and p24 already in the stack it may add complementary overlap-sensitive signal on the weak high pair_similarity slices. Adding three complementary members together is a larger change than the single-member additions that have stalled."
+      },
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "cv": {
+    "fold_scores": [
+      0.777510523150932,
+      0.7624774503908599,
+      0.7811184606133493,
+      0.7612748045700541,
+      0.7776442307692307
+    ],
+    "mean": 0.7720050938988854,
+    "se": 0.0041897384683326514,
+    "metric": "accuracy",
+    "val_score": null,
+    "stack": {
+      "members": [
+        "x01",
+        "x02",
+        "g01",
+        "floor",
+        "p21",
+        "p24",
+        "p20"
+      ],
+      "kept": [
+        "x01",
+        "x02",
+        "p21",
+        "p24",
+        "g01",
+        "floor"
+      ],
+      "dropped": [
+        {
+          "name": "p20",
+          "corr": 1.0,
+          "with": "g01",
+          "reason": "corr > 0.98"
+        }
+      ],
+      "C": 1.0,
+      "drop_corr_above": 0.98,
+      "gate": {
+        "n_pairs": 5,
+        "dropped_pairs": 0,
+        "confidence": 0.8,
+        "mean_diff": 0.0,
+        "se": 0.0,
+        "lower": 0.0,
+        "accept": false,
+        "reason": "no gain on any fold",
+        "incumbent": "p35"
+      },
+      "keep": false,
+      "reason": "gate vs p35: no gain on any fold",
+      "weights": [
+        [
+          0.364417,
+          0.296203,
+          0.025924,
+          0.105156,
+          0.090657,
+          0.110661
+        ]
+      ],
+      "intercept": [
+        0.027741
+      ]
+    },
+    "keep": false
+  },
+  "minutes": 0.002
+}

@@ -1,0 +1,79 @@
+{
+  "exp_id": "p59",
+  "status": "ok",
+  "minutes": 1.558,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "gbdt",
+          "backend": "xgboost",
+          "device": "cpu",
+          "n_estimators": 800,
+          "learning_rate": 0.03,
+          "num_leaves": 127,
+          "min_child_samples": 10,
+          "subsample": 0.9,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 10.0,
+          "encoding": "native",
+          "seed": 42
+        },
+        "seed": 42,
+        "text_repr": "stats",
+        "hypothesis": "A pairwise GBDT over text_repr stats with difference mode can exploit the antisymmetric ordering signal in headline_A vs headline_B. XGBoost with deeper trees (127 leaves), lower learning rate (0.03), and stronger regularization (lambda=10) targets the weak high-overlap pair_similarity slices where the incumbent stack loses 69+ excess errors at [0.6,0.8) and 43 at near-duplicate."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "gbdt",
+      "backend": "xgboost",
+      "device": "cpu",
+      "n_estimators": 800,
+      "learning_rate": 0.03,
+      "num_leaves": 127,
+      "min_child_samples": 10,
+      "subsample": 0.9,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 10.0,
+      "encoding": "native",
+      "seed": 42
+    },
+    "seed": 42,
+    "text_repr": "stats",
+    "hypothesis": "A pairwise GBDT over text_repr stats with difference mode can exploit the antisymmetric ordering signal in headline_A vs headline_B. XGBoost with deeper trees (127 leaves), lower learning rate (0.03), and stronger regularization (lambda=10) targets the weak high-overlap pair_similarity slices where the incumbent stack loses 69+ excess errors at [0.6,0.8) and 43 at near-duplicate."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.5592303066746843,
+      0.5598316295850871,
+      0.5700541190619363,
+      0.5706554419723392,
+      0.5594951923076923
+    ],
+    "mean": 0.5638533379203479,
+    "se": 0.002657614487782146,
+    "minutes": 1.298,
+    "metric": "accuracy"
+  }
+}

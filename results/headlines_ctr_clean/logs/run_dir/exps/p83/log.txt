@@ -1,0 +1,4 @@
+--- start 2026-12-02 04:33:05
+[worker] ladder_3_pair_diff_stats_gbdt: train 9241, val 0
+[worker] CV 0.5695 ± 0.0038, val None
+--- sandbox {"interpreter": "shared", "job_object": false, "mem_cap_gb": null, "peak_mem_gb": null, "net_guard": true, "firewall": false, "problems": []}

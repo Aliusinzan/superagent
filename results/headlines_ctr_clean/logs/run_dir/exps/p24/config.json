@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "intfloat/e5-large-v2",
+    "max_len": 256,
+    "batch_size": 64,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "The incumbent stack is weakest on moderate-to-high pair_similarity slices, where fine semantic differences between headline_A and headline_B matter. A pairwise difference over intfloat/e5-large-v2 frozen embeddings can capture order-sensitive semantic contrast better than the current stack members, providing complementary signal on these weak slices."
+}

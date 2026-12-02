@@ -1,0 +1,9 @@
+{
+  "needed": [
+    "BAAI/bge-small-en-v1.5",
+    "microsoft/deberta-v3-large"
+  ],
+  "missing_before": [],
+  "fetched": {},
+  "auto_fetch": true
+}

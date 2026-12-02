@@ -1,0 +1,18 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p21",
+    "p24",
+    "p55",
+    "p20",
+    "p41",
+    "p47"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "Adding p47 to the incumbent stack plus the previously refuted p20/p41 may provide a larger complementary signal on the weak pair_similarity slices ([0.4,0.8) and near-duplicate), where the incumbent loses 160+ excess errors. The larger member set with C=1.0 could improve fold-by-fold over p58."
+}

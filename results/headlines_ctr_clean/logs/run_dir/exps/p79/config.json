@@ -1,0 +1,16 @@
+{
+  "family": "pairwise",
+  "mode": "difference",
+  "a": "headline_A",
+  "b": "headline_B",
+  "base": {
+    "family": "embed_linear",
+    "model": "Qwen/Qwen3-Embedding-0.6B",
+    "max_len": 256,
+    "batch_size": 32,
+    "C": 1.0,
+    "seed": 42
+  },
+  "seed": 42,
+  "hypothesis": "A stronger frozen embedding model (Qwen3-Embedding-0.6B) in pairwise-difference mode captures ordering-sensitive semantics that e5-base/e5-large missed, targeting the incumbent's weak near-duplicate and mid-similarity slices without the stacking dilution seen from p20/p41/p74."
+}

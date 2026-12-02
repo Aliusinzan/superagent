@@ -1,0 +1,14 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p09",
+    "p10"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "The incumbent stack loses 73+ excess errors on the moderate-to-high pair_similarity slice [0.6,0.8), where lexical-overlap cue models should help. p09 and p10 are finished pairwise members not yet jointly stacked; adding both provides complementary overlap-sensitive signal and improves fold-by-fold accuracy on that weak slice."
+}

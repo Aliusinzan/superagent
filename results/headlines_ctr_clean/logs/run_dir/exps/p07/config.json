@@ -1,0 +1,13 @@
+{
+  "family": "stack",
+  "members": [
+    "x01",
+    "x02",
+    "g01",
+    "floor",
+    "p06"
+  ],
+  "C": 1.0,
+  "drop_corr_above": 0.98,
+  "hypothesis": "Adding the refuted pairwise GBDT member p06 to the incumbent stack can still help: its errors are likely decorrelated from the linear/text-embedding members, and the stack's regularized logistic regression can use only the useful non-linear signal while ignoring noise. Because p06 is already a finished experiment, this is a zero-cost stack variation."
+}

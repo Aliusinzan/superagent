@@ -1,0 +1,79 @@
+{
+  "exp_id": "p50",
+  "status": "ok",
+  "minutes": 0.704,
+  "attempts": [
+    {
+      "attempt": 0,
+      "status": "ok",
+      "config": {
+        "family": "pairwise",
+        "mode": "difference",
+        "a": "headline_A",
+        "b": "headline_B",
+        "base": {
+          "family": "gbdt",
+          "backend": "catboost",
+          "device": "cpu",
+          "n_estimators": 1500,
+          "learning_rate": 0.05,
+          "num_leaves": 31,
+          "min_child_samples": 20,
+          "subsample": 1.0,
+          "colsample_bytree": 1.0,
+          "reg_lambda": 0.0,
+          "encoding": "native",
+          "seed": 42
+        },
+        "seed": 42,
+        "text_repr": "stats",
+        "hypothesis": "A pairwise difference GBDT over text statistics can exploit antisymmetric headline ordering with non-linear interactions that the incumbent stack's linear members miss, especially on weak pair_similarity slices where headline text overlap is high."
+      }
+    }
+  ],
+  "config": {
+    "family": "pairwise",
+    "mode": "difference",
+    "a": "headline_A",
+    "b": "headline_B",
+    "base": {
+      "family": "gbdt",
+      "backend": "catboost",
+      "device": "cpu",
+      "n_estimators": 1500,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 20,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "reg_lambda": 0.0,
+      "encoding": "native",
+      "seed": 42
+    },
+    "seed": 42,
+    "text_repr": "stats",
+    "hypothesis": "A pairwise difference GBDT over text statistics can exploit antisymmetric headline ordering with non-linear interactions that the incumbent stack's linear members miss, especially on weak pair_similarity slices where headline text overlap is high."
+  },
+  "sandbox": {
+    "interpreter": "shared",
+    "job_object": false,
+    "mem_cap_gb": null,
+    "peak_mem_gb": null,
+    "net_guard": true,
+    "firewall": false,
+    "problems": []
+  },
+  "cv": {
+    "fold_scores": [
+      0.5772699939867709,
+      0.5586289837642814,
+      0.566446181599519,
+      0.5604329524954901,
+      0.5546875
+    ],
+    "mean": 0.5634931223692122,
+    "se": 0.003931197144112593,
+    "minutes": 0.542,
+    "metric": "accuracy"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "target": "label_pairwise",
+  "classes": [
+    0,
+    1
+  ],
+  "feature_cols": [
+    "headline_A",
+    "headline_B"
+  ],
+  "id_col": null,
+  "metric": "accuracy",
+  "exp_id": "p65"
+}
