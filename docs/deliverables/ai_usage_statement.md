@@ -2,7 +2,7 @@
 
 **AIAA 3102 Final Project: General Algorithm SuperAgent**
 
-Haardhik Manojkumar Aarani, Talal Idris Rai, Gianluca Wu, Yuu Jing Xin
+Haardhik Manojkumar Arani, Talal Idris Rai, Gianluca Wu, Yuu Jing Xin
 
 The course AI policy allows AI tools for system design, coding, debugging and testing. Every group member is
 accountable for understanding and explaining the submitted system. This statement separates two uses of language
@@ -68,7 +68,7 @@ final runs' logs, and took on one shared project task.
   `evaluate.py`, `selection.py`, `stack.py`, `package.py`). Shared task: checking the cost ledger and the token
   recount for compliance with the CNY 20 budget. Can explain why the gate promotes on a lower confidence bound of the
   paired gain rather than on the mean.
-- **Haardhik Manojkumar Aarani: evidence and safety.** Reviewed the LLM-free ablation, the fault-injection suite,
+- **Haardhik Manojkumar Arani: evidence and safety.** Reviewed the LLM-free ablation, the fault-injection suite,
   the sandbox and watchdog, and the scrubbing of task identifiers from prompts (`faults/`, `sandbox.py`,
   `watchdog.py`, `hygiene.py`, `random_policy.py`, `portfolio.py`). Shared task: scoring the designated test sets
   once after the model lock and checking the report's numbers against the run records. Can explain how the agent
